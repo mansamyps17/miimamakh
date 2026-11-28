@@ -2,156 +2,248 @@
 <html lang="km">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3eb">
+    <meta name="description" content="Mii mama — ប្រព័ន្ធជំនួយការសម្រាប់ការបង្កើតវិក្កយបត្រ។">
     <title>Mii mama Home</title>
-    <!-- ហៅពុម្ពអក្សរខ្មែរពី Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Koulen&family=Siemreap&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            color-scheme: light;
+            --ink: #172d28;
+            --muted: #52665e;
+            --green: #21674f;
+            --cream: #f5f3eb;
+            --line: #dce4d9;
+            --white: #fffefa;
         }
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Battambang', sans-serif;
-            background: #faf6ea;
+            margin: 0;
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            padding: 40px 15px;
-            position: relative;
+            min-height: 100svh;
+            font-family: 'Battambang', 'Manrope', sans-serif;
+            color: var(--ink);
+            background: radial-gradient(ellipse at 12% 10%, #e0eadc 0%, transparent 44%),
+                        radial-gradient(ellipse at 95% 76%, #f2e4ca 0%, transparent 45%), var(--cream);
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
-
-        /* ផ្ទៃ Watermark ខាងក្រោយ */
-        body::before {
-            content: "Mii mama\Afor Assistant Work";
-            white-space: pre-wrap;
-            position: fixed;
-            bottom: 5%;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 5.5vw;
-            font-weight: bold;
-            color: rgba(180, 160, 130, 0.15);
-            text-align: center;
-            line-height: 1.2;
-            z-index: 0;
-            pointer-events: none;
-            font-family: sans-serif;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 1000px;
-            z-index: 1;
+        .shell {
+            max-width: 1180px;
+            min-height: 100vh;
+            min-height: 100svh;
+            margin: auto;
+            padding: 32px clamp(20px, 5vw, 60px) 24px;
             display: flex;
             flex-direction: column;
+        }
+        .topbar {
+            display: flex;
             align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            animation: enter .6s ease-out both;
         }
-
-        .header {
-            text-align: center;
-            margin-bottom: 35px;
-        }
-        .header h1 {
-            font-size: 32px;
-            font-weight: bold;
-            color: #3e332a;
-            margin-bottom: 10px;
-            letter-spacing: 0.5px;
-        }
-        .header p {
-            font-size: 14px;
-            color: #8c7b6c;
-        }
-
-        /* Grid បង្ហាញ Card ឧបករណ៍ */
-        .cards-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 20px;
-            width: 100%;
-        }
-
-        .card {
-            background: #ffffff;
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            width: 48px; height: 48px;
+            display: grid; place-items: center;
+            color: white; background: var(--green);
             border-radius: 16px;
-            padding: 30px 20px;
-            text-align: center;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-            border: 1px solid rgba(0, 0, 0, 0.04);
-            transition: all 0.25s ease-in-out;
-            display: flex;
-            flex-direction: column;
+            box-shadow: 0 6px 14px #21674f24;
+        }
+        .brand-name { font: 800 21px/1.2 'Manrope', sans-serif; letter-spacing: -1px; }
+        .brand-sub { font: 600 10px/1.5 'Manrope', sans-serif; color: var(--muted); letter-spacing: .08em; }
+        .top-note { display: flex; align-items: center; gap: 7px; font: 700 11px/1.4 'Manrope', sans-serif; color: var(--muted); }
+        .dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #38836a; }
+        main { flex: 1; display: flex; align-items: center; padding: clamp(36px, 7vh, 84px) 0; }
+        .hero {
+            width: 100%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, .88fr);
             align-items: center;
-            justify-content: flex-start;
-            text-decoration: none;
-            color: inherit;
+            gap: clamp(24px, 5vw, 72px);
         }
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
-            border-color: #2e7d32;
+        .copy { animation: enter .75s .08s ease-out both; }
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--green); background: #e6eee3;
+            border: 1px solid #d1e1d2;
+            padding: 7px 13px; border-radius: 99px;
+            font: 800 11px/1.4 'Manrope', sans-serif; letter-spacing: .09em;
         }
-
-        .card .icon-box {
-            width: 60px;
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            margin-bottom: 15px;
+        h1 { margin: 20px 0 10px; font: 800 clamp(44px, 6.5vw, 84px)/1.03 'Manrope', sans-serif; letter-spacing: -.065em; }
+        h1 span { color: var(--green); }
+        .intro { margin: 0 0 28px; color: var(--muted); font-size: clamp(16px, 1.8vw, 18px); line-height: 1.9; max-width: 450px; }
+        .invoice-card {
+            position: relative;
+            display: flex; align-items: center; gap: 15px;
+            text-decoration: none; color: inherit;
+            max-width: 490px;
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: var(--white);
+            box-shadow: 0 10px 32px #243d2b0c;
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
         }
-        .card h2 {
-            font-size: 17px;
-            color: #2c2520;
-            margin-bottom: 10px;
-            font-weight: bold;
-            line-height: 1.4;
+        .invoice-icon {
+            width: 54px; height: 54px; flex: 0 0 54px;
+            display: grid; place-items: center; border-radius: 16px;
+            background: #e6eee3; color: var(--green);
         }
-        .card h2 span {
-            font-size: 13.5px;
-            color: #666;
-            font-weight: normal;
+        .invoice-copy { flex: 1; min-width: 0; }
+        .invoice-copy h2 { font-size: 19px; line-height: 1.5; margin: 0; }
+        .invoice-copy .english { display: block; color: var(--green); font: 700 12px/1.5 'Manrope', sans-serif; }
+        .invoice-copy p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+        .arrow {
+            display: grid; place-items: center;
+            flex: 0 0 36px; width: 36px; height: 36px;
+            color: white; background: var(--green); border-radius: 50%;
+            transition: transform .25s ease;
         }
-        .card p {
-            font-size: 12.5px;
-            color: #7d7165;
-            line-height: 1.6;
+        .invoice-card:focus-visible { outline: 3px solid #397c60; outline-offset: 5px; }
+        @media (hover: hover) {
+            .invoice-card:hover { transform: translateY(-5px); box-shadow: 0 18px 40px #243d2b18; border-color: #92b29b; }
+            .invoice-card:hover .arrow { transform: translateX(3px); }
         }
-
-        @media (max-width: 600px) {
-            .header h1 { font-size: 26px; }
-            .cards-grid { grid-template-columns: 1fr; gap: 15px; }
-            .card { padding: 25px 15px; }
+        .invoice-card:active { transform: scale(.985); }
+        .action-hint { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+        .visual {
+            position: relative;
+            min-height: 420px;
+            aspect-ratio: .98;
+            isolation: isolate;
+            overflow: hidden;
+            display: grid; place-items: center;
+            border-radius: 36px;
+            background: linear-gradient(145deg, #204d3e, #183b32 75%);
+            box-shadow: 0 24px 60px #173a3226;
+            animation: enter .85s .18s ease-out both;
+        }
+        .visual::before {
+            content: ''; position: absolute; inset: 0; z-index: -1;
+            background-image: linear-gradient(#ffffff0b 1px, transparent 1px), linear-gradient(90deg, #ffffff0b 1px, transparent 1px);
+            background-size: 34px 34px;
+            mask-image: linear-gradient(140deg, #000, transparent 90%);
+        }
+        .orbit { position: absolute; width: 83%; aspect-ratio: 1; border: 1px solid #ffffff20; border-radius: 50%; pointer-events: none; }
+        .orbit.two { width: 67%; }
+        .glow { position: absolute; width: 70%; aspect-ratio: 1; background: radial-gradient(circle, #96d1a239, transparent 68%); z-index: -1; }
+        .visual-caption { position: absolute; top: 25px; left: 28px; color: #d2e7d8; font: 700 10px/1.5 'Manrope', sans-serif; letter-spacing: .12em; }
+        .paper {
+            position: relative;
+            width: 53%; max-width: 250px; min-width: 168px;
+            padding: clamp(15px, 2.7vw, 26px);
+            border-radius: 16px;
+            background: #fffefa;
+            box-shadow: 0 18px 45px #071c2550;
+            transform: rotate(-7deg);
+            animation: float 5.5s ease-in-out infinite;
+        }
+        .paper-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 22px; }
+        .paper-logo { width: 33px; height: 33px; border-radius: 10px; background: #21674f; display: grid; place-items: center; color: white; }
+        .paper-title { font: 800 11px/1.4 'Manrope', sans-serif; color: var(--green); letter-spacing: .08em; }
+        .line { height: 7px; background: #dce7dd; border-radius: 9px; margin-bottom: 9px; }
+        .line.short { width: 47%; }
+        .line.medium { width: 70%; }
+        .paper-table { margin-top: 20px; padding-top: 12px; border-top: 1px solid #d9e4d9; }
+        .paper-row { display: grid; grid-template-columns: 1fr 28%; gap: 15%; margin: 12px 0; }
+        .paper-row span { height: 6px; background: #e1e9e0; border-radius: 10px; }
+        .paper-row span:last-child { background: #a8c2ad; }
+        .paper-total { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; background: #e7eee4; color: var(--green); padding: 12px 10px; border-radius: 9px; font: 800 10px/1.4 'Manrope', sans-serif; }
+        .paper-total .total-line { width: 38%; height: 7px; background: #82a68d; border-radius: 9px; }
+        .mini-tag {
+            position: absolute; bottom: 18%; right: 8%;
+            display: flex; align-items: center; gap: 8px;
+            border: 1px solid #ffffffb0; background: #f8f4e9; color: #254e3e;
+            padding: 12px 14px; border-radius: 14px; box-shadow: 0 12px 30px #09261f45;
+            font: 800 12px/1.3 'Manrope', sans-serif;
+            animation: tag-float 5.5s .5s ease-in-out infinite;
+        }
+        .mini-tag svg { color: var(--green); flex-shrink: 0; }
+        .visual-bottom { position: absolute; bottom: 23px; left: 28px; color: #c7dacf; font: 600 10px/1.4 'Manrope', sans-serif; letter-spacing: .06em; }
+        footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid #cad5ca; padding-top: 19px; color: var(--muted); font: 600 11px/1.6 'Manrope', sans-serif; animation: enter .6s .2s ease-out both; }
+        @keyframes enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0%, 100% { transform: translateY(0) rotate(-7deg); } 50% { transform: translateY(-10px) rotate(-4deg); } }
+        @keyframes tag-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+        @media (max-width: 820px) {
+            .hero { grid-template-columns: 1fr; gap: 30px; max-width: 600px; margin: auto; }
+            .visual { min-height: 330px; aspect-ratio: 1.25; }
+            .invoice-card { max-width: none; }
+            .intro { max-width: none; }
+            main { padding: 46px 0 36px; }
+        }
+        @media (max-width: 420px) {
+            .shell { padding: 20px 16px; }
+            .top-note { font-size: 10px; }
+            .brand-mark { width: 42px; height: 42px; border-radius: 13px; }
+            .brand-name { font-size: 19px; }
+            .invoice-card { padding: 14px; gap: 10px; }
+            .invoice-icon { width: 44px; height: 44px; flex-basis: 44px; }
+            .invoice-copy h2 { font-size: 16px; }
+            .invoice-copy p { font-size: 12px; }
+            .arrow { width: 30px; height: 30px; flex-basis: 30px; }
+            .visual { min-height: 320px; border-radius: 25px; }
+            .visual-caption, .visual-bottom { left: 18px; }
+            .mini-tag { right: 5%; bottom: 15%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
         }
     </style>
 </head>
 <body>
-
-    <div class="container">
-        <!-- Header -->
-        <div class="header">
-            <h1>Mii mama Home</h1>
-            <p>ប្រព័ន្ធជំនួយការ និងឧបករណ៍គ្រប់គ្រងឯកសាររបស់អ្នក</p>
-        </div>
-
-        <!-- Cards Grid -->
-        <div class="cards-grid">
-            <!-- Invoice Generator -->
-            <a href="invoice.html" class="card">
-                <div class="icon-box">🧾</div>
-                <h2>ការបង្កើតវិក្កយបត្រ<br><span>(Invoice Generator)</span></h2>
-                <p>បង្កើត ទម្លាក់ Logo កាលបរិច្ឆេទ និងទាញយកជា PDF ឬ រូបភាពយ៉ាងងាយស្រួល។</p>
-            </a>
-        </div>
+    <div class="shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M4 21V8l6.5 8L17 8v13M20.5 21v-8l3.5 4 3-4v8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div><div class="brand-name">Mii mama</div><div class="brand-sub">FOR ASSISTANT WORK</div></div>
+            </div>
+            <div class="top-note"><span class="dot" aria-hidden="true"></span> YOUR WORKSPACE</div>
+        </header>
+        <main>
+            <section class="hero" aria-labelledby="home-title">
+                <div class="copy">
+                    <div class="eyebrow">MII MAMA &nbsp; / &nbsp; WORKSPACE</div>
+                    <h1 id="home-title">Mii <span>mama.</span></h1>
+                    <p class="intro">ប្រព័ន្ធជំនួយការ និងឧបករណ៍គ្រប់គ្រងឯកសាររបស់អ្នក។ បង្កើតវិក្កយបត្រប្រកបដោយវិជ្ជាជីវៈ ងាយស្រួល និងរហ័ស។</p>
+                    <a class="invoice-card" href="invoice.html">
+                        <span class="invoice-icon" aria-hidden="true">
+                            <svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+                        </span>
+                        <div class="invoice-copy">
+                            <h2>ការបង្កើតវិក្កយបត្រ</h2>
+                            <span class="english">Invoice Generator</span>
+                            <p>បង្កើតវិក្កយបត្រ ដាក់ Logo និងទាញយកជា PDF ឬរូបភាព។</p>
+                        </div>
+                        <span class="arrow" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+                    </a>
+                    <p class="action-hint">ចុចលើប្រអប់ខាងលើ ដើម្បីចាប់ផ្ដើមបង្កើតវិក្កយបត្រ។</p>
+                </div>
+                <div class="visual" aria-hidden="true">
+                    <div class="glow"></div><div class="orbit"></div><div class="orbit two"></div>
+                    <div class="visual-caption">01 &nbsp; / &nbsp; DOCUMENT STUDIO</div>
+                    <div class="paper">
+                        <div class="paper-top">
+                            <div class="paper-logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V6l8 9 8-9v12"/></svg></div>
+                            <div class="paper-title">INVOICE</div>
+                        </div>
+                        <div class="line medium"></div><div class="line short"></div>
+                        <div class="paper-table"><div class="paper-row"><span></span><span></span></div><div class="paper-row"><span></span><span></span></div><div class="paper-row"><span></span><span></span></div></div>
+                        <div class="paper-total"><span>TOTAL</span><span class="total-line"></span></div>
+                    </div>
+                    <div class="mini-tag"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>PDF &amp; Image</div>
+                    <div class="visual-bottom">CREATE &nbsp; · &nbsp; EXPORT &nbsp; · &nbsp; SIMPLIFY</div>
+                </div>
+            </section>
+        </main>
+        <footer><span>Mii mama — For Assistant Work</span><span>Simple tools for everyday work.</span></footer>
     </div>
-
 </body>
 </html>
