@@ -312,6 +312,115 @@
             font-weight: bold;
         }
 
+
+        /* Modern screen-only motion. Keep the printed/exported invoice unchanged. */
+        @media screen {
+            html:not(.invoice-export) body {
+                background-color: #f0f5f1;
+                background-image: radial-gradient(ellipse at 12% 0%, #dfece3 0%, transparent 55%),
+                                  radial-gradient(ellipse at 100% 18%, #f4e9d5 0%, transparent 55%);
+                min-height: 100vh;
+                padding: 16px 10px;
+                box-sizing: border-box;
+            }
+            html:not(.invoice-export) .invoice-container {
+                margin: 0 auto auto;
+                border-color: #d7e2da;
+                border-radius: 14px;
+                box-shadow: 0 12px 36px rgba(28, 64, 45, .10);
+                animation: mii-sheet-in .55s cubic-bezier(.2,.75,.25,1) both;
+            }
+            html:not(.invoice-export) .top-controls {
+                background: #eef4ef;
+                border: 1px solid #dce8df;
+                border-radius: 8px;
+            }
+            html:not(.invoice-export) .back-btn {
+                color: #21674f;
+                display: inline-block;
+                padding: 4px 6px;
+                border-radius: 5px;
+                transition: background-color .18s, transform .18s;
+            }
+            html:not(.invoice-export) .action-btn {
+                border-radius: 7px;
+                transition: transform .18s ease, box-shadow .2s ease, background-color .2s ease;
+            }
+            html:not(.invoice-export) .bottom-buttons .action-btn {
+                animation: mii-control-in .4s .12s ease-out both;
+                box-shadow: 0 3px 8px rgba(20, 55, 38, .13);
+            }
+            html:not(.invoice-export) .bottom-buttons .btn-image { animation-delay: .18s; }
+            html:not(.invoice-export) .bottom-buttons .btn-clear { animation-delay: .24s; }
+            html:not(.invoice-export) .info-table input,
+            html:not(.invoice-export) .discount-input,
+            html:not(.invoice-export) .inv-table input,
+            html:not(.invoice-export) #currency {
+                transition: border-color .2s, box-shadow .2s, background-color .2s;
+            }
+            html:not(.invoice-export) .info-table input:focus,
+            html:not(.invoice-export) .discount-input:focus,
+            html:not(.invoice-export) #currency:focus {
+                outline: none;
+                border-color: #438866 !important;
+                box-shadow: 0 0 0 2px rgba(67,136,102,.16);
+            }
+            html:not(.invoice-export) .inv-table tbody tr:focus-within {
+                background-color: #edf6ee;
+            }
+            html:not(.invoice-export) .inv-table tbody tr {
+                transition: background-color .18s;
+                animation: mii-row-in .32s ease-out;
+            }
+            html:not(.invoice-export) .logo-container,
+            html:not(.invoice-export) .qr-container {
+                transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+            }
+            html:not(.invoice-export) .remove-media-btn {
+                transition: transform .18s ease, background-color .18s ease;
+            }
+            html:not(.invoice-export) .action-btn:focus-visible,
+            html:not(.invoice-export) .back-btn:focus-visible {
+                outline: 2px solid #21674f;
+                outline-offset: 3px;
+            }
+            html:not(.invoice-export) .action-btn:active { transform: scale(.97); }
+            @media (hover: hover) {
+                html:not(.invoice-export) .action-btn:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 5px 12px rgba(20,55,38,.20);
+                }
+                html:not(.invoice-export) .back-btn:hover {
+                    background-color: #dcebe0;
+                    transform: translateX(-2px);
+                }
+                html:not(.invoice-export) .logo-container:hover,
+                html:not(.invoice-export) .qr-container:hover {
+                    border-color: #438866;
+                    box-shadow: 0 0 0 3px rgba(67,136,102,.12);
+                }
+            }
+            @keyframes mii-sheet-in {
+                from { opacity: 0; transform: translateY(12px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes mii-control-in {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes mii-row-in {
+                from { background-color: #d8ebdd; }
+                to { background-color: transparent; }
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html:not(.invoice-export) .invoice-container,
+            html:not(.invoice-export) .invoice-container * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
         /* ផ្នែក PRINT/PDF */
         @media print {
             @page {
@@ -666,6 +775,9 @@
                     scale: 2,
                     backgroundColor: '#ffffff',
                     useCORS: true,
+                    onclone: function(clonedDocument) {
+                        clonedDocument.documentElement.classList.add('invoice-export');
+                    },
                     ignoreElements: function(element) {
                         return element.classList.contains('no-print');
                     }
