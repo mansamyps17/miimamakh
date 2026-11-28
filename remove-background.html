@@ -56,7 +56,7 @@ progress{width:100%;height:8px;accent-color:var(--green);margin-top:7px}
 <div class="shell">
 <header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">Mm</span>Mii mama</a><a class="back" href="index.html">← ទំព័រដើម</a></header>
 <main>
-<section class="intro"><span class="tag">AI / IMAGE STUDIO</span><h1>Remove <span>Background.</span></h1><p>លុបផ្ទៃខាងក្រោយរូបភាពដោយ AI និងរក្សាទុកជា PNG ថ្លា។</p></section>
+<section class="intro"><span class="tag">AI / IMAGE STUDIO</span><h1>Remove <span>Background.</span></h1><p>លុបផ្ទៃខាងក្រោយរូបភាពដោយ AI និងរក្សាទុកជារូបភាព PNG ផ្ទៃខាងក្រោយពណ៌ស។</p></section>
 <section class="workspace" aria-label="AI background removal">
 <div id="drop" class="drop">
 <svg width="39" height="39" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 6"/></svg>
@@ -66,9 +66,9 @@ progress{width:100%;height:8px;accent-color:var(--green);margin-top:7px}
 </div>
 <div class="previews">
 <div class="panel"><div class="panel-head"><span>BEFORE</span><span id="inputSize">Original</span></div><div class="stage"><span id="beforeHint" class="placeholder">រូបភាពដើម</span><img id="before" alt="Original image" hidden></div></div>
-<div class="panel"><div class="panel-head"><span>AFTER</span><span>Transparent</span></div><div class="stage checker"><span id="afterHint" class="placeholder">លទ្ធផល AI</span><img id="after" alt="Image with background removed" hidden></div></div>
+<div class="panel"><div class="panel-head"><span>AFTER</span><span>White Background</span></div><div class="stage" style="background:#fff"><span id="afterHint" class="placeholder">លទ្ធផល AI</span><img id="after" alt="Image with background removed" hidden></div></div>
 </div>
-<div class="controls"><button id="run" type="button" disabled>✦ Remove Background</button><a class="button" id="download" download="mii-mama-no-background.png" hidden>↓ Download PNG</a><button class="secondary" id="share" type="button" hidden>Share / Save to Files</button><button class="secondary" id="reset" type="button" disabled>រូបភាពថ្មី / Reset</button></div>
+<div class="controls"><button id="run" type="button" disabled>✦ Remove Background</button><a class="button" id="download" download="mii-mama-white-background.png" hidden>↓ Download White PNG</a><a class="button secondary" id="downloadTransparent" download="mii-mama-transparent.png" hidden>↓ Download Transparent PNG</a><button class="secondary" id="share" type="button" hidden>Share / Save to Files</button><button class="secondary" id="reset" type="button" disabled>រូបភាពថ្មី / Reset</button></div>
 <p class="status" id="status" role="status" aria-live="polite">សូមជ្រើសរើសរូបភាពជាមុនសិន។</p><progress id="progress" max="100" hidden aria-label="AI processing progress"></progress>
 <div class="note">រូបភាពត្រូវបានកែច្នៃក្នុង Browser របស់អ្នក។ ពេលប្រើដំបូង ត្រូវការអ៊ីនធឺណិតដើម្បីទាញយក AI Model និង Library (Model ប្រហែល 44 MB)។ លទ្ធផលមានទំហំអតិបរមា 1600 px តាមជ្រុងវែង ដើម្បីកាត់បន្ថយការប្រើ RAM លើទូរសព្ទ។<br>Powered by <a href="https://huggingface.co/onnx-community/ormbg-ONNX" target="_blank" rel="noopener noreferrer">ORMBG (Apache-2.0)</a> &amp; <a href="https://huggingface.co/docs/transformers.js" target="_blank" rel="noopener noreferrer">Transformers.js</a>.</div>
 </section>
@@ -77,10 +77,12 @@ progress{width:100%;height:8px;accent-color:var(--green);margin-top:7px}
 <script type="module">
 const $ = id => document.getElementById(id);
 const file=$('file'), choose=$('choose'), run=$('run'), reset=$('reset'), progress=$('progress'), download=$('download'), share=$('share'), drop=$('drop');
+const transparentDownload=$('downloadTransparent');
+let transparentUrl=null;
 let sourceUrl=null,resultUrl=null,resultBlob=null,sourceName='image',modelPromise=null,busy=false,ready=false;
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
-function lock(value){busy=value;choose.disabled=value;file.disabled=value;run.disabled=value||!ready;reset.disabled=value||(!sourceUrl&&!resultUrl);if(value){download.hidden=true;share.hidden=true}}
-function clearResult(){if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;resultBlob=null;$('after').removeAttribute('src');$('after').hidden=true;$('afterHint').hidden=false;download.hidden=true;download.removeAttribute('href');share.hidden=true}
+function lock(value){busy=value;choose.disabled=value;file.disabled=value;run.disabled=value||!ready;reset.disabled=value||(!sourceUrl&&!resultUrl);if(value){download.hidden=true;transparentDownload.hidden=true;share.hidden=true}}
+function clearResult(){if(transparentUrl)URL.revokeObjectURL(transparentUrl);transparentUrl=null;transparentDownload.hidden=true;transparentDownload.removeAttribute('href');if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;resultBlob=null;$('after').removeAttribute('src');$('after').hidden=true;$('afterHint').hidden=false;download.hidden=true;download.removeAttribute('href');share.hidden=true}
 function clearAll(){clearResult();if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;ready=false;$('before').hidden=true;$('before').removeAttribute('src');$('beforeHint').hidden=false;$('inputSize').textContent='Original';file.value='';lock(false);message('សូមជ្រើសរើសរូបភាពជាមុនសិន។')}
 function imageFrom(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Cannot decode image'));img.src=url})}
 function canvasBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Unable to encode image')),'image/png'))}
@@ -105,8 +107,8 @@ function getModel(){
  if(!modelPromise)modelPromise=(async()=>{
   const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2');
   env.allowLocalModels=false;
-  if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;
-  return pipeline('background-removal','onnx-community/ormbg-ONNX',{device:'wasm',dtype:'q8',progress_callback:updateProgress});
+  if(env.backends?.onnx?.wasm){env.backends.onnx.wasm.numThreads=1;env.backends.onnx.wasm.proxy=false;}
+  return pipeline('background-removal','onnx-community/ormbg-ONNX',{device:'wasm',dtype:'uint8',progress_callback:updateProgress});
  })().catch(e=>{modelPromise=null;throw e});
  return modelPromise;
 }
@@ -123,16 +125,30 @@ run.addEventListener('click',async()=>{
   const model=await getModel();
   progress.removeAttribute('value');message('AI កំពុងលុបផ្ទៃខាងក្រោយ…');
   await new Promise(resolve=>setTimeout(resolve,50));
-  const output=await model(sourceUrl);
+  const output=await model([sourceUrl]);
   if(!output?.[0])throw new Error('No result');
-  const canvas=output[0].toCanvas();
-  resultBlob=await canvasBlob(canvas);
+  const canvas=await output[0].toCanvas();
+  const transparentBlob=await canvasBlob(canvas);
+  const whiteCanvas=document.createElement('canvas');
+  whiteCanvas.width=canvas.width;whiteCanvas.height=canvas.height;
+  const whiteCtx=whiteCanvas.getContext('2d');
+  if(!whiteCtx)throw new Error('Canvas unavailable');
+  whiteCtx.fillStyle='#ffffff';
+  whiteCtx.fillRect(0,0,whiteCanvas.width,whiteCanvas.height);
+  whiteCtx.drawImage(canvas,0,0);
+  resultBlob=await canvasBlob(whiteCanvas);
   resultUrl=URL.createObjectURL(resultBlob);
+  transparentUrl=URL.createObjectURL(transparentBlob);
+  transparentDownload.href=transparentUrl;
+  transparentDownload.download=sourceName+'-transparent.png';
+  transparentDownload.hidden=false;
+  whiteCanvas.width=whiteCanvas.height=1;
+  canvas.width=canvas.height=1;
   $('after').src=resultUrl;$('after').hidden=false;$('afterHint').hidden=true;
-  download.href=resultUrl;download.download=sourceName+'-no-background.png';download.hidden=false;
+  download.href=resultUrl;download.download=sourceName+'-white-background.png';download.hidden=false;
   try{share.hidden=!(navigator.canShare&&navigator.canShare({files:[new File([resultBlob],download.download,{type:'image/png'})]}))}catch(_){share.hidden=true}
-  message('លុប Background រួចរាល់! អាច Download រូបភាព PNG ថ្លាបាន។');
- }catch(e){console.error('Background removal:',e);message('AI មិនអាចដំណើរការបាន។ សូមពិនិត្យអ៊ីនធឺណិត និងសាកល្បងម្ដងទៀត ឬប្រើ Browser / ឧបករណ៍ផ្សេង។',true)}
+  message('លុប Background រួចរាល់! អាច Download PNG ផ្ទៃពណ៌ស ឬ PNG ថ្លាបាន។');
+ }catch(e){clearResult();console.error('Background removal:',e);message('AI មិនអាចដំណើរការបាន។ សូមសាកល្បងម្ដងទៀត។ Error: '+String(e?.message||e).slice(0,220),true)}
  finally{progress.hidden=true;lock(false)}
 });
 share.addEventListener('click',async()=>{if(!resultBlob)return;try{await navigator.share({files:[new File([resultBlob],download.download,{type:'image/png'})]})}catch(e){if(e.name!=='AbortError')message('មិនអាច Share បានទេ។ សូមប្រើ Download PNG។',true)}});
