@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f3eb">
+<meta name="description" content="Mii mama AI background remover — process images locally in your browser.">
+<title>AI Remove Background | Mii mama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--green:#21674f;--ink:#172d28;--muted:#52665e;--line:#dce4d9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;color:var(--ink);font-family:Battambang,Manrope,sans-serif;background:radial-gradient(ellipse at 8% 0%,#e0eadc,transparent 55%),radial-gradient(ellipse at 100% 90%,#f2e4ca,transparent 55%),#f5f3eb}
+.shell{max-width:1050px;padding:24px clamp(16px,4vw,42px) 36px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 20px Manrope,sans-serif;letter-spacing:-.8px}
+.mark{display:grid;place-items:center;background:var(--green);color:white;border-radius:13px;width:44px;height:44px;font-size:18px}
+.back{color:var(--green);font-size:14px;text-decoration:none;background:#fffefa;padding:9px 14px;border:1px solid var(--line);border-radius:12px}
+.intro{margin:42px 0 24px;animation:enter .55s ease both}
+.tag{display:inline-block;padding:6px 12px;border-radius:100px;background:#e6eee3;color:var(--green);font:800 11px Manrope,sans-serif;letter-spacing:1px}
+h1{font:800 clamp(34px,6vw,58px)/1.1 Manrope,sans-serif;letter-spacing:-.045em;margin:13px 0 7px}
+h1 span{color:var(--green)}p{margin:0;line-height:1.8}.intro p{color:var(--muted)}
+.workspace{background:#fffefa;border:1px solid var(--line);padding:clamp(14px,3vw,27px);border-radius:24px;box-shadow:0 15px 42px #173a3210;animation:enter .6s .08s ease both}
+.drop{border:2px dashed #a5c3af;border-radius:17px;background:#f0f5ee;text-align:center;padding:22px 12px;transition:.2s}
+.drop.over{background:#dcece1;border-color:var(--green)}
+.drop svg{color:var(--green);margin-bottom:6px}.drop p{font-size:13px;color:var(--muted);margin:5px 0 12px}
+button,a.button{font:700 15px/1.5 Battambang,Manrope,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border:1px solid transparent;border-radius:12px;cursor:pointer;text-decoration:none;color:white;background:var(--green);transition:transform .18s,box-shadow .18s}
+button:active,a.button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary,a.secondary{color:var(--green);background:#e9f0e8;border-color:#dbe6d9}
+:focus-visible{outline:3px solid #75a38d;outline-offset:3px}
+[hidden]{display:none!important}
+.previews{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.panel{min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 12px;font:800 12px Manrope,sans-serif;background:#fff}
+.panel-head span:last-child{font-size:10px;color:var(--muted);font-weight:600}
+.stage{display:grid;place-items:center;min-height:200px;aspect-ratio:4/3;background:#f1f3f0;position:relative;padding:10px}
+.checker{background-color:#fff;background-image:conic-gradient(#e4e9e4 25%,#fff 0 50%,#e4e9e4 0 75%,#fff 0);background-size:22px 22px}
+.stage img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;padding:8px}
+.placeholder{color:var(--muted);font-size:13px;text-align:center}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.controls>*{flex:1 1 130px}
+.status{margin-top:13px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.status.error{color:#a62d2d}
+progress{width:100%;height:8px;accent-color:var(--green);margin-top:7px}
+.note{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:var(--muted)}
+.note a{color:var(--green)}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:500px){.previews{gap:8px}.stage{min-height:145px}.panel-head{padding:9px 7px;font-size:11px}.panel-head span:last-child{font-size:9px}.intro{margin-top:30px}.controls>*{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">Mm</span>Mii mama</a><a class="back" href="index.html">← ទំព័រដើម</a></header>
+<main>
+<section class="intro"><span class="tag">AI / IMAGE STUDIO</span><h1>Remove <span>Background.</span></h1><p>លុបផ្ទៃខាងក្រោយរូបភាពដោយ AI និងរក្សាទុកជា PNG ថ្លា។</p></section>
+<section class="workspace" aria-label="AI background removal">
+<div id="drop" class="drop">
+<svg width="39" height="39" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 6"/></svg>
+<div><strong>ជ្រើសរើសរូបភាព</strong></div><p>JPG, PNG, WebP · រហូតដល់ 20 MB</p>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<button id="choose" type="button">＋ Upload Image</button>
+</div>
+<div class="previews">
+<div class="panel"><div class="panel-head"><span>BEFORE</span><span id="inputSize">Original</span></div><div class="stage"><span id="beforeHint" class="placeholder">រូបភាពដើម</span><img id="before" alt="Original image" hidden></div></div>
+<div class="panel"><div class="panel-head"><span>AFTER</span><span>Transparent</span></div><div class="stage checker"><span id="afterHint" class="placeholder">លទ្ធផល AI</span><img id="after" alt="Image with background removed" hidden></div></div>
+</div>
+<div class="controls"><button id="run" type="button" disabled>✦ Remove Background</button><a class="button" id="download" download="mii-mama-no-background.png" hidden>↓ Download PNG</a><button class="secondary" id="share" type="button" hidden>Share / Save to Files</button><button class="secondary" id="reset" type="button" disabled>រូបភាពថ្មី / Reset</button></div>
+<p class="status" id="status" role="status" aria-live="polite">សូមជ្រើសរើសរូបភាពជាមុនសិន។</p><progress id="progress" max="100" hidden aria-label="AI processing progress"></progress>
+<div class="note">រូបភាពត្រូវបានកែច្នៃក្នុង Browser របស់អ្នក។ ពេលប្រើដំបូង ត្រូវការអ៊ីនធឺណិតដើម្បីទាញយក AI Model និង Library (Model ប្រហែល 44 MB)។ លទ្ធផលមានទំហំអតិបរមា 1600 px តាមជ្រុងវែង ដើម្បីកាត់បន្ថយការប្រើ RAM លើទូរសព្ទ។<br>Powered by <a href="https://huggingface.co/onnx-community/ormbg-ONNX" target="_blank" rel="noopener noreferrer">ORMBG (Apache-2.0)</a> &amp; <a href="https://huggingface.co/docs/transformers.js" target="_blank" rel="noopener noreferrer">Transformers.js</a>.</div>
+</section>
+</main>
+</div>
+<script type="module">
+const $ = id => document.getElementById(id);
+const file=$('file'), choose=$('choose'), run=$('run'), reset=$('reset'), progress=$('progress'), download=$('download'), share=$('share'), drop=$('drop');
+let sourceUrl=null,resultUrl=null,resultBlob=null,sourceName='image',modelPromise=null,busy=false,ready=false;
+function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
+function lock(value){busy=value;choose.disabled=value;file.disabled=value;run.disabled=value||!ready;reset.disabled=value||(!sourceUrl&&!resultUrl);if(value){download.hidden=true;share.hidden=true}}
+function clearResult(){if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;resultBlob=null;$('after').removeAttribute('src');$('after').hidden=true;$('afterHint').hidden=false;download.hidden=true;download.removeAttribute('href');share.hidden=true}
+function clearAll(){clearResult();if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;ready=false;$('before').hidden=true;$('before').removeAttribute('src');$('beforeHint').hidden=false;$('inputSize').textContent='Original';file.value='';lock(false);message('សូមជ្រើសរើសរូបភាពជាមុនសិន។')}
+function imageFrom(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Cannot decode image'));img.src=url})}
+function canvasBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Unable to encode image')),'image/png'))}
+async function selectImage(f){
+ if(busy||!f)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)&&!(!f.type&&/\.(jpe?g|png|webp)$/i.test(f.name))){message('សូមជ្រើសរើស JPG, PNG ឬ WebP។',true);return}
+ if(f.size>20*1024*1024){message('រូបភាពធំជាង 20 MB។ សូមជ្រើសរើសរូបភាពតូចជាងនេះ។',true);return}
+ clearAll();lock(true);const input=URL.createObjectURL(f);
+ try{
+  const img=await imageFrom(input);
+  const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const blob=await canvasBlob(canvas);sourceUrl=URL.createObjectURL(blob);sourceName=f.name.replace(/\.[^.]+$/,'').slice(0,80)||'image';
+  $('before').src=sourceUrl;$('before').hidden=false;$('beforeHint').hidden=true;$('inputSize').textContent=canvas.width+' × '+canvas.height;ready=true;
+  canvas.width=canvas.height=1;message('រូបភាពរួចរាល់។ ចុច Remove Background ដើម្បីចាប់ផ្ដើម។');
+ }catch(e){console.error(e);message('មិនអាចបើករូបភាពនេះបានទេ។ សូមសាកល្បង JPG ឬ PNG។',true)}
+ finally{URL.revokeObjectURL(input);file.value='';lock(false)}
+}
+function updateProgress(p){if(p.status==='progress'&&Number.isFinite(p.progress)){progress.value=Math.max(0,Math.min(100,p.progress));message('កំពុងទាញយក AI Model… '+Math.round(p.progress)+'%'+(p.file?' · '+p.file:''))}}
+function getModel(){
+ if(!modelPromise)modelPromise=(async()=>{
+  const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2');
+  env.allowLocalModels=false;
+  if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;
+  return pipeline('background-removal','onnx-community/ormbg-ONNX',{device:'wasm',dtype:'q8',progress_callback:updateProgress});
+ })().catch(e=>{modelPromise=null;throw e});
+ return modelPromise;
+}
+choose.addEventListener('click',()=>file.click());
+file.addEventListener('change',()=>selectImage(file.files[0]));
+for(const ev of ['dragenter','dragover'])drop.addEventListener(ev,e=>{e.preventDefault();if(!busy)drop.classList.add('over')});
+for(const ev of ['dragleave','drop'])drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')});
+drop.addEventListener('drop',e=>selectImage(e.dataTransfer.files[0]));
+reset.addEventListener('click',clearAll);
+run.addEventListener('click',async()=>{
+ if(busy||!sourceUrl)return;
+ clearResult();lock(true);progress.hidden=false;progress.removeAttribute('value');message('កំពុងរៀបចំ AI Model…');
+ try{
+  const model=await getModel();
+  progress.removeAttribute('value');message('AI កំពុងលុបផ្ទៃខាងក្រោយ…');
+  await new Promise(resolve=>setTimeout(resolve,50));
+  const output=await model(sourceUrl);
+  if(!output?.[0])throw new Error('No result');
+  const canvas=output[0].toCanvas();
+  resultBlob=await canvasBlob(canvas);
+  resultUrl=URL.createObjectURL(resultBlob);
+  $('after').src=resultUrl;$('after').hidden=false;$('afterHint').hidden=true;
+  download.href=resultUrl;download.download=sourceName+'-no-background.png';download.hidden=false;
+  try{share.hidden=!(navigator.canShare&&navigator.canShare({files:[new File([resultBlob],download.download,{type:'image/png'})]}))}catch(_){share.hidden=true}
+  message('លុប Background រួចរាល់! អាច Download រូបភាព PNG ថ្លាបាន។');
+ }catch(e){console.error('Background removal:',e);message('AI មិនអាចដំណើរការបាន។ សូមពិនិត្យអ៊ីនធឺណិត និងសាកល្បងម្ដងទៀត ឬប្រើ Browser / ឧបករណ៍ផ្សេង។',true)}
+ finally{progress.hidden=true;lock(false)}
+});
+share.addEventListener('click',async()=>{if(!resultBlob)return;try{await navigator.share({files:[new File([resultBlob],download.download,{type:'image/png'})]})}catch(e){if(e.name!=='AbortError')message('មិនអាច Share បានទេ។ សូមប្រើ Download PNG។',true)}});
+</script>
+</body>
+</html>
