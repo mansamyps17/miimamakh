@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f3eb">
-    <meta name="description" content="Mii mama — ប្រព័ន្ធជំនួយការសម្រាប់ការបង្កើតវិក្កយបត្រ។">
+    <meta name="description" content="Mii mama — ប្រព័ន្ធជំនួយការសម្រាប់វិក្កយបត្រ និងការកែច្នៃរូបភាពជាមួយ AI។">
     <title>Mii mama Home</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -111,6 +111,9 @@
             .invoice-card:hover .arrow { transform: translateX(3px); }
         }
         .invoice-card:active { transform: scale(.985); }
+        .ai-card { margin-top: 12px; }
+        .ai-icon { background: #e8e7f4; color: #61538b; }
+        .invoice-copy .ai-label { display: inline-block; vertical-align: middle; color: #61538b; background: #eeebf8; border-radius: 6px; padding: 2px 5px; font: 800 10px/1.4 'Manrope', sans-serif; }
         .action-hint { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
         .visual {
             position: relative;
@@ -212,7 +215,7 @@
                 <div class="copy">
                     <div class="eyebrow">MII MAMA &nbsp; / &nbsp; WORKSPACE</div>
                     <h1 id="home-title">Mii <span>mama.</span></h1>
-                    <p class="intro">ប្រព័ន្ធជំនួយការ និងឧបករណ៍គ្រប់គ្រងឯកសាររបស់អ្នក។ បង្កើតវិក្កយបត្រប្រកបដោយវិជ្ជាជីវៈ ងាយស្រួល និងរហ័ស។</p>
+                    <p class="intro">ប្រព័ន្ធជំនួយការ និងឧបករណ៍គ្រប់គ្រងឯកសាររបស់អ្នក។ បង្កើតវិក្កយបត្រ និងកែច្នៃរូបភាពជាមួយ AI ងាយស្រួល និងរហ័ស។</p>
                     <a class="invoice-card" href="invoice.html">
                         <span class="invoice-icon" aria-hidden="true">
                             <svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
@@ -224,7 +227,18 @@
                         </div>
                         <span class="arrow" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
                     </a>
-                    <p class="action-hint">ចុចលើប្រអប់ខាងលើ ដើម្បីចាប់ផ្ដើមបង្កើតវិក្កយបត្រ។</p>
+                    <a class="invoice-card ai-card" href="remove-background.html">
+                        <span class="invoice-icon ai-icon" aria-hidden="true">
+                            <svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-7"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6M18 2v6M15 5h6"/></svg>
+                        </span>
+                        <div class="invoice-copy">
+                            <h2>លុបផ្ទៃខាងក្រោយរូបភាព <span class="ai-label">AI</span></h2>
+                            <span class="english">AI Remove Background</span>
+                            <p>លុប Background ដោយស្វ័យប្រវត្តិ និងទាញយក PNG ថ្លា។</p>
+                        </div>
+                        <span class="arrow" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+                    </a>
+                    <p class="action-hint">ជ្រើសរើសឧបករណ៍ខាងលើ ដើម្បីចាប់ផ្ដើមការងារ។</p>
                 </div>
                 <div class="visual" aria-hidden="true">
                     <div class="glow"></div><div class="orbit"></div><div class="orbit two"></div>
