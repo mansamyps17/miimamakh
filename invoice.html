@@ -421,6 +421,21 @@
             }
         }
 
+
+        /* PDF export controls (not part of the invoice). */
+        #pdfDialog { width: min(420px, 88vw); box-sizing: border-box; border: 1px solid #dce8df; border-radius: 18px; padding: 22px; color: #172d28; background: #fff; box-shadow: 0 20px 65px #173a3240; font: 16px/1.7 'Battambang', sans-serif; }
+        #pdfDialog::backdrop { background: rgba(17, 42, 34, .45); }
+        #pdfDialog h2 { margin: 0 0 6px; font-size: 21px; color: #21674f; }
+        #pdfDialog p { margin: 0 0 12px; font-size: 14px; }
+        #pdfDialog .pdf-actions { display: grid; gap: 9px; }
+        #pdfDialog .pdf-actions [hidden] { display: none !important; }
+        #pdfDialog .pdf-action { display: block; width: 100%; box-sizing: border-box; border: 0; border-radius: 10px; padding: 11px 12px; background: #21674f; color: white; text-decoration: none; text-align: center; cursor: pointer; font: inherit; font-weight: bold; }
+        #pdfDialog .pdf-secondary { background: #edf3ef; color: #21674f; }
+        #pdfDialog .pdf-action:disabled { opacity: .55; cursor: wait; }
+        #pdfDialog .pdf-action:active { transform: scale(.98); }
+        #pdfButton:disabled { opacity: .7; cursor: wait; }
+        @media print { #pdfDialog { display: none !important; } }
+
         /* ផ្នែក PRINT/PDF */
         @media print {
             @page {
@@ -609,12 +624,25 @@
 
         <!-- ប៊ូតុង Print / Save PDF និង Save ជារូបភាព -->
         <div class="bottom-buttons no-print">
-            <button onclick="window.print()" class="action-btn">🖨️ បោះពុម្ព / Save PDF</button>
+            <button id="pdfButton" type="button" onclick="saveAsPDF()" class="action-btn">📄 រក្សាទុក PDF</button>
             <button onclick="saveAsImage()" class="action-btn btn-image">🖼️ រក្សាទុកជារូបភាព</button>
             <!-- នេះគឺជាប៊ូតុង Clear Data ដែលទើបបន្ថែមថ្មី -->
             <button onclick="clearData()" class="action-btn btn-clear">🧹 លុបទិន្នន័យចោល</button>
         </div>
     </div>
+
+
+    <dialog id="pdfDialog" class="no-print" aria-labelledby="pdfDialogTitle">
+        <h2 id="pdfDialogTitle">រក្សាទុក PDF</h2>
+        <p id="pdfStatus" role="status" aria-live="polite"></p>
+        <div class="pdf-actions">
+            <button type="button" id="pdfShare" class="pdf-action" hidden>Share / Save to Files</button>
+            <a id="pdfDownload" class="pdf-action" download="Invoice.pdf" hidden>Download PDF</a>
+            <a id="pdfPreview" class="pdf-action pdf-secondary" target="_blank" rel="noopener" hidden>មើល PDF (Preview)</a>
+            <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close(); window.print();">Print / Save PDF (ជម្រើសចាស់)</button>
+            <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close();">បិទ</button>
+        </div>
+    </dialog>
 
     <script>
         // មុខងារបន្ថែមជួរ (កែប្រែបន្តិចដើម្បីអាចទទួលទិន្នន័យចាស់បាន)
@@ -766,6 +794,155 @@
             document.getElementById('removeQrBtn').style.display = 'none';
             saveData();
         }
+
+
+        // Build a standard A4 image-based PDF locally from the existing canvas renderer.
+        // No additional third-party library or server is needed.
+        function buildInvoicePdf(canvas, breakPositions) {
+            const pageW = 595.28, pageH = 841.89, margin = 20;
+            const imageW = pageW - 2 * margin;
+            const ptPerPx = imageW / canvas.width;
+            const maxSlice = Math.max(1, Math.floor((pageH - 2 * margin) / ptPerPx));
+            const breaks = breakPositions.filter(y => y > 0 && y < canvas.height).sort((a,b) => a-b);
+            const slices = [];
+            for (let top = 0; top < canvas.height;) {
+                const limit = Math.min(canvas.height, top + maxSlice);
+                let bottom = limit;
+                if (limit < canvas.height) {
+                    const candidates = breaks.filter(y => y > top && y <= limit);
+                    if (candidates.length) bottom = candidates[candidates.length - 1];
+                }
+                const height = bottom - top;
+                const part = document.createElement('canvas');
+                part.width = canvas.width;
+                part.height = height;
+                const ctx = part.getContext('2d');
+                if (!ctx) throw new Error('Canvas unavailable');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, part.width, height);
+                ctx.drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
+                const url = part.toDataURL('image/jpeg', .95);
+                if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
+                const binary = atob(url.split(',')[1]);
+                const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+                slices.push({height, bytes});
+                part.width = part.height = 1;
+                top = bottom;
+            }
+            const encoder = new TextEncoder(), chunks = [], offsets = [0];
+            let length = 0;
+            function append(value) {
+                const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+                chunks.push(bytes); length += bytes.length;
+            }
+            function object(id, value) {
+                offsets[id] = length;
+                append(id + ' 0 obj\n'); append(value); append('\nendobj\n');
+            }
+            function stream(id, dict, bytes) {
+                offsets[id] = length;
+                append(id + ' 0 obj\n<< ' + dict + ' /Length ' + bytes.length + ' >>\nstream\n');
+                append(bytes); append('\nendstream\nendobj\n');
+            }
+            append('%PDF-1.4\n');
+            object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+            object(2, '<< /Type /Pages /Count ' + slices.length + ' /Kids [' + slices.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] >>');
+            slices.forEach((slice, i) => {
+                const page = 3 + i * 3, img = page + 1, contents = page + 2;
+                const h = slice.height * ptPerPx;
+                object(page, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] /Resources << /XObject << /Im0 ' + img + ' 0 R >> >> /Contents ' + contents + ' 0 R >>');
+                stream(img, '/Type /XObject /Subtype /Image /Width ' + canvas.width + ' /Height ' + slice.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', slice.bytes);
+                stream(contents, '', encoder.encode('q\n' + imageW.toFixed(3) + ' 0 0 ' + h.toFixed(3) + ' ' + margin + ' ' + (pageH-margin-h).toFixed(3) + ' cm\n/Im0 Do\nQ\n'));
+            });
+            const xref = length;
+            append('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
+            for (let i=1; i<offsets.length; i++) append(String(offsets[i]).padStart(10,'0') + ' 00000 n \n');
+            append('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+            return {blob: new Blob(chunks, {type:'application/pdf'}), pages: slices.length};
+        }
+
+        let activePdfUrl = null;
+        let activePdfFile = null;
+        async function saveAsPDF() {
+            const button = document.getElementById('pdfButton');
+            if (button.disabled) return;
+            const dialog = document.getElementById('pdfDialog');
+            const status = document.getElementById('pdfStatus');
+            const download = document.getElementById('pdfDownload');
+            const preview = document.getElementById('pdfPreview');
+            const share = document.getElementById('pdfShare');
+            if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+            activePdfUrl = null; activePdfFile = null;
+            download.hidden = preview.hidden = share.hidden = true;
+            download.removeAttribute('href'); preview.removeAttribute('href');
+            button.disabled = true;
+            status.textContent = 'កំពុងបង្កើត PDF...';
+            if (typeof dialog.showModal !== 'function') {
+                button.disabled = false;
+                window.print();
+                return;
+            }
+            dialog.showModal();
+            try {
+                if (typeof html2canvas !== 'function') throw new Error('Export library unavailable');
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                const container = document.getElementById('invoiceContainer');
+                let measured = [];
+                let cssWidth = 0;
+                const captureScale = Math.min(2, Math.sqrt(12000000 / Math.max(1, container.scrollWidth * container.scrollHeight)));
+                const canvas = await html2canvas(container, {
+                    scale: captureScale,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    ignoreElements: element => element.classList.contains('no-print'),
+                    onclone: function(doc) {
+                        doc.documentElement.classList.add('invoice-export');
+                        const root = doc.getElementById('invoiceContainer');
+                        root.style.border = 'none';
+                        root.style.boxShadow = 'none';
+                        root.style.borderRadius = '0';
+                        for (const id of ['logoPreview','qrPreview']) {
+                            const img = doc.getElementById(id);
+                            if (!img.getAttribute('src') || img.style.display === 'none') {
+                                const box = img.parentElement;
+                                box.style.border = 'none';
+                                box.style.background = 'transparent';
+                                const hint = box.querySelector('span');
+                                if (hint) hint.style.visibility = 'hidden';
+                            }
+                        }
+                        const rect = root.getBoundingClientRect();
+                        cssWidth = rect.width;
+                        measured = Array.from(root.querySelectorAll('.inv-table tbody tr, .qr-section'), el => Math.floor(el.getBoundingClientRect().top - rect.top));
+                    }
+                });
+                if (!canvas.width || !canvas.height) throw new Error('Empty invoice');
+                const breaks = measured.map(y => Math.floor(y * canvas.width / (cssWidth || container.offsetWidth)));
+                const pdf = buildInvoicePdf(canvas, breaks);
+                activePdfUrl = URL.createObjectURL(pdf.blob);
+                activePdfFile = new File([pdf.blob], 'Invoice.pdf', {type:'application/pdf'});
+                download.href = activePdfUrl; preview.href = activePdfUrl;
+                download.hidden = preview.hidden = false;
+                try { share.hidden = !(navigator.canShare && navigator.canShare({files:[activePdfFile]})); } catch (_) { share.hidden = true; }
+                status.textContent = 'PDF ទំហំ A4 រួចរាល់ (' + pdf.pages + ' ទំព័រ)។ សូមជ្រើសរើស Download ឬ Share / Save to Files។';
+                canvas.width = canvas.height = 1;
+            } catch (error) {
+                console.error('PDF export:', error);
+                status.textContent = 'មិនអាចបង្កើត PDF បានទេ។ សូមព្យាយាមម្តងទៀត ឬប្រើជម្រើស Print / Save PDF ចាស់។';
+            } finally {
+                button.disabled = false;
+            }
+        }
+        document.getElementById('pdfShare').addEventListener('click', async function() {
+            if (!activePdfFile) return;
+            try {
+                await navigator.share({files:[activePdfFile]});
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    document.getElementById('pdfStatus').textContent = 'មិនអាច Share បានទេ។ សូមប្រើ Download PDF ឬ Preview។';
+                }
+            }
+        });
 
         async function saveAsImage() {
             let container = document.getElementById('invoiceContainer');
