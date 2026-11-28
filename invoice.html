@@ -434,6 +434,14 @@
         #pdfDialog .pdf-action:disabled { opacity: .55; cursor: wait; }
         #pdfDialog .pdf-action:active { transform: scale(.98); }
         #pdfButton:disabled { opacity: .7; cursor: wait; }
+        /* The existing invoice uses a desktop-width layout on phones. Scale only the export dialog for touch. */
+        @media (pointer: coarse) {
+            #pdfDialog { width: min(760px, 90vw); padding: clamp(20px, 4vw, 40px); font-size: clamp(16px, 3.8vw, 36px); }
+            #pdfDialog h2 { font-size: clamp(22px, 4.8vw, 44px); }
+            #pdfDialog p { font-size: clamp(14px, 3.4vw, 32px); }
+            #pdfDialog .pdf-action { padding: clamp(12px, 2.8vw, 26px); }
+            #pdfDialog .pdf-actions { gap: clamp(9px, 1.8vw, 18px); }
+        }
         @media print { #pdfDialog { display: none !important; } }
 
         /* ផ្នែក PRINT/PDF */
