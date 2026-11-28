@@ -647,7 +647,6 @@
             <button type="button" id="pdfShare" class="pdf-action" hidden>Share / Save to Files</button>
             <a id="pdfDownload" class="pdf-action" download="Invoice.pdf" hidden>Download PDF</a>
             <a id="pdfPreview" class="pdf-action pdf-secondary" target="_blank" rel="noopener" hidden>មើល PDF (Preview)</a>
-            <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close(); window.print();">Print / Save PDF (ជម្រើសចាស់)</button>
             <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close();">បិទ</button>
         </div>
     </dialog>
@@ -936,7 +935,7 @@
                 canvas.width = canvas.height = 1;
             } catch (error) {
                 console.error('PDF export:', error);
-                status.textContent = 'មិនអាចបង្កើត PDF បានទេ។ សូមព្យាយាមម្តងទៀត ឬប្រើជម្រើស Print / Save PDF ចាស់។';
+                status.textContent = 'មិនអាចបង្កើត PDF បានទេ។ សូមបិទផ្ទាំងនេះ រួចព្យាយាមម្តងទៀត។';
             } finally {
                 button.disabled = false;
             }
