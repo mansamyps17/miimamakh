@@ -2,6 +2,11 @@
 <html lang="km">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3eb">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
     <title>វិក្កយបត្រ (INVOICE)</title>
     <!-- ភ្ជាប់ Library សម្រាប់បំលែង HTML ទៅជារូបភាព -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -511,12 +516,101 @@
                 display: none !important;
             }
         }
+
+        /* Document Studio UI — screen only; the export clone keeps the original invoice layout. */
+        @media screen {
+            html:not(.invoice-export) body {
+                display: block; margin: 0; padding: 0;
+                background: radial-gradient(ellipse at 8% 0%,#dfeadd,transparent 50%),radial-gradient(ellipse at 100% 90%,#f2e4ca,transparent 55%),#f5f3eb;
+                color: #172d28; font-family: Battambang, Manrope, sans-serif;
+                min-height: 100vh; min-height: 100svh;
+            }
+            html:not(.invoice-export) .invoice-shell { max-width: 1050px; margin: auto; padding: 24px clamp(16px,4vw,42px) 36px; }
+            html:not(.invoice-export) .studio-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+            html:not(.invoice-export) .studio-brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#172d28; font:800 21px Manrope,sans-serif; letter-spacing:-.8px; }
+            html:not(.invoice-export) .studio-mark { display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:13px; color:#fff; background:#21674f; }
+            html:not(.invoice-export) .studio-back { color:#21674f; text-decoration:none; background:#fffefa; border:1px solid #dce4d9; border-radius:12px; padding:9px 14px; font-size:14px; }
+            html:not(.invoice-export) .studio-intro { margin:34px 0 22px; animation:mii-sheet-in .5s ease both; }
+            html:not(.invoice-export) .studio-tag { display:inline-block; background:#e5eee3; color:#21674f; border-radius:50px; padding:7px 12px; font:800 11px Manrope,sans-serif; letter-spacing:1px; }
+            html:not(.invoice-export) .studio-intro h1 { font:800 clamp(32px,6vw,60px)/1.1 Manrope,sans-serif; letter-spacing:-.05em; margin:16px 0 8px; }
+            html:not(.invoice-export) .studio-intro h1 span { color:#21674f; }
+            html:not(.invoice-export) .studio-intro p { color:#52665e; font-size:15px; line-height:1.8; margin:0; }
+            html:not(.invoice-export) .invoice-container { max-width:none; border:1px solid #dce4d9; border-radius:23px; padding:clamp(14px,3vw,26px); background:#fffefa; box-shadow:0 15px 42px #173a3212; }
+            html:not(.invoice-export) .top-controls { margin-bottom:18px; padding:10px 12px; border-radius:12px; background:#f1f6ef; }
+            html:not(.invoice-export) .top-controls .back-btn { font:700 12px/1.5 Manrope,sans-serif; pointer-events:none; }
+            html:not(.invoice-export) .top-controls label { font-size:13px !important; }
+            html:not(.invoice-export) #currency { padding:7px 10px !important; border:1px solid #cbdacf !important; border-radius:8px !important; background:#fff; font-size:14px !important; color:#172d28; }
+            html:not(.invoice-export) .header { border-bottom:1px solid #d6e3d7; gap:14px; padding-bottom:18px; margin-bottom:18px; }
+            html:not(.invoice-export) .title { color:#21674f; font-size:clamp(20px,3.5vw,30px); text-decoration:none; }
+            html:not(.invoice-export) .title u { text-decoration:none; }
+            html:not(.invoice-export) .header > div:first-child { min-width:0; flex:0 1 42%; }
+            html:not(.invoice-export) .header .media-wrapper { display:block; }
+            html:not(.invoice-export) .logo-container { width:100%; height:130px; box-sizing:border-box; border-color:#abc8b3; border-radius:14px; background:#f1f6ef; }
+            html:not(.invoice-export) .qr-container { box-sizing:border-box; border-color:#abc8b3; border-radius:14px; background:#f1f6ef; }
+            html:not(.invoice-export) .logo-container span,html:not(.invoice-export) .qr-container span { color:#21674f; }
+            html:not(.invoice-export) .info-grid { gap:12px; margin-bottom:18px; }
+            html:not(.invoice-export) .info-box { padding:10px 13px; border:1px solid #dce4d9; border-radius:14px; background:#fff; min-width:0; }
+            html:not(.invoice-export) .info-table td { font-size:13px; padding:4px 0 !important; color:#52665e; }
+            html:not(.invoice-export) .info-table td.label-col { width:105px; }
+            html:not(.invoice-export) .info-table input { font-size:14px; padding:8px 9px !important; min-height:38px; border:1px solid #dce4d9 !important; border-radius:9px; }
+            html:not(.invoice-export) .item-toolbar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0 10px; font-weight:700; font-size:15px; }
+            html:not(.invoice-export) .action-btn { font:700 13px/1.5 Battambang,Manrope,sans-serif; min-height:42px; padding:9px 15px; margin:0; background:#21674f; border-radius:11px; }
+            html:not(.invoice-export) .table-scroll { overflow-x:auto; border:1px solid #dce4d9; border-radius:12px; -webkit-overflow-scrolling:touch; }
+            html:not(.invoice-export) table.inv-table { min-width:650px; margin:0; table-layout:fixed; }
+            html:not(.invoice-export) table.inv-table th { background:#21674f !important; border-color:#21674f !important; font-size:12px; padding:11px 6px; }
+            html:not(.invoice-export) table.inv-table td { border:1px solid #e2e9e1; padding:6px; font-size:13px; }
+            html:not(.invoice-export) table.inv-table tbody tr:nth-child(even) { background:#f7f9f5; }
+            html:not(.invoice-export) table.inv-table td input { box-sizing:border-box; font-size:14px; min-height:34px; border-radius:6px; }
+            html:not(.invoice-export) table.inv-table td button { min-width:30px; min-height:34px; border-radius:8px; }
+            html:not(.invoice-export) .scroll-tip { display:none; color:#52665e; font-size:12px; margin:7px 0 0; }
+            html:not(.invoice-export) .qr-section { margin-top:20px; padding-top:18px; border-top:1px solid #dce4d9; gap:18px; }
+            html:not(.invoice-export) .qr-section > div:first-child > p { font-size:12px !important; color:#52665e; margin-bottom:8px !important; }
+            html:not(.invoice-export) .totals { width:min(100%,360px); padding:12px 15px; border:1px solid #dce4d9; border-radius:14px; background:#f5f8f3; box-sizing:border-box; }
+            html:not(.invoice-export) .totals-table td { font-size:13px; padding:8px 0 !important; border-bottom:1px solid #dce4d9 !important; }
+            html:not(.invoice-export) .totals-table tr.grand-total-row td { color:#21674f; font-size:15px; border:0 !important; padding-top:12px !important; }
+            html:not(.invoice-export) .totals-table .tot-val { overflow-wrap:anywhere; }
+            html:not(.invoice-export) .discount-input { width:75px; min-height:32px; font-size:14px; border-radius:7px; border-color:#cbdacf; }
+            html:not(.invoice-export) #vatToggle { accent-color:#21674f; width:16px; height:16px; vertical-align:middle; }
+            html:not(.invoice-export) .bottom-buttons { margin-top:20px; gap:9px; }
+            html:not(.invoice-export) .bottom-buttons .action-btn { min-height:48px; font-size:14px; box-shadow:none; }
+            html:not(.invoice-export) .bottom-buttons .btn-image { color:#21674f; background:#e9f0e8; border:1px solid #dce4d9; }
+            html:not(.invoice-export) .bottom-buttons .btn-clear { color:#a52b2b; background:#fbefed; border:1px solid #efd7d2; }
+            html:not(.invoice-export) #pdfDialog { width:min(420px,90vw); padding:22px; font:16px/1.7 Battambang,Manrope,sans-serif; }
+            html:not(.invoice-export) #pdfDialog h2 { font-size:22px; }
+            html:not(.invoice-export) #pdfDialog p { font-size:14px; }
+            html:not(.invoice-export) #pdfDialog .pdf-action { min-height:46px; padding:12px; }
+            html:not(.invoice-export) #pdfDialog .pdf-actions { gap:9px; }
+            @media(max-width:720px) {
+                html:not(.invoice-export) .info-grid { grid-template-columns:minmax(0,1fr); }
+                html:not(.invoice-export) .scroll-tip { display:block; }
+                html:not(.invoice-export) .qr-section { flex-wrap:wrap; }
+                html:not(.invoice-export) .totals { width:100%; }
+                html:not(.invoice-export) .bottom-buttons { flex-wrap:wrap; }
+                html:not(.invoice-export) .bottom-buttons .action-btn { flex:1 1 100%; }
+                html:not(.invoice-export) .info-table input,html:not(.invoice-export) .inv-table td input,html:not(.invoice-export) .discount-input,html:not(.invoice-export) #currency { font-size:16px !important; }
+                html:not(.invoice-export) .logo-container { height:95px; }
+                html:not(.invoice-export) .qr-container { width:130px;height:130px; }
+                html:not(.invoice-export) .studio-intro { margin:28px 0 20px; }
+            }
+            @media(prefers-reduced-motion:reduce) { html:not(.invoice-export) .studio-intro { animation:none; } }
+        }
+        @media print { .invoice-shell { width:100%; } }
     </style>
 </head>
 <body>
+    <div class="invoice-shell">
+        <header class="studio-top no-print">
+            <a class="studio-brand" href="index.html"><span class="studio-mark" aria-hidden="true">Mm</span><span>Mii mama</span></a>
+            <a class="studio-back" href="index.html">← ទំព័រដើម</a>
+        </header>
+        <section class="studio-intro no-print" aria-labelledby="studioHeading">
+            <span class="studio-tag">WORKSPACE / DOCUMENT STUDIO</span>
+            <h1 id="studioHeading">Invoice <span>Generator.</span></h1>
+            <p>បង្កើតវិក្កយបត្រប្រកបដោយវិជ្ជាជីវៈ គណនាតម្លៃ និងរក្សាទុកជា PDF ឬរូបភាព។</p>
+        </section>
     <div class="invoice-container" id="invoiceContainer">
         <div class="top-controls no-print">
-            <a href="index.html" class="back-btn">← ត្រឡប់ក្រោយ</a>
+            <span class="back-btn">INVOICE DETAILS</span>
             <div>
                 <label for="currency" style="font-size: 11px; font-weight: bold;">រូបិយប័ណ្ណ:</label>
                 <select id="currency" onchange="calculateTotal()" style="padding: 2px 4px; font-family: 'Battambang', sans-serif; font-size: 11px; border-radius: 4px; border: 1px solid #aaa;">
@@ -571,8 +665,8 @@
             </div>
         </div>
 
-        <button onclick="addRow()" class="action-btn no-print">+ បន្ថែមទំនិញ</button>
-
+        <div class="item-toolbar no-print"><span>បញ្ជីទំនិញ / Items</span><button onclick="addRow()" class="action-btn">+ បន្ថែមទំនិញ</button></div>
+        <div class="table-scroll">
         <table class="inv-table">
             <thead>
                 <tr>
@@ -589,6 +683,8 @@
                 <!-- ជួរទំនិញនឹងត្រូវបញ្ចូលស្វ័យប្រវត្តិដោយ JavaScript -->
             </tbody>
         </table>
+        </div>
+        <p class="scroll-tip no-print">អូសតារាងទៅឆ្វេង ឬស្ដាំ ដើម្បីបញ្ចូលតម្លៃទំនិញ។</p>
 
         <div class="qr-section">
             <div>
@@ -640,6 +736,7 @@
     </div>
 
 
+    </div>
     <dialog id="pdfDialog" class="no-print" aria-labelledby="pdfDialogTitle">
         <h2 id="pdfDialogTitle">រក្សាទុក PDF</h2>
         <p id="pdfStatus" role="status" aria-live="polite"></p>
@@ -905,6 +1002,8 @@
                     onclone: function(doc) {
                         doc.documentElement.classList.add('invoice-export');
                         const root = doc.getElementById('invoiceContainer');
+                        root.style.width = '800px';
+                        root.style.maxWidth = '800px';
                         root.style.border = 'none';
                         root.style.boxShadow = 'none';
                         root.style.borderRadius = '0';
@@ -961,6 +1060,9 @@
                     useCORS: true,
                     onclone: function(clonedDocument) {
                         clonedDocument.documentElement.classList.add('invoice-export');
+                        const root = clonedDocument.getElementById('invoiceContainer');
+                        root.style.width = '800px';
+                        root.style.maxWidth = '800px';
                     },
                     ignoreElements: function(element) {
                         return element.classList.contains('no-print');
