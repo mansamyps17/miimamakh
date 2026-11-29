@@ -595,6 +595,29 @@
             @media(prefers-reduced-motion:reduce) { html:not(.invoice-export) .studio-intro { animation:none; } }
         }
         @media print { .invoice-shell { width:100%; } }
+
+        /* Static text in the export clone avoids native input baseline offsets in html2canvas. */
+        .invoice-export .info-table td,
+        .invoice-export .inv-table td,
+        .invoice-export .totals-table td { vertical-align: middle; }
+        .invoice-export .export-field {
+            display: block; box-sizing: border-box; width: 100%;
+            font-family: 'Battambang', sans-serif; font-size: 11px;
+            font-weight: normal; line-height: 18px; min-height: 18px;
+            color: #111; white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        .invoice-export .info-table .export-field {
+            min-height: 24px; padding: 2px 4px; border: 1px solid #bbb;
+            border-radius: 4px; background: #fff; text-align: left;
+        }
+        .invoice-export .inv-table .export-field { padding: 0; text-align: center; }
+        .invoice-export .inv-table .desc-cell .export-field { text-align: left; }
+        .invoice-export .inv-table th, .invoice-export .inv-table td { line-height: 18px; }
+        .invoice-export .totals-table .export-field {
+            width: 65px; margin-left: auto; padding: 1px 3px;
+            min-height: 22px; border: 1px solid #bbb; border-radius: 4px;
+            text-align: right; background: #fff;
+        }
     </style>
 </head>
 <body>
@@ -965,6 +988,24 @@
             return {blob: new Blob(chunks, {type:'application/pdf'}), pages: slices.length};
         }
 
+
+        // Render values as ordinary text only in the detached export document.
+        // The editable inputs, local storage and invoice calculations remain unchanged.
+        function prepareExportFields(doc, root, values) {
+            const fields = root.querySelectorAll('.info-table input, .inv-table input, #discount');
+            fields.forEach((input, index) => {
+                const field = doc.createElement('span');
+                field.className = 'export-field';
+                const value = values[index] ?? input.value;
+                field.textContent = value === '' ? '\u00a0' : value;
+                input.replaceWith(field);
+            });
+        }
+
+        function snapshotExportFields(container) {
+            return Array.from(container.querySelectorAll('.info-table input, .inv-table input, #discount'), input => input.value);
+        }
+
         let activePdfUrl = null;
         let activePdfFile = null;
         async function saveAsPDF() {
@@ -991,6 +1032,7 @@
                 if (typeof html2canvas !== 'function') throw new Error('Export library unavailable');
                 if (document.fonts && document.fonts.ready) await document.fonts.ready;
                 const container = document.getElementById('invoiceContainer');
+                const exportValues = snapshotExportFields(container);
                 let measured = [];
                 let cssWidth = 0;
                 const captureScale = Math.min(2, Math.sqrt(12000000 / Math.max(1, container.scrollWidth * container.scrollHeight)));
@@ -1017,6 +1059,7 @@
                                 if (hint) hint.style.visibility = 'hidden';
                             }
                         }
+                        prepareExportFields(doc, root, exportValues);
                         const rect = root.getBoundingClientRect();
                         cssWidth = rect.width;
                         measured = Array.from(root.querySelectorAll('.inv-table tbody tr, .qr-section'), el => Math.floor(el.getBoundingClientRect().top - rect.top));
@@ -1052,8 +1095,10 @@
 
         async function saveAsImage() {
             let container = document.getElementById('invoiceContainer');
+            const exportValues = snapshotExportFields(container);
             
             try {
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
                 let canvas = await html2canvas(container, {
                     scale: 2,
                     backgroundColor: '#ffffff',
@@ -1063,6 +1108,7 @@
                         const root = clonedDocument.getElementById('invoiceContainer');
                         root.style.width = '800px';
                         root.style.maxWidth = '800px';
+                        prepareExportFields(clonedDocument, root, exportValues);
                     },
                     ignoreElements: function(element) {
                         return element.classList.contains('no-print');
