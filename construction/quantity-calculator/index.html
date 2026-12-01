@@ -9,14 +9,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=3d-lite-20261201">
+<link rel="stylesheet" href="./style.css?v=pdf-dimensions-20261201">
 <script defer src="./member-detail.js"></script>
 <script defer src="./takeoff-groups.js"></script>
 <script defer src="./rebar-detail.js"></script>
 <script defer src="./wall-materials.js"></script>
 <script defer src="./concrete-mix-design.js"></script>
-<script defer src="./visual-3d.js?v=3d-lite-20261201"></script>
-<script defer src="./app.js?v=3d-lite-20261201"></script>
+<script defer src="./visual-3d.js?v=dimensions-20261201"></script>
+<script defer src="./takeoff-pdf.js?v=pdf-20261201"></script>
+<script defer src="./app.js?v=pdf-20261201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -61,7 +62,7 @@
        <canvas id="visualCanvas" width="680" height="300" role="img" aria-label="រូបភាពសំណង់ 3D ដែលប្ដូរតាមការជ្រើសរើស។ អាចអូសបង្វិលបាន។">រូបភាព 3D មិនអាចបង្ហាញបានលើ Browser នេះទេ។</canvas>
        <div class="visual-meta">
          <strong id="visualName">3D Model</strong>
-         <small id="visualDetail">រូបភាពគំរូសម្រាប់ងាយយល់ មិនមែនប្លង់វិស្វកម្ម</small>
+         <small id="visualDetail">Dimension មើលតាមការបញ្ចូលទំហំ (m/mm) · រូបភាពគំរូមិនមែនប្លង់វិស្វកម្ម</small>
          <div class="visual-legend" id="visualLegend"></div>
          <span class="visual-tip">↔ អូសបង្វិល · ＋/− ពង្រីក-បង្រួម</span>
        </div>
@@ -83,7 +84,7 @@
    </section>
  </div>
  <section class="panel takeoff" aria-labelledby="takeoffHeading">
-   <div class="takeoff-heading"><div><span class="step">03 / TAKEOFF LIST</span><h2 id="takeoffHeading">តារាងបរិមាណនៃការងារដែលកំពុងគណនា <span id="entryCount" class="count">0</span></h2><p>បង្ហាញតែតារាងរបស់ប្រភេទដែលអ្នកបានជ្រើសខាងលើ។ ទិន្នន័យប្រភេទផ្សេងរក្សាទុកដដែលក្នុង Browser។</p></div><div class="takeoff-actions"><button id="exportCsv" type="button" class="action secondary">↓ Export តារាងនេះ (CSV)</button><button id="printTakeoff" type="button" class="action secondary">▤ Print</button><button id="clearItems" type="button" class="action danger">លុបតារាងនេះ</button></div></div>
+   <div class="takeoff-heading"><div><span class="step">03 / TAKEOFF LIST</span><h2 id="takeoffHeading">តារាងបរិមាណនៃការងារដែលកំពុងគណនា <span id="entryCount" class="count">0</span></h2><p>បង្ហាញតែតារាងរបស់ប្រភេទដែលអ្នកបានជ្រើសខាងលើ។ ទិន្នន័យប្រភេទផ្សេងរក្សាទុកដដែលក្នុង Browser។</p></div><div class="takeoff-actions"><button id="exportCsv" type="button" class="action secondary">↓ Export តារាងនេះ (CSV)</button><button id="printTakeoff" type="button" class="action secondary">↓ ទាញយក PDF</button><button id="clearItems" type="button" class="action danger">លុបតារាងនេះ</button></div></div>
    <div id="takeoffGroups" class="takeoff-groups" aria-label="តារាងបរិមាណដាច់ដោយឡែកតាមប្រភេទ"></div>
  
  </section>
