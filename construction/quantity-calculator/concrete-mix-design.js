@@ -110,8 +110,8 @@ function calculate(input){
 }
 const info={
  title:"លាយបេតុងតាមកម្លាំងគោលដៅ / Preliminary Mix",
- intro:"បញ្ចូលបរិមាណ (m³) និងជ្រើស C30 (30 MPa) ឬកម្លាំងផ្សេង។ លទ្ធផលប៉ាន់ស្មានស៊ីម៉ង់ ខ្សាច់ ថ្ម និងទឹក តាមវិធីមាឌពិត (Absolute Volume) និង w/c ដែលអ្នកអាចកែបាន។",
- note:"⚠ ការជ្រើស C30 មិនមានន័យថាបេតុងដែលលាយទទួលបានកម្លាំង 30 MPa ទេ។ សន្មត់ w/c តាម Grade គឺសម្រាប់ផ្ដើមប៉ាន់ស្មាន ប៉ុណ្ណោះ។ ត្រូវប្រើ Mix Design ដែលអនុម័ត និង Trial Mix/Compressive Tests; ពិនិត្យ Slump, Aggregate Grading, Durability, Admixtures, និង Moisture មុនចាក់បេតុង។"
+ intro:"បញ្ចូលបរិមាណបេតុង និងជ្រើសកម្លាំង C20, C25, C30... ដើម្បីមើលបរិមាណស៊ីម៉ង់ ខ្សាច់ ថ្ម និងទឹក។",
+ note:"⚠ លទ្ធផលនេះជាការប៉ាន់ស្មានសម្ភារៈប៉ុណ្ណោះ។ ការជ្រើស C30 មិនធានាថាបេតុងនឹងមានកម្លាំង 30 MPa ទេ។ សម្រាប់ចាក់បេតុងរចនាសម្ព័ន្ធ ត្រូវយក Approved Mix Design និងលទ្ធផលតេស្តមកផ្ទៀងផ្ទាត់។"
 };
 root.MiiConcreteMix={grades,defaults,ensure,setGrade,fields,calculate,info};
 })(typeof window!=="undefined"?window:globalThis);
