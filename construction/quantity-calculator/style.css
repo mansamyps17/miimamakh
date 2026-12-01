@@ -10,3 +10,52 @@
 .field-unit{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;min-width:36px;max-width:60px;padding:3px 5px;border-radius:6px;background:#edf5ee;border:1px solid #dae9dd;color:#236047;font:700 10px "DM Sans",sans-serif;pointer-events:none;white-space:nowrap}
 .field-unit-wrap:focus-within .field-unit{background:#e0f0e4;color:#11573b}
 @media(max-width:560px){.field-unit-wrap input{padding-right:63px!important}.field-unit{right:7px;min-width:30px;font-size:9px}}
+
+
+/* Dedicated takeoff tables per calculator: compact on phones, clearly separated. */
+.takeoff-groups{display:grid;gap:13px;margin-top:4px}
+.takeoff-group{border:1px solid #d8e5dd;background:#fff;border-radius:14px;overflow:hidden}
+.takeoff-group[open]{box-shadow:0 4px 13px #184d3010;border-color:#c7ddce}
+.takeoff-group-heading{list-style:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 15px;background:#f5f9f5;cursor:pointer;min-height:62px;user-select:none}
+.takeoff-group-heading::-webkit-details-marker{display:none}
+.takeoff-group-heading:focus-visible{outline:3px solid #84b79a;outline-offset:-3px}
+.takeoff-group[open]>.takeoff-group-heading{background:#eaf5ed;border-bottom:1px solid #d8e6d9}
+.group-name{display:flex;flex:1 1 210px;flex-direction:column;gap:1px;min-width:0}
+.group-label{color:#1e513d;font-size:13px;font-weight:800}
+.group-english{font:700 10px "DM Sans",sans-serif;letter-spacing:.03em;color:#6b8b76}
+.group-count{font:700 10px "DM Sans",sans-serif;white-space:nowrap;color:#24654b;background:#e0eee3;border:1px solid #cbded1;border-radius:50px;padding:5px 10px}
+.group-summary{color:#3d7660;font:700 12px "DM Sans","Noto Sans Khmer",sans-serif;white-space:nowrap}
+.group-chevron{color:#39715b;font:800 19px "DM Sans",sans-serif;transition:transform .2s;line-height:1}
+.takeoff-group[open] .group-chevron{transform:rotate(180deg)}
+.takeoff-group-body{padding:12px}
+.group-empty{margin:5px 0;padding:13px;background:#f9fbf9;border:1px dashed #dce9df;border-radius:9px;color:#7a9482;text-align:center;font-size:11px}
+.group-actions{display:flex;justify-content:flex-end;margin:0 0 10px}
+.group-export{border:1px solid #bdd9c8;background:#fff;border-radius:9px;color:#2b7151;padding:6px 12px;font-size:11px;font-weight:700}
+.group-export:hover{background:#ecf6ef}
+.group-table{min-width:570px}
+.group-table tfoot{background:#eef5ef}
+.group-table tfoot td{font-weight:750;color:#26553e}
+.group-table td.detail{word-break:break-word}
+@media(max-width:680px){
+.takeoff-groups{gap:10px}
+.takeoff-group-heading{padding:11px 12px;gap:6px 8px}
+.group-name{flex:1 1 160px}
+.group-label{font-size:12px}
+.group-summary{order:3;flex:1 0 100%;font-size:11px;white-space:normal}
+.group-chevron{order:2}
+.group-count{font-size:9px}
+.takeoff-group-body{padding:9px}
+.group-table{min-width:580px}
+.group-table th,.group-table td{padding:10px 9px}
+}
+@media print{
+.takeoff-groups{display:block}
+.takeoff-group{page-break-inside:avoid;break-inside:avoid;margin-bottom:12mm;border:1px solid #9fae9f}
+.takeoff-group-heading{background:#e9ede9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.takeoff-group-body{display:block!important;padding:5px}
+.takeoff-group:has(.group-empty){display:none!important}
+.group-count{border:0}
+.group-summary{white-space:normal}
+.group-chevron,.group-actions{display:none!important}
+.group-table{min-width:0;font-size:9px}
+}
