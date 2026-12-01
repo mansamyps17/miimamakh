@@ -30,6 +30,12 @@ assert(stone>950&&stone<1200,"Stone mass sensible estimate");
 assert(result.formula.includes("NOT AN APPROVED"),"Must not imply C30 is certified");
 assert(D.fields(v).some(x=>x.id==="grade"));
 assert(D.fields(v).some(x=>x.id==="waterPerM3"));
+const basic=D.fields(v).filter(f=>!f.advanced).map(f=>f.id);
+assert.deepEqual(Array.from(basic),["volume","grade"],"Everyday users only need quantity and target strength");
+for(const id of ["wc","waterPerM3","bag","waste"]){
+ assert(D.fields(v).some(f=>f.id===id&&f.advanced),"Hide technical parameter "+id+" behind Advanced");
+}
+
 assert(D.fields(v).some(x=>x.id==="sandMoisture"&&x.advanced),"Advanced moisture input");
 const v2={...v,volume:2,waste:3};
 const scaled=D.calculate(v2);
