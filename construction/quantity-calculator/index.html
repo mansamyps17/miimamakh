@@ -9,14 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=3d-lite-20261201">
 <script defer src="./member-detail.js"></script>
 <script defer src="./takeoff-groups.js"></script>
 <script defer src="./rebar-detail.js"></script>
 <script defer src="./wall-materials.js"></script>
 <script defer src="./concrete-mix-design.js"></script>
-<script defer src="./visual-3d.js"></script>
-<script defer src="./app.js"></script>
+<script defer src="./visual-3d.js?v=3d-lite-20261201"></script>
+<script defer src="./app.js?v=3d-lite-20261201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -45,7 +45,9 @@
  <div class="calc-grid">
    <section class="panel inputs-panel" aria-labelledby="calcTitle">
      <div class="panel-heading"><div><span class="step">01 / INPUT</span><h2 id="calcTitle">គិតបរិមាណបេតុង</h2><p id="calcIntro">បញ្ចូលទំហំរបស់ធាតុសំណង់</p></div><button class="reset" id="resetFields" type="button">↺ កំណត់ឡើងវិញ</button></div>
-     <section class="visual-3d" aria-label="ផ្ទាំងមើលទម្រង់សំណង់ 3D">
+     <section class="visual-3d" id="visualSection" aria-label="ផ្ទាំងមើលទម្រង់សំណង់ 3D">
+       <button type="button" class="visual-toggle" id="toggleVisual3D" aria-expanded="false" aria-controls="visualContent"><span>▧ មើលរូបភាព 3D នៃការងារនេះ (បើកតាមតម្រូវការ)</span><span id="visualChevron" aria-hidden="true">＋</span></button>
+       <div id="visualContent" hidden>
        <div class="visual-head">
          <span class="visual-eyebrow"><span class="visual-pulse" aria-hidden="true"></span> 3D PREVIEW</span>
          <div class="visual-controls" aria-label="បញ្ជារូបភាព 3D">
@@ -62,6 +64,7 @@
          <small id="visualDetail">រូបភាពគំរូសម្រាប់ងាយយល់ មិនមែនប្លង់វិស្វកម្ម</small>
          <div class="visual-legend" id="visualLegend"></div>
          <span class="visual-tip">↔ អូសបង្វិល · ＋/− ពង្រីក-បង្រួម</span>
+       </div>
        </div>
      </section>
      <div class="field-grid" id="fields"></div>
