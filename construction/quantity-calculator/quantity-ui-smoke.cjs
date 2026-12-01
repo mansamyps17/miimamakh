@@ -130,7 +130,7 @@ assert(mix.some(x=>x.unit==="L"&&x.title.includes("Water")),"Explicit water quan
 assert.equal(get("entryCount").textContent,"4","Only selected mix rows counted");
 tabs.find(t=>t.dataset.tab==="concrete").fire("click");
 assert.deepEqual(selected(),["concrete"],"Concrete tab must never show mix table");
-assert(sandbox.Mii3DPreview&&typeof sandbox.Mii3DPreview.scene==="function","3D renderer should load before calculator");
+assert(sandbox.window.Mii3DPreview&&typeof sandbox.window.Mii3DPreview.scene==="function","3D renderer should load before calculator");
 const previewIds=["visualCanvas","visualName","visualDetail","visualLegend","visualLeft","visualRight","visualMinus","visualPlus","visualReset"];
 assert(previewIds.every(id=>get(id)),"All 3D viewer elements mounted");
 for(const id of ["visualLeft","visualRight","visualMinus","visualPlus","visualReset"]){
