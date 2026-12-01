@@ -38,7 +38,7 @@ const gradient={addColorStop(){}};
 const ctx={
  createLinearGradient(){return gradient;},createRadialGradient(){return gradient;},setTransform(){},clearRect(){},
  fillRect(){calls.draw++;},beginPath(){},moveTo(){},lineTo(){},stroke(){},closePath(){},fill(){},
- save(){},restore(){},fillText(){},
+ save(){},restore(){},fillText(){},strokeRect(){},measureText(s){return {width:String(s).length*7};},
  set globalAlpha(x){if(!Number.isFinite(x))throw Error("bad alpha")},
  set lineWidth(x){if(!Number.isFinite(x))throw Error("bad lineWidth")}
 };
@@ -60,4 +60,17 @@ viewer.update({tab:"brick",type:"brick",values:{type:"20",presets:{"20":{wallT:2
 assert(title.textContent.includes("Bricklaying"));
 viewer.update({tab:"mix",type:"mix",values:{grade:"C30",volume:2}});
 assert(title.textContent.includes("Concrete Mix"));
-console.log("PASS: "+checks+" distinct 3D member/category scenes, circular column, 4-material mix and touch orbit/zoom rendering.");
+const columnDims=M.dimensionSpecs({tab:"concrete",type:"column",values:{shape:"round",diameter:500,height:3.2}});
+assert.equal(columnDims.x,"Ø 500 mm");
+assert.equal(columnDims.z,"H 3.2 m");
+assert.equal(columnDims.y,"");
+const beamDims=M.dimensionSpecs({tab:"rebar",type:"beam",values:{length:6,width:250,depth:500}});
+assert.equal(beamDims.x,"L 6 m");
+assert.equal(beamDims.y,"W 250 mm");
+assert.equal(beamDims.z,"D 500 mm");
+const brickDims=M.dimensionSpecs({tab:"brick",type:"brick",values:{type:"20",presets:{"20":{wallT:200}}},wall:{length:10,height:3}});
+assert.equal(brickDims.y,"Wall 200 mm");
+assert.equal(brickDims.z,"H 3 m");
+const mixDims=M.dimensionSpecs({tab:"mix",type:"mix",values:{volume:2.5,grade:"C30"}});
+assert(mixDims.tags.includes("V 2.5 m³"));
+console.log("PASS: "+checks+" distinct 3D member/category scenes, dynamic dimension labels, circular column and touch orbit/zoom rendering.");
