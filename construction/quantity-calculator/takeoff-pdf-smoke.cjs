@@ -46,4 +46,18 @@ assert(d.filename.includes("rebar")&&d.filename.endsWith(".pdf"));
 assert.equal(downloads,1,"Browser download triggered without print driver");
 assert.equal(objectURLs,1,"Blob URL created, no server upload");
 assert.throws(()=>exporter.generate([],"Empty",{canvas}),/សូម/);
-console.log("PASS: Khmer A4 PDF offline file, multipart notes, multi-page export, real download, no print dialog.");
+assert(typeof exporter.saveToDevice==="function","Device-aware share function exists");
+assert(typeof exporter.createFile==="function","PDF is represented as real File for iOS Save to Files");
+context.File=class File extends Blob{constructor(parts,filename,options){super(parts,options);this.name=filename;}};
+const mobilePdf=exporter.createFile(rows,"Rebar","rebar");
+assert(mobilePdf.file instanceof context.File);
+assert.equal(mobilePdf.file.type,"application/pdf");
+assert(mobilePdf.filename.endsWith(".pdf"));
+const before=downloads;
+root.navigator={userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"};
+exporter.saveToDevice(rows,"Rebar","rebar").then(result=>{
+ assert.equal(result.method,"manual","Without native Share, iPhone should show visible Save link");
+ assert.equal(downloads,before,"Do not silently click a PDF preview on mobile");
+ console.log("PASS: Khmer PDF, Save-to-Files file object and manual iOS fallback.");
+}).catch(err=>{console.error(err);process.exitCode=1;});
+
