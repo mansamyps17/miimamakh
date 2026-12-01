@@ -30,6 +30,7 @@ const val=(x,label,defaultVal=1,min=0)=>({name:label,value:fmt(x),unit:""});
 const line=(title,qty,unit,detail)=>({title,qty:round(qty),unit,detail});
 function fieldSet(){
  const v=state[active],d=cfg[active].defaults;
+ if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.fields(active,v);
  const waste=()=>F("waste","សំណល់ / Waste (%)",d.waste,"%","បន្ថែមភាគរយសម្រាប់ការទិញ");
  if(active==="concrete"){
   const t=v.type,labels=t==="column"?["កម្ពស់សសរ / Height","ទទឹងសសរ / Width","ជម្រៅសសរ / Depth"]:t==="wall"?["បណ្ដោយជញ្ជាំង / Length","កម្រាស់ជញ្ជាំង / Thickness","កម្ពស់ជញ្ជាំង / Height"]:t==="slab"?["បណ្ដោយស្លាប / Length","ទទឹងស្លាប / Width","កម្រាស់ស្លាប / Thickness"]:t==="footing"?["បណ្ដោយគ្រឹះ / Length","ទទឹងគ្រឹះ / Width","កម្រាស់គ្រឹះ / Thickness"]:["ប្រវែងធ្នឹម / Length","ទទឹងធ្នឹម / Width","ជម្រៅធ្នឹម / Depth"];
@@ -52,21 +53,28 @@ function fieldSet(){
 }
 function renderFields(){
  const v=state[active], fields=fieldSet();
+ const detail=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail;
  $("fields").replaceChildren();
  fields.forEach(f=>{
+  const model=detail&&f.id!=="type"?window.MiiMemberDetail.memberStore(v,active):v;
   const wrap=document.createElement("div");wrap.className="field"+(f.wide?" wide":"");
   const label=document.createElement("label");label.htmlFor="fld_"+f.id;label.textContent=f.label;wrap.appendChild(label);
   const input=document.createElement(f.type==="select"?"select":"input");
   input.id="fld_"+f.id;input.dataset.field=f.id;
   if(f.type==="select"){
    for(const [value,name] of f.opts){const op=document.createElement("option");op.value=value;op.textContent=name;input.appendChild(op);}
-   input.value=String(v[f.id]??f.opts[0][0]);
-   input.addEventListener("change",()=>{v[f.id]=input.value;saveForms();renderFields();calculate();});
+   input.value=String(model[f.id]??f.opts[0][0]);
+   input.addEventListener("change",()=>{model[f.id]=input.value;saveForms();renderFields();calculate();});
+   wrap.appendChild(input);
   }else{
-   input.type="number";input.step="any";input.min="0";input.inputMode="decimal";input.value=v[f.id]??f.default;
-   input.addEventListener("input",()=>{v[f.id]=input.value;saveForms();calculate();});
+   input.type="number";input.step="any";input.min="0";input.inputMode="decimal";input.required=true;input.value=model[f.id]??f.default;
+   input.addEventListener("input",()=>{model[f.id]=input.value;saveForms();calculate();});
+   if(f.unit){
+    const inputWrap=document.createElement("div");inputWrap.className="field-unit-wrap";
+    const suffix=document.createElement("span");suffix.className="field-unit";suffix.textContent=f.unit;
+    inputWrap.append(input,suffix);wrap.appendChild(inputWrap);
+   }else wrap.appendChild(input);
   }
-  wrap.appendChild(input);
   if(f.help){const hint=document.createElement("small");hint.textContent=f.help;wrap.appendChild(hint);}
   $("fields").appendChild(wrap);
  });
@@ -75,7 +83,9 @@ function makeResult(title,amount,unit,detail,metrics,formula,lines,mixVolume){
  return {title,amount,unit,detail,metrics,formula,lines,mixVolume};
 }
 function calculateValue(){
- const v=state[active];const waste=num(v,"waste",0,100)/100;
+ const v=state[active];
+ if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.calculate(active,v);
+ const waste=num(v,"waste",0,100)/100;
  if(active==="concrete"){
   const L=num(v,"L",.00001),W=num(v,"W",.00001),H=num(v,"H",.00001),q=num(v,"qty",1);
   const vol=L*W*H*q,order=vol*(1+waste);
@@ -135,7 +145,9 @@ function calculateValue(){
  [line("ឥដ្ឋ / Bricks",bricks,"pcs",fmt(net)+" m²; "+fmt(leaves)+" leaves"),line("បាយអសើមសម្រាប់ជញ្ជាំង",mortar,"m³","Masonry "+fmt(net)+" m²")]);
 }
 function calculate(){
- const title=cfg[active];$("calcTitle").textContent=title.title;$("calcIntro").textContent=title.intro;$("calcNote").textContent=title.note;
+ const title=cfg[active];
+ const detail=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail?window.MiiMemberDetail.info(active,state[active]):title;
+ $("calcTitle").textContent=detail.title;$("calcIntro").textContent=detail.intro;$("calcNote").textContent=detail.note;
  const warning=$("formWarning");
  try{
   const result=calculateValue();
@@ -166,7 +178,14 @@ function switchTab(tab){
  renderFields();calculate();
 }
 document.querySelectorAll("#tabs [data-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
-$("resetFields").addEventListener("click",()=>{state[active]={...cfg[active].defaults};saveForms();renderFields();calculate();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");});
+$("resetFields").addEventListener("click",()=>{
+ if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail){
+  const type=window.MiiMemberDetail.activeType(state[active],active);
+  if(!state[active].members)state[active].members={};
+  state[active].members[type]={...window.MiiMemberDetail.defaults[active][type]};
+ } else state[active]={...cfg[active].defaults};
+ saveForms();renderFields();calculate();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");
+});
 $("useForMix").addEventListener("click",()=>{if(!current||!Number.isFinite(current.mixVolume))return;state.mix.volume=round(current.mixVolume,5);saveForms();switchTab("mix");$("fields").scrollIntoView({behavior:"smooth",block:"nearest"});});
 function resultText(){if(!current)return "";return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+current.metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+"\n"+current.formula;}
 $("copyResult").addEventListener("click",async()=>{if(!current)return;const txt=resultText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error("Clipboard unavailable");await navigator.clipboard.writeText(txt);showToast("ចម្លងលទ្ធផលរួចរាល់");}catch(e){window.prompt("ចម្លងអត្ថបទខាងក្រោម",txt);}});
