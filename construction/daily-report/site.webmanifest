@@ -1,0 +1,9 @@
+{
+  "name": "Mii Mama Daily Report",
+  "short_name": "Daily Report",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f4f6",
+  "theme_color": "#283e51"
+}
