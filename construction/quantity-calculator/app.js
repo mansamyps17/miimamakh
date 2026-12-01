@@ -451,12 +451,18 @@ function exportRows(onlyCategory=""){
 }
 $("exportCsv").addEventListener("click",()=>exportRows(active));
 $("printTakeoff").addEventListener("click",()=>{
- if(!takeoffRows(active).length){showToast("សូមបញ្ចូលបរិមាណក្នុងតារាងនេះជាមុន");return;}
- const panels=[...document.querySelectorAll("#takeoffGroups details")];
- const openState=panels.map(x=>x.open);
- panels.forEach(x=>x.open=true);
- window.addEventListener("afterprint",()=>panels.forEach((x,i)=>{x.open=openState[i];}),{once:true});
- requestAnimationFrame(()=>window.print());
+ const rows=takeoffRows(active);
+ if(!rows.length){showToast("សូមបញ្ចូលបរិមាណក្នុងតារាងនេះជាមុន");return;}
+ const button=$("printTakeoff"),label=button.textContent;
+ button.disabled=true;button.textContent="កំពុងបង្កើត PDF...";
+ try{
+  if(!window.MiiTakeoffPDF)throw new Error("មុខងារ PDF មិនទាន់បាន Load។ សូម Refresh ម្តងទៀត");
+  const category=GROUPS.categories.find(x=>x.key===active);
+  const pdf=window.MiiTakeoffPDF.download(rows,category?category.name+" / "+category.english:cfg[active].title,active);
+  showToast("បានទាញយក "+pdf.filename+" ("+rows.length+" ជួរ)");
+ }catch(err){
+  showToast("ទាញយក PDF មិនបាន៖ "+(err.message||"សូមសាកល្បងម្ដងទៀត"));
+ }finally{button.disabled=false;button.textContent=label;}
 });
 switchTab(active);
 })();
