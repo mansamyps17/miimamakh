@@ -54,7 +54,7 @@ const sandbox={
  requestAnimationFrame(fn){fn();}
 };
 vm.createContext(sandbox);
-for(const file of ["member-detail.js","takeoff-groups.js","rebar-detail.js","wall-materials.js","concrete-mix-design.js","app.js"]){
+for(const file of ["member-detail.js","takeoff-groups.js","rebar-detail.js","wall-materials.js","concrete-mix-design.js","visual-3d.js","app.js"]){
  vm.runInContext(fs.readFileSync(path.join(__dirname,file),"utf8"),sandbox,{filename:file,timeout:3000});
 }
 const selected=()=>get("takeoffGroups").children.map(x=>x.dataset.category);
@@ -130,4 +130,11 @@ assert(mix.some(x=>x.unit==="L"&&x.title.includes("Water")),"Explicit water quan
 assert.equal(get("entryCount").textContent,"4","Only selected mix rows counted");
 tabs.find(t=>t.dataset.tab==="concrete").fire("click");
 assert.deepEqual(selected(),["concrete"],"Concrete tab must never show mix table");
-console.log("PASS: interactive tab-only takeoff, notes, circular inputs, shared wall size, and C30/C35 water-cement mix with separated ingredients.");
+assert(sandbox.Mii3DPreview&&typeof sandbox.Mii3DPreview.scene==="function","3D renderer should load before calculator");
+const previewIds=["visualCanvas","visualName","visualDetail","visualLegend","visualLeft","visualRight","visualMinus","visualPlus","visualReset"];
+assert(previewIds.every(id=>get(id)),"All 3D viewer elements mounted");
+for(const id of ["visualLeft","visualRight","visualMinus","visualPlus","visualReset"]){
+ assert((get(id).listeners.click||[]).length===1,id+" viewer button must be functional");
+ get(id).fire("click");
+}
+console.log("PASS: interactive tab-only takeoff, notes, circular inputs, mix and live 3D viewer controls.");
