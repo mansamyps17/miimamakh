@@ -86,3 +86,16 @@
  .group-table td.note-col{min-width:0}
  .takeoff-group-body{padding:6px}
 }
+
+
+/* Strength-target preliminary concrete mix: simple first, assumptions optional */
+.advanced-parameters{grid-column:1/-1;border:1px solid #d8e5da;border-radius:12px;background:#f8fbf7;overflow:hidden;margin-top:6px}
+.advanced-parameters>summary{padding:13px 15px;cursor:pointer;list-style:revert;font:700 12px/1.65 "Noto Sans Khmer","DM Sans",sans-serif;color:#1c654f}
+.advanced-parameters>summary:focus-visible{outline:2px solid #2b795b;outline-offset:-3px}
+.advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:15px;border-top:1px solid #e1ede4}
+.advanced-grid .field{min-width:0}
+.advanced-grid .field.wide{grid-column:1/-1}
+body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4){background:#eff7f1;padding:10px 12px;border:1px solid #d9e9dc;border-radius:8px;margin-top:6px}
+body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4) .name{font-weight:700;color:#245e49}
+@media(max-width:680px){.advanced-grid{grid-template-columns:1fr;gap:10px;padding:12px}.advanced-parameters>summary{padding:12px}}
+@media print{.advanced-parameters{display:none}}
