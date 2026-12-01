@@ -327,7 +327,7 @@
  function draw(canvas,scene,yaw,elevation,zoom){
   if(!canvas||!canvas.getContext)return;
   const w=Math.max(canvas.clientWidth||580,160),h=Math.max(canvas.clientHeight||255,160);
-  const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1));
+  const dpr=Math.min(1.5,Math.max(1,root.devicePixelRatio||1));
   const width=Math.round(w*dpr),height=Math.round(h*dpr);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   const ctx=canvas.getContext("2d");if(!ctx)return;
@@ -382,7 +382,18 @@
  function mount({canvas,title,detail,legend}){
   if(!canvas)return {update(){},reset(){},rotate(){},zoom(){}};
   let data={tab:"concrete",type:"slab",values:{}},model=scene("concrete","slab",{}),yaw=.62,elevation=.50,scale=1,drag=null;
-  const paint=()=>draw(canvas,model,yaw,elevation,scale);
+  let framePending=false;
+  const paint=()=>{
+   if(typeof root.requestAnimationFrame==="function"){
+    if(framePending)return;
+    framePending=true;
+    root.requestAnimationFrame(()=>{
+     framePending=false;
+     if(canvas.isConnected===false)return;
+     draw(canvas,model,yaw,elevation,scale);
+    });
+   }else draw(canvas,model,yaw,elevation,scale);
+  };
   function update(next){
    data=next||data;
    model=resizeScene(scene(data.tab,data.type,data.values,data.wall),data);
