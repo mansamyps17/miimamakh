@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c654f">
+<meta name="description" content="គណនាបរិមាណសំណង់ បេតុង ដែក ពុម្ព ស៊ីម៉ង់ ខ្សាច់ ថ្ម និងឥដ្ឋ">
+<title>គិតបរិមាណសំណង់ | Mii mama — For Construction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="back" href="../" aria-label="ត្រឡប់ទៅ Construction Dashboard"><span aria-hidden="true">←</span> <span>ទំព័រដើម</span></a>
+    <div class="brand"><span class="mark">MM</span><div><strong>Mii mama</strong><small>FOR CONSTRUCTION</small></div></div>
+    <div class="top-label">QUANTITY TAKEOFF</div>
+  </div>
+</header>
+<main class="shell">
+ <section class="hero">
+   <div class="eyebrow">CONSTRUCTION TOOLS <span> / </span> 02</div>
+   <div class="hero-grid">
+     <div><h1>គិតបរិមាណសំណង់</h1><p class="lead">Quantity Calculator — គណនាបរិមាណបេតុង ដែក ពុម្ព ស៊ីម៉ង់ ខ្សាច់ ថ្ម និងឥដ្ឋ ក្នុងកន្លែងតែមួយ។</p></div>
+     <div class="hero-mark" aria-hidden="true">Σ<span>m³ · m² · kg</span></div>
+   </div>
+ </section>
+ <nav class="category-tabs" id="tabs" aria-label="ជ្រើសប្រភេទបរិមាណ">
+   <button type="button" data-tab="concrete" class="active" aria-pressed="true">▦ បេតុង</button>
+   <button type="button" data-tab="rebar" aria-pressed="false">╱ ដែក</button>
+   <button type="button" data-tab="formwork" aria-pressed="false">▤ ពុម្ព</button>
+   <button type="button" data-tab="mix" aria-pressed="false">◈ ស៊ីម៉ង់ · ខ្សាច់ · ថ្ម</button>
+   <button type="button" data-tab="mortar" aria-pressed="false">◫ បាយអ</button>
+   <button type="button" data-tab="brick" aria-pressed="false">▥ ឥដ្ឋ</button>
+ </nav>
+ <div class="calc-grid">
+   <section class="panel inputs-panel" aria-labelledby="calcTitle">
+     <div class="panel-heading"><div><span class="step">01 / INPUT</span><h2 id="calcTitle">គិតបរិមាណបេតុង</h2><p id="calcIntro">បញ្ចូលទំហំរបស់ធាតុសំណង់</p></div><button class="reset" id="resetFields" type="button">↺ កំណត់ឡើងវិញ</button></div>
+     <div class="field-grid" id="fields"></div>
+     <div id="formWarning" class="form-warning" role="alert" hidden></div>
+     <p id="calcNote" class="calc-note"></p>
+     <div class="buttons"><button type="button" class="action primary" id="addItem">＋ បញ្ចូលក្នុងបញ្ជីបរិមាណ</button><button type="button" class="action secondary" id="copyResult">ចម្លងលទ្ធផល</button></div>
+   </section>
+   <section class="panel result-panel" aria-labelledby="resultsTitle" aria-live="polite">
+     <div class="panel-heading"><div><span class="step">02 / RESULT</span><h2 id="resultsTitle">លទ្ធផលគណនា</h2><p>គណនាដោយស្វ័យប្រវត្តិពេលបញ្ចូលទិន្នន័យ</p></div><span class="result-status">ESTIMATE</span></div>
+     <div id="summary" class="summary"></div>
+     <div id="breakdown" class="breakdown"></div>
+     <div class="formula"><strong>រូបមន្ត / Method</strong><p id="formulaText">—</p></div>
+     <button type="button" id="useForMix" class="jump" hidden>គណនាស៊ីម៉ង់ ខ្សាច់ និងថ្មពីបេតុងនេះ <span aria-hidden="true">→</span></button>
+   </section>
+ </div>
+ <section class="panel takeoff" aria-labelledby="takeoffHeading">
+   <div class="takeoff-heading"><div><span class="step">03 / TAKEOFF LIST</span><h2 id="takeoffHeading">បញ្ជីបរិមាណដែលបានគណនា <span id="entryCount" class="count">0</span></h2><p>រក្សាទុកក្នុង Browser របស់ឧបករណ៍នេះ — មិន Sync ទៅឧបករណ៍ផ្សេងទេ។</p></div><div class="takeoff-actions"><button id="exportCsv" type="button" class="action secondary">↓ Export CSV (Excel)</button><button id="printTakeoff" type="button" class="action secondary">▤ Print</button><button id="clearItems" type="button" class="action danger">លុបទាំងអស់</button></div></div>
+   <div class="table-scroll"><table><thead><tr><th>#</th><th>មុខការងារ / Item</th><th>ពណ៌នា / Detail</th><th class="right">បរិមាណ / Quantity</th><th>ឯកតា</th><th class="no-print">លុប</th></tr></thead><tbody id="items"><tr><td colspan="6" class="empty">មិនទាន់មានបរិមាណក្នុងបញ្ជីទេ។</td></tr></tbody></table></div>
+ </section>
+ <p class="disclaimer"><strong>សម្គាល់:</strong> នេះជាការគណនាបរិមាណប៉ាន់ស្មានសម្រាប់ការរៀបចំការងារ និង Takeoff។ ត្រូវផ្ទៀងផ្ទាត់ជាមួយប្លង់ដែលបានអនុម័ត, BBS, Spec និង Mix Design ពិត។ សម្រាប់បេតុងរចនាសម្ព័ន្ធ មិនត្រូវយក Ratio លាយតាមបរិមាណនៅទីនេះជំនួស Mix Design របស់វិស្វករទេ។</p>
+</main>
+<footer><div class="footer-inner"><span>Mii mama — For Construction</span><span>Quantity Calculator · v1.0</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
