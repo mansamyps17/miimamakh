@@ -21,6 +21,44 @@ try{const saved=JSON.parse(localStorage.getItem(FORM_KEY)||"{}");if(saved&&typeo
 for(const [tab,c] of Object.entries(cfg))state[tab]={...c.defaults,...(state[tab]||{})};
 let items=[];try{const saved=JSON.parse(localStorage.getItem(TABLE_KEY)||"[]");if(Array.isArray(saved))items=saved.filter(x=>x&&typeof x.title==="string"&&Number.isFinite(Number(x.qty))&&typeof x.unit==="string").slice(0,1000);}catch(e){}
 let active="concrete",current=null,toastTimeout;
+const visual3D=window.Mii3DPreview?window.Mii3DPreview.mount({
+ canvas:$("visualCanvas"),title:$("visualName"),detail:$("visualDetail"),legend:$("visualLegend")
+}):null;
+for(const [id,handler] of [
+ ["visualLeft",()=>visual3D&&visual3D.rotate(-.35)],
+ ["visualRight",()=>visual3D&&visual3D.rotate(.35)],
+ ["visualMinus",()=>visual3D&&visual3D.zoom(-.13)],
+ ["visualPlus",()=>visual3D&&visual3D.zoom(.13)],
+ ["visualReset",()=>visual3D&&visual3D.reset()]
+]){
+ const control=$(id);
+ if(control)control.addEventListener("click",handler);
+}
+function renderVisual3D(){
+ if(!visual3D)return;
+ const tab=active;
+ let type="slab",values={},wall=null;
+ try{
+  if(tab==="concrete"||tab==="formwork"){
+   type=window.MiiMemberDetail.activeType(state[tab],tab);
+   values={...window.MiiMemberDetail.memberStore(state[tab],tab),type};
+  }else if(tab==="rebar"){
+   values={...window.MiiRebarDetail.current(state.rebar),type:state.rebar.type};
+   type=state.rebar.type;
+  }else if(tab==="brick"||tab==="mortar"){
+   window.MiiWallMaterials.ensure(state,tab);
+   values={...state[tab],type:state[tab].type||tab};
+   wall={...state.wallShared};
+   type=tab;
+  }else if(tab==="mix"){
+   values={...state.mix};type="mix";
+  }
+  visual3D.update({tab,type,values,wall});
+ }catch(e){
+  // Visual is supplementary and must never prevent quantity calculations.
+ }
+}
+
 const saveForms=()=>{try{localStorage.setItem(FORM_KEY,JSON.stringify(state));}catch(e){showToast("មិនអាចរក្សាទុក Input ក្នុង Browser បាន");}};
 const saveItems=()=>{try{localStorage.setItem(TABLE_KEY,JSON.stringify(items));}catch(e){showToast("Browser Storage ពេញ ឬមិនអាចសរសេរបាន");}};
 function showToast(msg){const t=$("toast");clearTimeout(toastTimeout);t.textContent=msg;t.classList.add("visible");toastTimeout=setTimeout(()=>t.classList.remove("visible"),3200);}
@@ -217,6 +255,7 @@ function calculate(){
   $("addItem").disabled=true;$("copyResult").disabled=true;$("useForMix").hidden=true;
   $("useForPlaster").hidden=true;
  }
+ renderVisual3D();
 }
 function switchTab(tab){
  if(!cfg[tab])return;
