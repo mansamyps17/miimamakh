@@ -120,6 +120,40 @@
   finish();
   return encodePDF(images);
  }
+ // Keep a real File for iOS Safari's native Share > Save to Files.
+ // The browser's download anchor often opens an inline PDF on iPhone, which
+ // does not persist in Files until the user explicitly saves it.
+ function createFile(rows,category,key){
+  const pdf=generate(rows,category);
+  const filename=name(key);
+  const file=new File([pdf],filename,{type:"application/pdf",lastModified:Date.now()});
+  return {file,filename,bytes:pdf.length};
+ }
+ async function saveToDevice(rows,category,key){
+  const out=createFile(rows,category,key);
+  const nav=root.navigator||{};
+  if(typeof nav.share==="function"&&typeof nav.canShare==="function"&&nav.canShare({files:[out.file]})){
+   try{
+    await nav.share({files:[out.file],title:out.filename});
+    return {...out,method:"share"};
+   }catch(e){
+    // User dismissed native share sheet: don't trigger an unexpected download.
+    if(e&&e.name==="AbortError")return {...out,method:"cancelled"};
+    // Restricted contexts may reject Share; expose a manual save link.
+   }
+  }
+  // Desktop supports direct download. On iOS without File Share support,
+  // return a visible manual Save link rather than a silent anchor click.
+  const url=URL.createObjectURL(out.file);
+  const mobile=/iPhone|iPad|iPod/i.test(nav.userAgent||"")||
+   (nav.platform==="MacIntel"&&nav.maxTouchPoints>1);
+  if(mobile)return {...out,method:"manual",url};
+  const a=root.document.createElement("a");a.href=url;a.download=out.filename;a.style.display="none";
+  root.document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  return {...out,method:"download"};
+ }
+ // Preserve previous API for non-mobile integrations/tests.
  function download(rows,category,key){
   const pdf=generate(rows,category),blob=new Blob([pdf],{type:"application/pdf"}),url=URL.createObjectURL(blob);
   const a=root.document.createElement("a");a.href=url;a.download=name(key);a.style.display="none";
@@ -127,5 +161,5 @@
   setTimeout(()=>URL.revokeObjectURL(url),60000);
   return {filename:a.download,bytes:pdf.length};
  }
- root.MiiTakeoffPDF={generate,download,encodePDF,name};
+ root.MiiTakeoffPDF={generate,download,createFile,saveToDevice,encodePDF,name};
 })(typeof window!=="undefined"?window:globalThis);
