@@ -137,3 +137,12 @@ body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4) .value{fo
 }
 @media(max-width:370px){.visual-3d canvas{height:195px}.visual-controls{gap:3px}.visual-controls button{width:28px;height:30px}}
 @media print{.visual-3d{break-inside:avoid;box-shadow:none}.visual-controls,.visual-tip{display:none}}
+
+/* Performance recovery: on-demand 3D model, never reserve a giant blank canvas. */
+.visual-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;padding:13px 15px;background:#f1f8f2;color:#205941;font-weight:800;font-size:12px;line-height:1.65;cursor:pointer}
+.visual-toggle:hover,.visual-toggle:focus-visible{background:#e4f2e7;outline:2px solid #6ba98a;outline-offset:-2px}
+.visual-toggle span:last-child{font:700 18px "DM Sans",sans-serif;flex:none}
+#visualContent[hidden]{display:none!important}
+#visualContent{min-width:0;max-width:100%;overflow:hidden}
+.visual-3d canvas{max-width:100%;min-width:0;aspect-ratio:auto;contain:layout paint;}
+@media(max-width:680px){.visual-toggle{padding:12px 11px}}
