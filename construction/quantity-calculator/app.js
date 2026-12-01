@@ -60,6 +60,12 @@ function renderFields(){
  const rebar=active==="rebar"&&window.MiiRebarDetail;
  const masonry=(active==="brick"||active==="mortar")&&window.MiiWallMaterials;
  $("fields").replaceChildren();
+ const advancedPanel=active==="mix"?document.createElement("details"):null;
+ const advancedGrid=advancedPanel?document.createElement("div"):null;
+ if(advancedPanel){
+  advancedPanel.className="advanced-parameters";
+  advancedGrid.className="advanced-grid";
+ }
  fields.forEach(f=>{
   const model=member&&f.id!=="type"?window.MiiMemberDetail.memberStore(v,active):
     rebar&&f.id!=="type"?window.MiiRebarDetail.current(v):
@@ -87,8 +93,14 @@ function renderFields(){
    }else wrap.appendChild(input);
   }
   if(f.help){const hint=document.createElement("small");hint.textContent=f.help;wrap.appendChild(hint);}
-  $("fields").appendChild(wrap);
+  (advancedPanel&&f.advanced?advancedGrid:$("fields")).appendChild(wrap);
  });
+ if(advancedPanel){
+  const toggle=document.createElement("summary");
+  toggle.textContent="កែសន្មត់បច្ចេកទេស / Advanced Mix Parameters (Moisture, Aggregate, SG)";
+  advancedPanel.append(toggle,advancedGrid);
+  $("fields").appendChild(advancedPanel);
+ }
 }
 function noteModel(){
  const v=state[active];
@@ -205,7 +217,7 @@ function calculate(){
 }
 function switchTab(tab){
  if(!cfg[tab])return;
- active=tab;document.querySelectorAll("#tabs [data-tab]").forEach(x=>{const selected=x.dataset.tab===tab;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected));});
+ active=tab;document.body.dataset.currentCalculator=tab;document.querySelectorAll("#tabs [data-tab]").forEach(x=>{const selected=x.dataset.tab===tab;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected));});
  renderFields();loadNote();calculate();renderTable();
 }
 document.querySelectorAll("#tabs [data-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
