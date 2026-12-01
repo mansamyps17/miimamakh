@@ -34,6 +34,7 @@ jobs:
           node --check construction/quantity-calculator/takeoff-groups.js
           node --check construction/quantity-calculator/rebar-detail.js
           node --check construction/quantity-calculator/wall-materials.js
+          node --check construction/quantity-calculator/concrete-mix-design.js
           node --check construction/quantity-calculator/app.js
 
       - name: Test Quantity Calculator formulas
@@ -42,6 +43,7 @@ jobs:
           node construction/quantity-calculator/takeoff-grouping-smoke.cjs
           node construction/quantity-calculator/quantity-advanced-smoke.cjs
           node construction/quantity-calculator/quantity-ui-smoke.cjs
+          node construction/quantity-calculator/concrete-mix-smoke.cjs
 
       - name: Deploy Firebase Hosting
         if: ${{ env.FIREBASE_ACCOUNT != '' }}
