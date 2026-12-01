@@ -15,6 +15,7 @@
 <script defer src="./rebar-detail.js"></script>
 <script defer src="./wall-materials.js"></script>
 <script defer src="./concrete-mix-design.js"></script>
+<script defer src="./visual-3d.js"></script>
 <script defer src="./app.js"></script>
 </head>
 <body>
@@ -44,6 +45,25 @@
  <div class="calc-grid">
    <section class="panel inputs-panel" aria-labelledby="calcTitle">
      <div class="panel-heading"><div><span class="step">01 / INPUT</span><h2 id="calcTitle">គិតបរិមាណបេតុង</h2><p id="calcIntro">បញ្ចូលទំហំរបស់ធាតុសំណង់</p></div><button class="reset" id="resetFields" type="button">↺ កំណត់ឡើងវិញ</button></div>
+     <section class="visual-3d" aria-label="ផ្ទាំងមើលទម្រង់សំណង់ 3D">
+       <div class="visual-head">
+         <span class="visual-eyebrow"><span class="visual-pulse" aria-hidden="true"></span> 3D PREVIEW</span>
+         <div class="visual-controls" aria-label="បញ្ជារូបភាព 3D">
+           <button type="button" id="visualLeft" aria-label="បង្វិល 3D ទៅឆ្វេង" title="Rotate left">↶</button>
+           <button type="button" id="visualRight" aria-label="បង្វិល 3D ទៅស្តាំ" title="Rotate right">↷</button>
+           <button type="button" id="visualMinus" aria-label="បង្រួមរូបភាព 3D" title="Zoom out">−</button>
+           <button type="button" id="visualPlus" aria-label="ពង្រីករូបភាព 3D" title="Zoom in">+</button>
+           <button type="button" id="visualReset" aria-label="កំណត់មុំមើល 3D ដើម" title="Reset view">⟲</button>
+         </div>
+       </div>
+       <canvas id="visualCanvas" width="680" height="300" role="img" aria-label="រូបភាពសំណង់ 3D ដែលប្ដូរតាមការជ្រើសរើស។ អាចអូសបង្វិលបាន។">រូបភាព 3D មិនអាចបង្ហាញបានលើ Browser នេះទេ។</canvas>
+       <div class="visual-meta">
+         <strong id="visualName">3D Model</strong>
+         <small id="visualDetail">រូបភាពគំរូសម្រាប់ងាយយល់ មិនមែនប្លង់វិស្វកម្ម</small>
+         <div class="visual-legend" id="visualLegend"></div>
+         <span class="visual-tip">↔ អូសបង្វិល · ＋/− ពង្រីក-បង្រួម</span>
+       </div>
+     </section>
      <div class="field-grid" id="fields"></div>
      <div class="note-field"><label for="entryNote">កំណត់ចំណាំសម្រាប់ការងារនេះ / Note</label><textarea id="entryNote" rows="3" maxlength="1200" placeholder="ឧ. ជាន់ទី 2, Grid A/1, ទីតាំង, លេខប្លង់ ឬចំណាំបរិមាណ..."></textarea><small>Note នឹងភ្ជាប់ជាមួយជួរបរិមាណក្នុង Takeoff List ហើយអាចកែបានក្នុងតារាងផងដែរ។</small></div>
      <div id="formWarning" class="form-warning" role="alert" hidden></div>
