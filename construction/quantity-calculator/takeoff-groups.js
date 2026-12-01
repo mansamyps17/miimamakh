@@ -8,9 +8,9 @@ const categories=[
  {key:"concrete",name:"បេតុង",english:"Concrete",defaultUnit:"m³"},
  {key:"rebar",name:"ដែក",english:"Rebar",defaultUnit:"kg"},
  {key:"formwork",name:"ពុម្ព",english:"Formwork",defaultUnit:"m²"},
- {key:"mix",name:"ស៊ីម៉ង់ · ខ្សាច់ · ថ្ម",english:"Concrete materials",defaultUnit:""},
- {key:"mortar",name:"បាយអ",english:"Mortar",defaultUnit:""},
- {key:"brick",name:"ឥដ្ឋ",english:"Brickwork",defaultUnit:""},
+ {key:"mix",name:"សម្ភារៈលាយបេតុង",english:"Concrete mix materials",defaultUnit:""},
+ {key:"mortar",name:"ការងារបូកជញ្ជាំង",english:"Wall plastering",defaultUnit:""},
+ {key:"brick",name:"ការងាររៀបឥដ្ឋ",english:"Bricklaying",defaultUnit:""},
  {key:"other",name:"ទិន្នន័យចាស់ផ្សេងៗ",english:"Other saved entries",defaultUnit:""}
 ];
 const keys=new Set(categories.map(c=>c.key));
