@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mii Mama Daily Report — Resource Table v12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="manifest" href="./site.webmanifest" />
+<meta name="theme-color" content="#283e51" />
+<meta name="description" content="របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ - រក្សាទុកនៅក្នុង Browser ដោយមិនចាំបាច់ Login និង Export PDF និង Excel" />
+<style>
+:root{--ink:#202b36;--line:#b6c0c9;--muted:#62707d;--canvas:#f2f4f6;--pale:#f4f6f8;--brand:#283e51;--border:#d5dde4}
+*{box-sizing:border-box} html,body{margin:0}body{font-family:'Noto Sans Khmer','Khmer OS Battambang','Khmer OS Siemreap',Arial,sans-serif;color:var(--ink);background:var(--canvas);font-size:13px;line-height:1.65}
+button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+.app-header{background:#fff;border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:12px;align-items:center}.brand-mark{display:grid;place-items:center;background:var(--brand);color:#fff;width:39px;height:39px;border-radius:10px;font-size:19px}.brand b{font-size:16px;display:block;line-height:1.4}.brand small{color:var(--muted)}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.btn{border:1px solid var(--border);background:#fff;padding:9px 13px;border-radius:8px;font-weight:650;color:var(--ink);white-space:nowrap}.btn:hover{background:#eef1f4}.btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}.btn-primary:hover{background:#172c3d}.btn-quiet{background:transparent}
+.layout{display:grid;grid-template-columns:minmax(360px,470px) minmax(0,1fr);gap:20px;align-items:start;margin:22px auto;max-width:1660px;padding:0 20px}
+.editor{min-width:0}.panel{background:#fff;border:1px solid var(--border);border-radius:11px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px #18233006}.panel-heading{font-size:16px;font-weight:750;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between}.panel-heading span{font-size:11px;color:var(--muted);font-weight:normal}.subtext{font-size:11px;color:var(--muted);margin:5px 0 10px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.span2{grid-column:span 2}.field{display:flex;flex-direction:column;gap:4px;min-width:0}.field label{font-size:12px;font-weight:650}.field input,.field select,.field textarea,.rinput{border:1px solid var(--border);border-radius:7px;padding:8px 9px;background:#fff;min-width:0;width:100%;color:var(--ink)}.field textarea{resize:vertical}.field input:focus,.field textarea:focus,.rinput:focus{outline:2px solid #b5c6d2;border-color:var(--brand)}.resource-box{overflow:auto}.resource-edit-table{width:100%;border-collapse:collapse;font-size:11px}.resource-edit-table th{background:var(--pale);text-align:left;padding:7px 6px;white-space:nowrap}.resource-edit-table td{padding:4px 2px;border-bottom:1px solid #eff1f3}.resource-edit-table input{padding:6px;font-size:11px}.resource-edit-table .qty{width:52px;text-align:center}.resource-edit-table .act{width:24px}.mini-btn{border:1px solid var(--border);border-radius:6px;background:#fff;padding:5px 9px;font-size:11px}.del-btn{border:0;background:none;color:#88929c;font-size:18px;padding:0 5px}.del-btn:hover{color:#a22}.resource-tabs{display:flex;gap:4px;margin-bottom:12px}.resource-tab{flex:1;text-align:center;border:1px solid var(--border);padding:7px 2px;font-size:11px;border-radius:6px;background:#fff}.resource-tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}.photo-upload{border:1px dashed #9daab5;border-radius:9px;background:#f8fafb;padding:18px;text-align:center;cursor:pointer}.photo-upload input{display:none}.photo-upload strong{display:block;margin:5px 0}.photo-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}.photo-editor-item{display:grid;grid-template-columns:75px 1fr auto;gap:9px;align-items:start;border:1px solid var(--border);padding:7px;border-radius:8px}.photo-editor-item img{width:75px;height:63px;object-fit:cover;border-radius:4px;background:#eee}.photo-editor-item textarea{height:63px;font-size:11px;padding:6px;resize:vertical}.preview-panel{position:sticky;top:86px;min-width:0}.preview-top{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;gap:10px}.preview-top b{font-size:14px}.preview-top small{color:var(--muted)}.preview-stage{height:calc(100vh - 145px);min-height:500px;overflow:auto;background:#e2e6ea;border:1px solid #d8dfe5;border-radius:10px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.paper{background:white;box-shadow:0 5px 21px #21324624;color:#18232c;overflow:hidden;flex:none;font-family:'Noto Sans Khmer','Khmer OS Battambang','Khmer OS Siemreap',Arial,sans-serif;font-size:8.5pt;line-height:1.45;position:relative}.report-page{width:210mm;height:297mm;padding:7.5mm 8mm 7.5mm}.photo-page{width:210mm;height:297mm;padding:7mm 8mm 7mm}.page-frame{border:1.15px solid #2d3d4b;height:100%;min-height:0;padding:2.6mm 2.7mm 2.5mm;display:flex;flex-direction:column}.doc-title{text-align:center;text-transform:uppercase;font-size:12.6pt;font-weight:800;line-height:1.9;letter-spacing:.07px;border-bottom:1.1px solid #2d3d4b;padding-bottom:1.5mm;margin-bottom:2.5mm}.doc-meta{width:100%;border-collapse:collapse;font-size:8.1pt;table-layout:fixed;margin-bottom:2.7mm}.doc-meta th,.doc-meta td{padding:1.05mm 1.6mm;text-align:left;vertical-align:top;border:1px solid #aeb7bf;overflow-wrap:anywhere}.doc-meta th{background:#f3f4f5;width:22%;font-weight:700}.doc-meta .wide-label{width:22%}.section-heading{font-size:8.8pt;font-weight:750;border-bottom:1px solid #7a8995;padding:1.4mm .3mm;margin:2.1mm 0 1.7mm}.report-resource{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.1pt;line-height:1.28}.report-resource th,.report-resource td{border:1px solid #aab4bd;padding:.85mm 1mm;vertical-align:middle;overflow-wrap:anywhere}.report-resource thead th{background:#edf0f2;text-align:center;font-weight:750;padding:1.7mm .8mm}.report-resource td.num{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.report-resource tfoot td{font-weight:700;background:#f4f5f6}.text-block{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #b8c0c8;padding:2.3mm 2.6mm;white-space:pre-wrap;overflow-wrap:anywhere;min-height:43mm;font-size:8.3pt;line-height:1.6}.work-col{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;padding:0 2mm}.work-col + .work-col{border-left:1px solid #c7ced5}.text-block{padding:2.3mm .6mm;line-height:1.7}.continuation-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:2.8mm .6mm}.report-secondary{display:grid;grid-template-columns:1fr 1fr;gap:3mm}.small-info{border:1px solid #b8c0c8;padding:2mm 2.5mm;min-height:12.5mm;font-size:8.2pt}.small-info b{display:block;margin-bottom:1mm}.weather-row{display:flex;align-items:center;gap:8mm;border:1px solid #b8c0c8;padding:1.5mm 3mm;height:32mm}.weather-clock{width:28mm;height:28mm;flex:none}.weather-text{display:grid;grid-template-columns:1fr 1fr;gap:3mm;flex:1}.weather-cell{background:#f6f7f8;border:1px solid #dde2e6;padding:2mm;font-size:8pt;min-height:15mm}.weather-cell small{color:#697681;display:block}.weather-cell b{display:block;margin-top:1mm}.signature-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.9pt}.signature-table td,.signature-table th{border:1px solid #aab4bd;padding:1.2mm 1.6mm;vertical-align:top}.signature-table th{background:#f1f3f5;font-weight:750;text-align:left}.signature-space{height:20mm;color:#a2adb7;font-size:7pt;padding-top:2mm}.footnote{font-size:6.7pt;color:#8a96a0;text-align:right;margin-top:auto;padding-top:1.2mm}
+
+.photo-header{border-bottom:1.3px solid #2d3d4b;text-align:center;font-size:12pt;font-weight:800;letter-spacing:.05px;padding:1mm 0 1.8mm;flex:none}
+.photo-meta{display:grid;grid-template-columns:36mm minmax(0,1fr);gap:.6mm 2.5mm;font-size:8pt;margin:2mm 0 2mm;padding-bottom:2mm;border-bottom:1px solid #b3bec7;flex:none}
+.photo-meta strong{font-weight:750}.photo-meta span{overflow-wrap:anywhere}
+.photo-description{font-size:8.3pt;font-weight:750;padding:1.3mm .3mm;border-bottom:1px solid #b3bec7;margin-bottom:2.7mm;min-height:7mm;max-height:17mm;overflow:hidden;flex:none}
+.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));column-gap:3.8mm;row-gap:3.5mm;flex:1 1 auto;min-height:0;overflow:hidden}
+.photo-page.mode-6 .photo-grid{grid-template-rows:repeat(3,minmax(0,1fr));row-gap:2.6mm}
+.photo-block{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.photo-image{border:1px solid #b2bdc6;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden}
+.photo-image img{width:100%;height:100%;object-fit:contain;background:#fff}
+.photo-image .placeholder{text-align:center;color:#8e99a4;font-size:9pt}
+.photo-caption{flex:0 0 auto;margin-top:1.15mm;padding:.6mm .5mm;border-bottom:1px solid #d2d9df;font-size:7.8pt;height:11mm;line-height:1.35;overflow:hidden;overflow-wrap:anywhere}
+.photo-page.mode-6 .photo-caption{font-size:7.35pt;height:10mm}
+.report-page .page-frame > *{flex-shrink:0}
+.continuation-body{border:1px solid #b8c0c8;overflow-wrap:anywhere;font-size:8.5pt;line-height:1.65;margin-top:2mm;min-height:220mm}
+.continuation-info{font-size:8.2pt;border-bottom:1px solid #bec7ce;padding:2mm 0 3mm}
+.photo-bottom{display:flex;justify-content:space-between;flex:none;font-size:7.1pt;color:#697681;margin-top:2mm;border-top:1px solid #d7dce0;padding-top:1.3mm}
+.toast{position:fixed;right:18px;bottom:18px;background:#223644;color:#fff;padding:12px 17px;border-radius:8px;box-shadow:0 9px 35px #0002;z-index:9;display:none}.print-hint{border:1px solid #d5dfe5;background:#f8fafb;border-radius:8px;color:#586773;padding:10px 12px;font-size:12px;margin:10px 0}
+@page{size:A4 portrait;margin:0}
+@media screen{#printDocument{display:flex;flex-direction:column;align-items:center;gap:20px}.paper{zoom:.76}}
+@media(max-width:1250px){.layout{grid-template-columns:400px minmax(0,1fr)}.paper{zoom:.61}}
+@media(max-width:920px){.app-header{position:static;padding:12px}.layout{display:block;padding:0 12px;margin:14px auto}.preview-panel{position:static}.preview-stage{height:600px}.paper{zoom:.77}}
+@media(max-width:680px){.app-header{flex-wrap:wrap}.brand{width:100%}.toolbar{width:100%}.toolbar .btn{flex:1;padding:9px 7px}.form-grid{grid-template-columns:1fr}.span2{grid-column:auto}.paper{zoom:.43}.preview-stage{align-items:flex-start;overflow:auto;height:500px;padding:10px}}
+@media print{html,body{margin:0!important;padding:0!important;background:#fff!important}body{display:block}#appRoot{display:block!important}#appRoot>.app-header,.editor,.preview-top,.print-hint,.toast{display:none!important}.layout{display:block!important;margin:0!important;padding:0!important;max-width:none!important}.preview-panel{display:block!important;position:static!important}.preview-stage{display:block!important;padding:0!important;margin:0!important;height:auto!important;min-height:0!important;background:transparent!important;border:0!important;overflow:visible!important}#printDocument{display:block!important;margin:0;padding:0}.paper{zoom:1!important;box-shadow:none!important;margin:0!important;break-after:page;page-break-after:always;break-inside:avoid}.paper:last-child{break-after:auto;page-break-after:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+#printDocument.measure-a4 .paper{zoom:1!important;transform:none!important}
+/* Revision: fill each Major Work column from TOP to BOTTOM before moving right. */
+.text-block,.continuation-body{
+  display:block;position:relative;column-count:3;column-fill:auto;
+  column-gap:4.5mm;column-rule:1px solid #ccd4dc;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
+}
+.text-block{height:50mm;min-height:0;padding:2.2mm 2.7mm;line-height:1.65;overflow:visible}
+.continuation-body{height:226mm;min-height:0;padding:3mm 3mm;line-height:1.65;overflow:visible}
+.work-flow{white-space:pre-wrap;overflow-wrap:anywhere;}
+/* Always show subtle dividers, even before text reaches the next column. */
+.text-block::before,.text-block::after,.continuation-body::before,.continuation-body::after{content:"";position:absolute;top:2mm;bottom:2mm;width:1px;background:#d2d8de;pointer-events:none}
+.text-block::before,.continuation-body::before{left:33.33%}
+.text-block::after,.continuation-body::after{left:66.66%}
+/* Optional portable safety backup when moving the HTML file to another device. */
+.data-backup{margin-top:12px;padding:11px;border:1px solid #d7e0e5;background:#fafcfd;border-radius:8px;font-size:11px;color:#435361}
+.backup-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.backup-actions .mini-btn{display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-size:12px}
+/* FIX: Strict image geometry, including portrait photos and printed PDF pages. */
+.photo-grid{flex:1 1 0;min-height:0;grid-auto-flow:row;align-items:stretch;}
+.photo-block{display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;min-height:0!important;min-width:0!important;height:100%;overflow:hidden;}
+.photo-image{display:block!important;position:relative!important;flex:none!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%;overflow:hidden!important;}
+.photo-image img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-height:100%!important;max-width:100%!important;object-fit:contain!important;object-position:center center!important;}
+.photo-caption{min-height:10mm;}
+.photo-page.mode-6 .photo-caption{min-height:9mm;}
+.autosave-indicator{font-size:11px;color:#4c6670;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+@media(max-width:680px){.autosave-indicator{grid-column:1/-1;justify-content:center;font-size:11px;}}
+/* Phone/tablet controls: viewing an A4 page must not crowd the editing form. */
+.mobile-view-switch{display:none}
+.preview-zoom-btn{display:none}
+@media screen and (max-width:920px){
+  .layout{display:block;padding:0 12px;margin:12px auto;max-width:680px}
+  .mobile-view-switch{display:flex;gap:5px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:6}
+  .mobile-view-switch button{flex:1;border:1px solid var(--border);padding:10px 8px;min-height:44px;background:#fff;color:var(--ink);border-radius:8px;font-size:13px;font-weight:700}
+  .mobile-view-switch button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  body:not(.mobile-preview) .preview-panel{position:fixed;left:-10000px;top:0;width:840px;visibility:hidden}
+  body.mobile-preview .editor{display:none}
+  body.mobile-preview .preview-panel{display:block;position:static;left:auto;top:auto;width:100%;visibility:visible}
+  .preview-top{flex-wrap:wrap;align-items:center;gap:6px}
+  .preview-zoom-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:7px;background:#fff;padding:6px 12px;min-height:35px;margin-left:auto}
+  .preview-stage{height:calc(100dvh - 230px);min-height:320px;overflow:auto;align-items:flex-start;justify-content:flex-start;padding:9px;gap:12px;-webkit-overflow-scrolling:touch}
+  .preview-stage .paper{zoom:1!important;transform:scale(var(--mobile-paper-zoom,.6));transform-origin:top left}
+  .mobile-page-wrap{display:block;flex:none;position:relative;width:var(--mobile-wrap-width,470px);height:var(--mobile-wrap-height,665px)}
+}
+@media screen and (max-width:680px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .app-header{display:block;padding:10px 12px;position:static}
+  .brand{margin-bottom:10px}.brand b{font-size:14px}.brand small{font-size:10px}
+  .toolbar{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .toolbar .btn{min-width:0;width:100%;white-space:normal;line-height:1.3;padding:9px 6px;min-height:44px;font-size:12px}
+  .toolbar #printBtn{grid-column:1/-1}.toolbar #saveStatus{grid-row:auto}
+  .layout{padding:0 9px;margin:10px auto}
+  .panel{padding:13px;margin-bottom:11px}
+  .panel-heading{font-size:14px;gap:6px}.panel-heading span{font-size:10px}
+  .form-grid{grid-template-columns:1fr 1fr;gap:9px}
+  .form-grid .span2{grid-column:1/-1}
+  .form-grid .field input,.form-grid .field select,.form-grid .field textarea{font-size:16px;min-height:44px}
+  .form-grid .field textarea{min-height:155px}
+  .resource-box{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .resource-edit-table{min-width:300px}.resource-edit-table input{font-size:14px;padding:8px 5px;min-height:40px}
+  .resource-edit-table .qty{width:44px}.resource-edit-table .act{width:28px}
+  .resource-tabs .resource-tab{min-height:41px;font-size:12px}
+  .photo-upload{min-height:93px;display:block}
+  .photo-editor-item{grid-template-columns:64px minmax(0,1fr) 25px;gap:6px}
+  .photo-editor-item img{width:64px;height:65px}
+  .photo-editor-item textarea{font-size:14px;min-width:0}
+  .preview-panel{min-width:0}.preview-top small{display:none}
+}
+@media print{
+  .mobile-view-switch,.preview-zoom-btn{display:none!important}
+  body:not(.mobile-preview) .preview-panel,body.mobile-preview .preview-panel{position:static!important;left:auto!important;top:auto!important;width:auto!important;visibility:visible!important}
+  .preview-stage .paper{zoom:1!important;transform:none!important}
+  .mobile-page-wrap{display:contents!important;width:auto!important;height:auto!important}
+}
+
+
+
+/* Option A: all report data stays on this device and browser. */
+.local-status-panel{max-width:1660px;margin:14px auto 0;padding:12px 17px;border:1px solid #d6dee5;border-radius:10px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#344c5d}
+.local-status-panel strong{display:block;font-size:12px}.local-status-panel strong span{color:#458b5f}.local-status-panel small{display:block;color:#62727f;font-size:11px;margin-top:3px}
+.local-archive-modal[hidden]{display:none!important}.local-archive-modal{position:fixed;inset:0;z-index:60;background:#101f2caf;display:grid;place-items:center;padding:14px;overflow:auto}
+.local-archive-dialog{background:#fff;width:min(100%,720px);max-height:90dvh;overflow:auto;border-radius:13px;padding:18px;box-shadow:0 12px 40px #0002}
+.local-archive-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.local-archive-head h2{font-size:16px;margin:0}.local-archive-help{font-size:12px;color:#60717f}
+.local-archive-actions,.local-archive-item-actions{display:flex;gap:8px;flex-wrap:wrap}.local-archive-actions{padding-bottom:12px;border-bottom:1px solid #e1e6e9;margin-bottom:10px}
+.local-archive-actions .mini-btn,.local-archive-item-actions .mini-btn{padding:8px 10px;cursor:pointer;min-height:37px;display:inline-flex;align-items:center}
+.local-archive-list{display:grid;gap:8px}.local-archive-item{border:1px solid #d7dee4;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}
+.local-archive-title strong{display:block}.local-archive-title small{display:block;color:#687783;margin-top:3px}
+@media(max-width:920px){.local-status-panel{margin:10px 12px 0}.local-archive-item{align-items:stretch;flex-direction:column}}
+@media(max-width:680px){.local-status-panel{align-items:stretch;flex-direction:column;padding:10px 12px}.local-status-panel strong{font-size:11px}.local-status-panel small{font-size:10px}.local-archive-dialog{padding:13px}.local-archive-item-actions button{flex:1;justify-content:center}.toolbar #archiveReport,.toolbar #showArchives{grid-column:auto}}
+@media print{.local-status-panel,.local-archive-modal{display:none!important}}
+
+
+/* Simplified user-requested interface, without archive/backup/print instructions. */
+#saveDraft,#archiveReport,#showArchives,#resetDraft,.local-status-panel,
+.data-backup,.print-hint{display:none!important}
+.toolbar{gap:9px}
+.toolbar #printBtn{font-weight:750}
+@media screen and (max-width:680px){
+ .app-header{padding:12px 12px 10px}
+ .toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .toolbar #saveStatus{grid-column:1/-1;justify-content:flex-start;margin:0 2px 2px}
+ .toolbar #loadDemo{grid-column:1/-1}
+ .toolbar #exportExcel,.toolbar #printBtn{grid-column:auto;min-height:48px}
+ .toolbar #printBtn{font-size:13px}
+}
+@media screen and (min-width:681px){.toolbar #saveStatus{margin-right:8px}}
+/* DOM snapshots are rasterized one A4 page at a time for direct PDF download. */
+#pdfExportStage{position:fixed;top:0;left:0;width:210mm;height:297mm;z-index:-10;pointer-events:none;overflow:hidden;background:white}
+#pdfExportStage .paper{zoom:1!important;transform:none!important;margin:0!important;box-shadow:none!important;display:block!important;position:relative!important}
+.pdf-download-help{position:fixed;inset:0;background:#142338a9;z-index:100;display:flex;justify-content:center;align-items:center;padding:18px}
+.pdf-download-help[hidden]{display:none!important}
+.pdf-download-panel{max-width:390px;background:white;padding:24px;border-radius:14px;box-shadow:0 12px 40px #0003;width:100%;display:grid;gap:12px}
+.pdf-download-panel h3{margin:0;font-size:17px}
+.pdf-download-panel p{margin:0;font-size:13px;color:#586575}
+.pdf-download-panel a{text-align:center;text-decoration:none;display:block;border-radius:8px;background:#283e51;color:#fff;padding:13px}
+.pdf-download-panel button{border:1px solid #ccd3d9;background:white;border-radius:8px;padding:11px}
+.pdf-download-panel .pdf-share-primary{background:#263c50;color:white;border-color:#263c50;font-size:15px;font-weight:700;min-height:50px;cursor:pointer}
+.pdf-download-panel .pdf-save-fallback{font-size:11px;line-height:1.65}
+.pdf-download-panel #pdfFileLabel{font-size:12px;font-weight:600;color:#314657;overflow-wrap:anywhere}
+
+
+/* vNext: A4 PDF print-area guard. All contents remain inside page frame. */
+.report-page .page-frame{padding-bottom:4.4mm;}
+.report-page .text-block{height:42mm;min-height:42mm;}
+.report-page .weather-row{height:28mm;}
+.report-page .weather-clock{width:25mm;height:25mm;}
+.report-page .section-heading{margin:1.55mm 0 1.35mm;padding:1mm .3mm;}
+.report-page .doc-title{margin-bottom:2mm;line-height:1.65;}
+.report-page .doc-meta{margin-bottom:2mm;}
+.report-page .signature-table{margin-bottom:2mm;}
+.signature-table th{padding:1.1mm 1.7mm;line-height:1.3;}
+.signature-table td{height:29mm;padding:1.5mm 1.6mm 2.3mm!important;vertical-align:top;}
+.signature-content{height:25mm;max-height:25mm;display:flex;flex-direction:column;justify-content:space-between;min-width:0;}
+.signature-content .signature-space{height:auto;flex:1 1 auto;min-height:8mm;padding:0;}
+.signature-details{flex:none;font-size:7.3pt;line-height:1.42;overflow-wrap:anywhere;max-height:13mm;overflow:hidden;padding-bottom:.6mm;}
+/* Photo attachment cells are equal-sized, but portrait images stay portrait. */
+.photo-grid{grid-auto-rows:minmax(0,1fr);}
+.photo-block{min-height:0!important;}
+.photo-image{border:1px solid #bdc5cb;}
+.photo-image img{object-fit:contain!important;object-position:center!important;}
+.photo-caption{padding-top:.8mm;margin-top:.8mm;}
+.photo-page.mode-6 .photo-caption{height:10.5mm;}
+/* Retain a visible A4 safe area for screen and iPhone PDF export. */
+#pdfExportStage .report-page .page-frame{padding-bottom:4.4mm!important;}
+
+
+/* Option B: compact, content-first print layout and adaptive photo placement. */
+.report-page .weather-row{height:20mm;gap:4mm;padding:1mm 2mm;}
+.report-page .weather-clock{width:18mm;height:18mm;}
+.report-page .weather-cell{min-height:11mm;padding:1.15mm 1.6mm;font-size:7.6pt;}
+.report-page .weather-cell b{margin-top:.35mm;}
+.report-page .signature-table{margin-bottom:0;}
+.report-page .signature-table th{padding:.8mm 1.2mm;}
+.report-page .signature-table td{height:23mm;padding:1mm 1.4mm 1.2mm!important;}
+.report-page .signature-content{height:20.5mm;max-height:20.5mm;}
+.report-page .signature-content .signature-space{min-height:10mm;}
+.report-page .signature-details{font-size:7.1pt;line-height:1.35;max-height:9mm;padding-bottom:.35mm;}
+.report-page .doc-meta th,.report-page .doc-meta td{padding:.85mm 1.25mm;}
+.report-page .section-heading{margin:1.1mm 0 .95mm;padding:.8mm .3mm;}
+.report-page .report-resource td{padding:.64mm .8mm;}
+.report-page .report-resource thead th{padding:1.2mm .7mm;}
+.report-page .text-block{min-height:0;}
+.report-page .page-frame{padding-bottom:2.4mm;}
+/* This block only appears when one or more photos truly fit below Signatures. */
+.inline-photo-section{flex:none;min-height:0;margin-top:1.7mm;}
+.inline-photo-title{font-size:8.3pt;font-weight:750;text-align:left;border-top:1px solid #7a8995;padding:1.4mm .2mm .6mm;}
+.inline-photo-description{font-size:7.5pt;font-weight:700;margin:0 0 1.1mm;}
+.inline-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3mm 3.2mm;}
+.inline-photo-grid .photo-block{min-height:0;height:var(--inline-photo-height,38mm)!important;grid-template-rows:minmax(0,1fr) 7mm!important;}
+.inline-photo-grid .photo-image{border:1px solid #b2bdc6;}
+.inline-photo-grid .photo-caption{height:7mm!important;min-height:0!important;margin-top:.55mm;padding:.2mm .3mm;font-size:6.7pt;line-height:1.35;}
+.inline-photo-grid .photo-block:only-child{grid-column:1 / -1;width:54%;justify-self:center;}
+.photo-page .photo-grid{grid-template-rows:repeat(var(--photo-row-count,3),minmax(0,1fr))!important;}
+@media print{.inline-photo-section{break-inside:avoid;page-break-inside:avoid}}
+
+/* Reference PDF layout (uploaded 17-Nov-2026 (2).pdf):
+   Always one full Daily Report sheet, then separate photo sheets.
+   Never enlarge the last two photos to fill an entire A4 page. */
+.report-page .text-block{min-height:42mm;}
+.photo-page .photo-grid{align-content:stretch;grid-auto-flow:row;}
+.photo-page.mode-6 .photo-grid{grid-template-rows:repeat(3,minmax(0,1fr))!important;}
+.photo-page.mode-4 .photo-grid{grid-template-rows:repeat(2,minmax(0,1fr))!important;}
+.photo-page .photo-block{height:100%;min-height:0;}
+.photo-page .photo-caption{flex-shrink:0;}
+.photo-page .photo-image img{object-fit:contain;object-position:center;}
+/* Keep the report and each photo attachment within the A4 edge while
+   generating the same page arrangement for mobile and desktop. */
+@media print{.photo-page{break-before:page;page-break-before:always}}
+
+/* Occupy the first report sheet naturally while preserving safe A4 margins.
+   The Major Work column field uses remaining height; weather and signatures
+   remain inside the border instead of floating high with blank space below. */
+.report-page .page-frame{display:flex;flex-direction:column;}
+.report-page .doc-meta th,.report-page .doc-meta td{padding:1.08mm 1.35mm;}
+.report-page .report-resource td{padding:.86mm .85mm;}
+.report-page .report-resource thead th{padding:1.55mm .75mm;}
+.report-page .section-heading{margin:1.75mm 0 1.35mm;padding:1.05mm .3mm;}
+.report-page .text-block{flex:1 1 42mm;min-height:22mm!important;overflow:hidden;}
+.report-page .weather-row{height:29mm;gap:5mm;padding:1.3mm 2.8mm;}
+.report-page .weather-clock{width:25mm;height:25mm;}
+.report-page .weather-cell{min-height:14mm;padding:1.8mm 2mm;}
+.report-page .signature-table td{height:29mm;padding:1.35mm 1.5mm 1.6mm!important;}
+.report-page .signature-content{height:26mm;max-height:26mm;}
+.report-page .signature-content .signature-space{min-height:12mm;}
+.report-page .signature-details{max-height:10.5mm;font-size:7.3pt;}
+
+/* Consistent A4 engine: report measurements and PDF source must be independent
+   of the phone preview's CSS transforms and responsive breakpoints. */
+#pdfLayoutMeasure,#pdfExportStage{
+  position:fixed!important; top:0!important;
+  width:794px!important; height:1123px!important;
+  display:block!important; visibility:visible!important;
+  overflow:visible!important; pointer-events:none!important;
+  background:#fff!important; opacity:1!important; transform:none!important;
+  zoom:1!important;
+}
+#pdfLayoutMeasure{left:-10000px!important;z-index:-1000!important;}
+#pdfExportStage{left:0!important;z-index:-10!important;}
+#pdfLayoutMeasure .paper,#pdfExportStage .paper{
+  width:794px!important; height:1123px!important;
+  flex:none!important; display:block!important;
+  position:relative!important; margin:0!important;
+  padding:7.5mm 8mm!important;
+  zoom:1!important; transform:none!important; box-shadow:none!important;
+  break-before:auto!important;
+}
+#pdfLayoutMeasure .photo-page,#pdfExportStage .photo-page{
+  padding:7mm 8mm!important;
+}
+#pdfLayoutMeasure .page-frame,#pdfExportStage .page-frame{
+  width:100%!important;
+}
+#pdfLayoutMeasure .paper *,#pdfExportStage .paper *{
+  -webkit-text-size-adjust:100%!important;
+  text-size-adjust:100%!important;
+}
+#pdfLayoutMeasure .paper,#pdfExportStage .paper,
+#printDocument .paper{
+  font-family:'Noto Sans Khmer','Khmer Sangam MN',sans-serif;
+}
+@media print{
+ #pdfLayoutMeasure,#pdfExportStage{display:none!important}
+}
+
+/* Accessibility & fidelity update: improve legibility without changing A4 dimensions. */
+.report-resource{font-size:7.75pt!important;line-height:1.32!important}
+.report-resource th,.report-resource td{padding:.74mm .68mm!important}
+.doc-meta{font-size:8.6pt!important}
+.doc-meta th,.doc-meta td{padding:.85mm 1.2mm!important}
+.photo-caption,.photo-page.mode-6 .photo-caption{font-size:8.0pt!important;line-height:1.4!important}
+.weather-cell{font-size:8.2pt!important}
+.photo-image img{display:block;width:100%;height:100%;object-fit:contain!important;object-position:center!important}
+@media(max-width:920px){.preview-stage .photo-image img{object-fit:contain!important}}
+
+/* Keep prior table defaults for legacy worksheets. */
+.report-resource .remarks-head{white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;font-size:6.6pt!important;padding-left:0!important;padding-right:0!important;}
+.report-resource .blank-resource{background:#fff!important;}
+/* Clipboard image intake is an editor-only control; it never enters PDF output. */
+.photo-paste-area{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px dashed #a3b2bd;border-radius:9px;background:#fafcfd;}
+.photo-paste-area button{border:1px solid #263d50;background:#263d50;color:white;border-radius:7px;padding:9px 12px;font-size:12px;font-weight:650;cursor:pointer;}
+.photo-paste-target{flex:1;min-width:170px;padding:10px;border:1px solid #c6d0da;border-radius:7px;background:white;color:#516477;min-height:44px;font-size:12px;white-space:normal;outline-offset:2px;}
+.photo-paste-target:focus{outline:2px solid #aac4d7;}
+.photo-paste-hint{font-size:11px;color:#66788b;width:100%;}
+@media(max-width:680px){.photo-paste-area{flex-direction:column;align-items:stretch}.photo-paste-area button{min-height:46px}.photo-paste-target{width:100%;min-width:0;}}
+
+/* V12 — connected Manpower + Equipment table per approved screenshot. */
+.combined-resource{width:100%;table-layout:fixed;border-collapse:collapse;margin:0!important;font-size:7.8pt!important;line-height:1.35!important;}
+.combined-resource th,.combined-resource td{border:1px solid #a9b5bf!important;padding:1.05mm 1.0mm!important;vertical-align:middle;overflow-wrap:break-word;word-break:normal;}
+.combined-resource thead th{background:#eef1f4!important;font-weight:750;text-align:center;padding:1.45mm .85mm!important;}
+.combined-resource thead th:first-child,.combined-resource thead th:nth-child(4){text-align:center;}
+.combined-resource td.resource-name{text-align:left;}
+.combined-resource td.num{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.combined-resource tfoot td{background:#f1f3f5!important;font-weight:750;border-top:1.4px solid #94a4b1!important;}
+</style>
+</head>
+<body>
+<div id="appRoot">
+<header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Auto Save • Mobile</small></div></div><div class="toolbar"><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">◌ កំពុងពិនិត្យទិន្នន័យ...</span><button class="btn" id="loadDemo">ទិន្នន័យគំរូ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn">ទាញយក PDF</button></div></header>
+<nav class="mobile-view-switch" aria-label="Mobile report view"><button type="button" class="active" data-mobile-view="edit" aria-pressed="true">✎ បំពេញរបាយការណ៍</button><button type="button" data-mobile-view="preview" aria-pressed="false">▤ មើល PDF</button></nav>
+
+<section class="local-status-panel" aria-label="Local save status">
+<div><strong><span aria-hidden="true">●</span> មិនចាំបាច់ Login — ទិន្នន័យរក្សាទុកក្នុង Browser របស់ឧបករណ៍នេះ</strong><small>មិនផ្ញើរូបថត ឬរបាយការណ៍ទៅ Firebase Database ទេ • មិន Sync រវាងឧបករណ៍ • សូម Backup ជាទៀងទាត់</small></div>
+<button type="button" class="mini-btn" id="storageInfo" title="ព័ត៌មានស្តុកទុក">ពិនិត្យ Storage</button>
+</section>
+<div class="local-archive-modal" id="localArchiveModal" hidden role="dialog" aria-modal="true" aria-labelledby="archiveTitle"><div class="local-archive-dialog"><div class="local-archive-head"><h2 id="archiveTitle">របាយការណ៍ដែលបានរក្សាទុកក្នុងឧបករណ៍នេះ</h2><button type="button" id="closeArchives" class="mini-btn">បិទ ×</button></div><p class="local-archive-help">បណ្ណសារនេះនៅតែក្នុង Browser/ឧបករណ៍ដែលអ្នកកំពុងប្រើ។ មុនប្តូរទូរសព្ទ ឬលុបទិន្នន័យ Browser សូមទាញយក Backup ទាំងអស់។</p><div class="local-archive-actions"><button type="button" class="mini-btn" id="backupAll">⬇ Backup ទាំងអស់ (.json)</button><label class="mini-btn" for="restoreAllInput">⬆ Restore ទាំងអស់<input type="file" id="restoreAllInput" accept=".json,application/json" hidden></label></div><div id="localArchiveList" class="local-archive-list"></div></div></div>
+<div class="layout"><div class="editor">
+<section class="panel"><h2 class="panel-heading">០១ · ព័ត៌មានទូទៅ <span>Project information</span></h2><div class="form-grid">
+<div class="field span2"><label>ឈ្មោះគម្រោង</label><input data-key="project" /></div><div class="field span2"><label>អាសយដ្ឋាន</label><input data-key="address" /></div><div class="field span2"><label>កាលបរិច្ឆេទ</label><input type="date" data-key="date" /></div><div class="field"><label>ម្ចាស់គម្រោង</label><input data-key="owner" /></div><div class="field"><label>អ្នកម៉ៅការសំខាន់</label><input data-key="contractor" /></div><div class="field"><label>ម៉ោងព្រឹក</label><input data-key="morningTime" /></div><div class="field"><label>ម៉ោងរសៀល</label><input data-key="afternoonTime" /></div>
+</div></section>
+<section class="panel"><h2 class="panel-heading">០២ · ធនធានការដ្ឋាន <span>Site resources</span></h2><div class="resource-tabs"><button class="resource-tab active" data-tab="manpower">កម្លាំងពលកម្ម</button><button class="resource-tab" data-tab="equipment">គ្រឿងចក្រ</button></div><div class="resource-box" id="resourceEditor"></div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="mini-btn" id="addResource">+ បន្ថែមជួរ</button></div></section>
+<section class="panel"><h2 class="panel-heading">០៣ · ការងារ និងអាកាសធាតុ <span>Site record</span></h2><div class="form-grid"><div class="field span2"><label>ការងារសំខាន់ប្រចាំថ្ងៃ (Major Work)</label><textarea rows="9" data-key="majorWork" placeholder="សរសេរការងារប្រចាំថ្ងៃច្រើនបន្ទាត់...
+បើអត្ថបទលើសទំព័រ ប្រព័ន្ធនឹងបន្តទំព័រថ្មីដោយស្វ័យប្រវត្តិ"></textarea><div class="subtext">អាចបញ្ចូលការងារច្រើនបន្ទាត់។ PDF នឹងបន្ថែមទំព័របន្ត បើអត្ថបទវែងពេក។</div></div><div class="field"><label>អាកាសធាតុព្រឹក</label><select data-key="weatherAM"><option>បើកថ្ងៃ / Sunny</option><option>មេឃស្រទុំ / Cloudy</option><option>ភ្លៀង / Rainy</option><option>មានខ្យល់ / Windy</option></select></div><div class="field"><label>អាកាសធាតុរសៀល</label><select data-key="weatherPM"><option>បើកថ្ងៃ / Sunny</option><option>មេឃស្រទុំ / Cloudy</option><option>ភ្លៀង / Rainy</option><option>មានខ្យល់ / Windy</option></select></div></div></section>
+<section class="panel"><h2 class="panel-heading">០៤ · អ្នកទទួលខុសត្រូវ <span>Signatures</span></h2><div class="form-grid"><div class="field span2"><label>រៀបចំដោយ (Prepared by)</label><input data-key="prepared" /></div><div class="field span2"><label>ត្រួតពិនិត្យដោយ (Checked by)</label><input data-key="checked" /></div><div class="field span2"><label>អនុម័តដោយ (Approved by)</label><input data-key="approved" /></div></div></section>
+<section class="panel"><h2 class="panel-heading">០៥ · រូបថតការងារ <span>Photo attachments</span></h2><div class="field" style="margin-bottom:12px"><label for="photosPerPage">ចំនួនរូបថតក្នុង ១ ទំព័រ A4 បញ្ឈរ</label><select id="photosPerPage"><option value="4">៤ រូប / ទំព័រ (រូបធំ)</option><option value="6">៦ រូប / ទំព័រ (រូបតូច)</option></select></div><label class="photo-upload">📷 <strong>ចុចដើម្បី Upload រូបថត</strong><span class="subtext">អាចជ្រើសរើសរូបភាពច្រើនសន្លឹកក្នុងពេលតែមួយ (JPG / PNG / WebP)</span><input type="file" id="photosInput" accept="image/*" multiple /></label><div class="photo-paste-area"><button type="button" id="pastePhotoBtn">📋 Paste រូបភាព</button><div id="photoPasteTarget" class="photo-paste-target" contenteditable="true" role="textbox" aria-label="ចុចដើម្បី Paste រូបភាពពី Clipboard" tabindex="0" spellcheck="false">ចុចទីនេះ រួច Paste រូបភាពពី Telegram</div><div class="photo-paste-hint">Computer: Copy Image ក្នុង Telegram → ចុចប្រអប់នេះ → Ctrl+V។ iPhone/iPad: Copy រូបភាព → ចុចប្រអប់ → Paste។ ក៏អាចចុចប៊ូតុង Paste ខាងលើបាននៅ Browser ដែលអនុញ្ញាត Clipboard។</div></div><div class="photo-list" id="photoList"></div><div class="data-backup"><span>បម្រុងទុករបាយការណ៍ដែលកំពុងបំពេញ និងរូបថត។ សម្រាប់របាយការណ៍ចាស់ទាំងអស់ សូមចុច «របាយការណ៍ចាស់» → «Backup ទាំងអស់»។</span><div class="backup-actions"><button type="button" class="mini-btn" id="backupExport">⬇ Backup របាយការណ៍បច្ចុប្បន្ន (.json)</button><label class="mini-btn" for="backupImportFile">⬆ Restore របាយការណ៍<input type="file" id="backupImportFile" accept=".json,application/json" hidden /></label></div></div><div class="print-hint">រចនាប័ទ្មតាម PDF គំរូ៖ ទំព័រទី ១ ជា Daily Report តែប៉ុណ្ណោះ។ Photo Attachments ចាប់ផ្ដើមទំព័រថ្មី ២ ជួរឈរ × ៣ ជួរដេក (៦ រូប) ឬ ២ × ២ (៤ រូប)។ រូបថតដែលនៅសល់នឹងបន្តទំព័របន្ទាប់ ដោយមិនបង្ហាញប្រអប់រូបថតទទេ។</div></section>
+</div><aside class="preview-panel"><div class="preview-top"><b>មើលទម្រង់ PDF</b><button type="button" class="preview-zoom-btn" id="previewZoomBtn" title="ប្តូរទំហំ PDF Preview">ពេញអេក្រង់</button><small>A4 បញ្ឈរគ្រប់ទំព័រ • Update ភ្លាមៗ</small></div><div class="preview-stage" id="previewStage"><div id="printDocument"></div></div><div class="print-hint"><strong>របៀបយក PDF៖</strong> ចុច «បង្កើត PDF / Print» → ជ្រើស <strong>Save as PDF</strong> → ចុច Save។ ឈ្មោះឯកសារនឹងប្រើតាមកាលបរិច្ឆេទ ដូចជា <strong>17-Nov-2026.pdf</strong> (អាចពិនិត្យ/កែឈ្មោះក្នុងប្រអប់ Save បាន)។ ប្រើប៊ូតុង <strong>ទាញយក Excel</strong> សម្រាប់ឯកសារ .xlsx ដែលមានទិន្នន័យ និងរូបថត។ Draft និងរូបថតត្រូវបានរក្សាទុកក្នុង Browser នេះដោយស្វ័យប្រវត្តិ។ ចុច «រក្សាទុកក្នុងបណ្ណសារ» សម្រាប់ប្រចាំថ្ងៃនីមួយៗ ហើយធ្វើ «Backup ទាំងអស់» ជាប្រចាំ។ បើលុបទិន្នន័យ Browser ឬបាត់ឧបករណ៍ ទិន្នន័យនៅក្នុង Browser អាចបាត់។ សូមរក្សាទុក PDF/Excel ជាច្បាប់បម្រុង។ ក្នុង Print Settings សូមជ្រើស A4 / Portrait, Margins: None, Scale 100%, បិទ Headers and Footers និងបើក Background graphics។</div></aside></div>
+</div><div class="toast" id="toast"></div>
+<div id="pdfDownloadHelp" class="pdf-download-help" hidden role="dialog" aria-modal="true" aria-label="PDF Download">
+ <div class="pdf-download-panel"><h3>PDF ត្រៀមរួចសម្រាប់រក្សាទុក</h3>
+ <p id="pdfFileLabel"></p>
+ <p>លើ iPhone សូមចុច <strong>រក្សាទុក / ចែករំលែក PDF</strong> រួចជ្រើស <strong>Save to Files</strong>។ វាមិនចាំបាច់ប្រើ Printer Driver ទេ។</p>
+ <button type="button" id="pdfShareBtn" class="pdf-share-primary">រក្សាទុក / ចែករំលែក PDF</button>
+ <a id="pdfDownloadLink" href="#" download="Daily-Report.pdf" target="_blank" rel="noopener">បើក PDF (ជម្រើសបម្រុង)</a>
+ <p class="pdf-save-fallback">បើមិនមានប៊ូតុង Save to Files សូមបើក PDF បន្ទាប់មកចុច Share ក្នុង Safari → Save to Files។</p>
+ <button type="button" id="pdfHelpClose">បិទ</button></div>
+</div>
+<script>
+/* Client-side PDF export. Requires Internet for renderer libraries on first download.
+   This is a real PDF Blob download; no printer, print driver or print dialog is used. */
+(function(){
+'use strict';
+let pending=false, pdfObjectUrl=null, pdfFile=null;
+const SCRIPTS={
+ html2canvas:[
+ 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+ 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
+ ],
+ jspdf:[
+ 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js',
+ 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'
+ ]
+};
+function addRemoteScript(url){return new Promise((resolve,reject)=>{
+ const e=document.createElement('script');e.src=url;e.async=true;e.onload=resolve;e.onerror=()=>{e.remove();reject(new Error('Failed to load '+url))};document.head.appendChild(e);
+});}
+async function ensurePdfLibraries(){
+ if(typeof window.html2canvas!=='function'){
+  let ok=false;for(const url of SCRIPTS.html2canvas){try{await addRemoteScript(url);if(typeof window.html2canvas==='function'){ok=true;break}}catch(err){console.warn(err)}}
+  if(!ok)throw new Error('មិនអាចទាញយក PDF Renderer បាន។ សូមពិនិត្យ Internet រួចសាកល្បងម្តងទៀត។');
+ }
+ if(typeof window.jspdf?.jsPDF!=='function'){
+  let ok=false;for(const url of SCRIPTS.jspdf){try{await addRemoteScript(url);if(typeof window.jspdf?.jsPDF==='function'){ok=true;break}}catch(err){console.warn(err)}}
+  if(!ok)throw new Error('មិនអាចទាញយក PDF Library បាន។ សូមពិនិត្យ Internet រួចសាកល្បងម្តងទៀត។');
+ }
+}
+const waitFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function isMobileSafari(){return /iP(hone|ad|od)/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)}
+async function createDirectPdf(){
+ if(pending)return;
+ pending=true;
+ const btn=document.getElementById('printBtn');const originalLabel=btn.textContent;
+ btn.disabled=true;btn.textContent='កំពុងបង្កើត PDF...';
+ let stage=null;
+ try{
+  await ensurePdfLibraries();
+  await document.fonts?.ready;
+  // Load identical Khmer glyph metrics on mobile and desktop before any layout work.
+  if(document.fonts?.load){
+   await Promise.all([
+    document.fonts.load('400 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{}),
+    document.fonts.load('700 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{})
+   ]);
+  }
+  // Rebuild the latest report from the form before creating pages.
+  renderPreview();
+  const sourcePages=[...document.querySelectorAll('#printDocument .paper')];
+  if(!sourcePages.length)throw new Error('រកមិនឃើញទំព័ររបាយការណ៍។');
+  const jsPDF=window.jspdf.jsPDF;
+  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  stage=document.createElement('div');stage.id='pdfExportStage';stage.setAttribute('aria-hidden','true');document.body.appendChild(stage);
+  // Use one page canvas at a time to keep memory predictable on phones.
+  for(let i=0;i<sourcePages.length;i++){
+   btn.textContent=`កំពុងបង្កើត PDF (${i+1}/${sourcePages.length})`;
+   const copy=sourcePages[i].cloneNode(true);
+   copy.style.setProperty('zoom','1','important');
+   copy.style.setProperty('transform','none','important');
+   copy.style.setProperty('width','794px','important');
+   copy.style.setProperty('height','1123px','important');
+   stage.replaceChildren(copy);
+   await waitFrame();
+   await Promise.all([...copy.querySelectorAll('img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+   // html2canvas/Safari can ignore object-fit and stretch portrait photos sideways.
+   // Embed a true letterboxed photo on a fixed-ratio canvas so even an object-fit-unaware
+   // renderer cannot distort the original portrait/landscape orientation.
+   for (const img of copy.querySelectorAll('.photo-image img')) {
+    try {
+      const naturalW=img.naturalWidth, naturalH=img.naturalHeight;
+      const box=img.closest('.photo-image').getBoundingClientRect();
+      if (!naturalW || !naturalH || box.width<5 || box.height<5) continue;
+      const w=Math.min(1200,Math.round(box.width*2.2));
+      const h=Math.min(1100,Math.round(box.height*2.2));
+      const fit=document.createElement('canvas');fit.width=w;fit.height=h;
+      const ctx=fit.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+      const r=Math.min(w/naturalW,h/naturalH);
+      const iw=naturalW*r,ih=naturalH*r;
+      ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);
+      img.src=fit.toDataURL('image/jpeg',.98);
+      img.style.setProperty('object-fit','fill','important');
+      img.style.setProperty('width','100%','important');
+      img.style.setProperty('height','100%','important');
+    }catch(photoError){console.warn('photo fit fallback',photoError)}
+   }
+   await Promise.all([...copy.querySelectorAll('.photo-image img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+   const canvas=await window.html2canvas(copy,{
+    backgroundColor:'#ffffff', scale:3.3, useCORS:true,allowTaint:false,
+    logging:false,scrollX:0,scrollY:0,
+    windowWidth:1200,windowHeight:1350,
+    onclone:doc=>{
+      const el=doc.querySelector('#pdfExportStage .paper');
+      if(el){el.style.setProperty('zoom','1','important');el.style.setProperty('transform','none','important');el.style.setProperty('width','794px','important');el.style.setProperty('height','1123px','important');}
+    }
+   });
+   if(canvas.width<700||canvas.height<1000)throw new Error('មិនអាចយកទំហំទំព័រ A4 ត្រឹមត្រូវ។');
+   if(i)pdf.addPage('a4','portrait');
+   const reportTextPage=(i===0)||copy.classList.contains('report-page')||copy.classList.contains('continuation-page');
+   const imageData=reportTextPage?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',0.99);
+   pdf.addImage(imageData,reportTextPage?'PNG':'JPEG',0,0,210,297,undefined,reportTextPage?'FAST':'NONE');
+   canvas.width=1;canvas.height=1;
+  }
+  const filename=fileDateBase()+'.pdf';
+  const blob=pdf.output('blob');
+  if(pdfObjectUrl)URL.revokeObjectURL(pdfObjectUrl);
+  pdfObjectUrl=URL.createObjectURL(blob);
+  pdfFile=new File([blob],filename,{type:'application/pdf'});
+  if(isMobileSafari()){
+   // A programmatically clicked PDF anchor is often opened as a Safari preview instead
+   // of being saved. On iOS, present a second TAP to invoke the native share sheet.
+   // navigator.share needs this fresh user gesture, after PDF rendering is finished.
+   const link=document.getElementById('pdfDownloadLink');link.href=pdfObjectUrl;link.download=filename;
+   document.getElementById('pdfFileLabel').textContent='ឯកសារ៖ '+filename+' • '+sourcePages.length+' ទំព័រ';
+   const shareButton=document.getElementById('pdfShareBtn');
+   shareButton.hidden=!(navigator.share && navigator.canShare && navigator.canShare({files:[pdfFile]}));
+   document.getElementById('pdfDownloadHelp').hidden=false;
+  }else{
+   const a=document.createElement('a');a.href=pdfObjectUrl;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+  }
+  notify('PDF '+filename+' បានបង្កើតរួច • '+sourcePages.length+' ទំព័រ');
+ }catch(err){console.error('Direct PDF error',err);notify('PDF Error: '+(err?.message||'មិនអាចបង្កើត PDF'));alert('មិនអាចទាញយក PDF បាន៖ '+(err?.message||'សូមពិនិត្យ Internet និងសាកល្បងម្ដងទៀត។'));}
+ finally{if(stage)stage.remove();btn.disabled=false;btn.textContent=originalLabel;pending=false;}
+}
+window.miiMamaDownloadPdf=createDirectPdf;
+document.addEventListener('DOMContentLoaded',()=>{
+ const shareBtn=document.getElementById('pdfShareBtn');
+ if(shareBtn)shareBtn.addEventListener('click',()=>{
+  if(!pdfFile)return;
+  // The call to navigator.share MUST be synchronous within this click handler.
+  // A cancelled share is not an error: keep the dialog open for another attempt.
+  try{navigator.share({files:[pdfFile]}).then(()=>{document.getElementById('pdfDownloadHelp').hidden=true;}).catch(err=>{
+   if(err?.name!=='AbortError'){console.error('PDF share failed',err);notify('មិនអាចបើក Share បាន។ សូមជ្រើស «បើក PDF» រួច Save to Files។');}
+  });}catch(err){console.error('PDF share failed',err);notify('សូមជ្រើស «បើក PDF» រួច Save to Files។');}
+ });
+ const close=document.getElementById('pdfHelpClose');if(close)close.onclick=()=>{document.getElementById('pdfDownloadHelp').hidden=true;};
+});
+})();
+</script>
+
+<script>
+'use strict';
+const initialState=()=>({project:'Building Project A',address:'Phnom Penh, Cambodia',date:'2026-11-17',owner:'',contractor:'',morningTime:'7:00 – 11:00',afternoonTime:'13:00 – 17:00',majorWork:'ការងារបូកជញ្ជាំងជាន់ទី ២ កំពុងដំណើរការ (Wall plastering work in progress.)',issues:'មិនមានបញ្ហាដែលបានរាយការណ៍',safety:'មិនទាន់មានទិន្នន័យត្រួតពិនិត្យ',weatherAM:'បើកថ្ងៃ / Sunny',weatherPM:'បើកថ្ងៃ / Sunny',photosPerPage:6,prepared:'Site Engineer',checked:'Site Supervisor',approved:'Project Manager',manpower:[{name:'ប្រធានគម្រោង (Project Manager)',day:1,night:0},{name:'អ្នកគ្រប់គ្រងការដ្ឋាន (Site Manager)',day:1,night:0},{name:'វិស្វករការដ្ឋាន (Site Engineer)',day:1,night:0},{name:'អ្នកត្រួតពិនិត្យ (Supervisor)',day:1,night:0},{name:'មេការងារ (Foreman)',day:1,night:0},{name:'ជាងបូក (Plasterer)',day:4,night:0},{name:'កម្មករជំនួយ (General Labor)',day:3,night:0},{name:'អ្នកសុវត្ថិភាព (Safety Officer)',day:0,night:0}],equipment:[{name:'ម៉ាស៊ីនលាយបាយអ (Mortar mixer)',qty:1},{name:'រន្ទា (Scaffolding set)',qty:2},{name:'ម៉ាស៊ីនបូមទឹក (Water pump)',qty:1},{name:'ម៉ាស៊ីនកាត់ (Cutting machine)',qty:0}],materials:[{name:'ស៊ីម៉ង់ត៍ (Cement)',unit:'បាវ',qty:''},{name:'ខ្សាច់ (Sand)',unit:'m³',qty:''},{name:'ទឹក (Water)',unit:'m³',qty:''}],photos:[]});
+const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state=initialState(),activeTab='manpower';
+// Fallback for older HTML versions, which saved only text to localStorage.
+try{const old=localStorage.getItem('constructionDailyDraftV1');if(old){const parsed=JSON.parse(old);state={...initialState(),...parsed,photos:[]};}}catch(e){}
+const E=id=>document.getElementById(id);
+function notify(s){const t=E('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+
+// This is OFFLINE storage on this one browser/device, not online syncing.
+// IndexedDB supports the uploaded images; localStorage is a fast text-only safety fallback.
+const DB_NAME='ConstructionDailyReportOfflineV2', DB_STORE='drafts';
+const TEXT_KEY='constructionDailyDraftV2Text', DRAFT_ID='current';
+let storagePromise=null, storageReady=false, saveTimeout=null, saveQueue=Promise.resolve(), lastStoredAt=0, editedBeforeRestore=false;
+function setSaveStatus(message,warning=false){const el=E('saveStatus');if(el){el.textContent=message;el.style.color=warning?'#a54b30':'#426b56';}}
+function openDraftDB(){
+  if(storagePromise)return storagePromise;
+  storagePromise=new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}
+    const req=indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE,{keyPath:'id'});};
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error||new Error('Cannot open database'));
+    req.onblocked=()=>reject(new Error('Storage is blocked'));
+  });return storagePromise;
+}
+async function dbRead(){const db=await openDraftDB();return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get(DRAFT_ID);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+});}
+async function dbWrite(payload){const db=await openDraftDB();return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(payload);
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error||new Error('Database transaction aborted'));
+});}
+async function dbClear(){const db=await openDraftDB();return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).delete(DRAFT_ID);
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);
+});}
+function writeTextFallback(timestamp){
+  try{const {photos,...fields}=state;localStorage.setItem(TEXT_KEY,JSON.stringify({updatedAt:timestamp,fields,photoCaptions:photos.map(p=>p.caption)}));}catch(e){}
+}
+function scheduleAutoSave(immediate=false){
+  if(!storageReady){editedBeforeRestore=true;return;}
+  const timestamp=Date.now();lastStoredAt=Math.max(lastStoredAt+1,timestamp);
+  writeTextFallback(lastStoredAt);setSaveStatus('◌ កំពុងរក្សាទុក...');
+  clearTimeout(saveTimeout);
+  saveTimeout=setTimeout(()=>persistDraft(false),immediate?20:450);
+}
+async function persistDraft(manual=false){
+  if(!storageReady)return;
+  clearTimeout(saveTimeout);saveTimeout=null;
+  const timestamp=Math.max(Date.now(),lastStoredAt+1);lastStoredAt=timestamp;
+  const payload={id:DRAFT_ID,updatedAt:timestamp,data:JSON.parse(JSON.stringify(state))};
+  writeTextFallback(timestamp);
+  saveQueue=saveQueue.catch(()=>{}).then(()=>dbWrite(payload));
+  try{await saveQueue;setSaveStatus('✓ បានរក្សាទុកស្វ័យប្រវត្តិ');if(manual)notify('បានរក្សាទុកអត្ថបទ និងរូបថតលើ Browser នេះ');}
+  catch(e){console.warn('Offline autosave failed:',e);setSaveStatus('⚠ រូបថតមិនទាន់បានរក្សាទុក',true);if(manual)notify('រក្សាទុកអត្ថបទបាន ប៉ុន្តែរូបថតអាចមិនបានរក្សាទុក។ សូមរក្សាទុក PDF/Excel ផង');}
+}
+async function saveDraft(){await persistDraft(true);}
+// A deliberate per-report snapshot. The current working draft still saves automatically.
+const ARCHIVE_PREFIX='report:';
+async function archiveList(){const db=await openDraftDB();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const r=tx.objectStore(DB_STORE).getAll();r.onsuccess=()=>resolve((r.result||[]).filter(x=>x.id.startsWith(ARCHIVE_PREFIX)).sort((a,b)=>b.updatedAt-a.updatedAt));r.onerror=()=>reject(r.error);});}
+async function archiveDelete(id){const db=await openDraftDB();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).delete(id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
+function archiveId(){return ARCHIVE_PREFIX+(crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);}
+async function archiveCurrent(){
+  if(!storageReady){notify('Storage មិនទាន់ត្រៀមខ្លួន');return;}
+  await persistDraft(false);
+  const id=archiveId(),updatedAt=Date.now();
+  try{await dbWrite({id,updatedAt,data:JSON.parse(JSON.stringify(state))});setSaveStatus('✓ បានរក្សាទុកក្នុងបណ្ណសារ');notify('បានរក្សាទុករបាយការណ៍ក្នុងបណ្ណសាររបស់ Browser នេះ');}
+  catch(e){console.error('Archive error',e);notify('បណ្ណសារមិនបានរក្សាទុក៖ សូមទាញយក Backup');}
+}
+function safeArchiveData(raw){
+  if(!raw || typeof raw!=='object')throw new Error('Invalid report');
+  const normalized={...initialState(),...raw};
+  normalized.photos=(Array.isArray(raw.photos)?raw.photos:[]).slice(0,30).filter(p=>typeof p.src==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.src)).map(p=>({src:p.src,caption:String(p.caption||'').slice(0,1500)}));
+  for(const k of ['manpower','equipment','materials']){normalized[k]=Array.isArray(normalized[k])?normalized[k].slice(0,80):[];}
+  return normalized;
+}
+function downloadJson(name,data){const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
+async function showArchives(){
+  E('localArchiveModal').hidden=false;const list=E('localArchiveList');list.textContent='កំពុងបង្ហាញបណ្ណសារ...';
+  try{
+    const data=await archiveList();list.replaceChildren();
+    if(!data.length){const p=document.createElement('p');p.textContent='មិនទាន់មានរបាយការណ៍ក្នុងបណ្ណសារ។ សូមចុច «រក្សាទុកក្នុងបណ្ណសារ»។';list.appendChild(p);return;}
+    data.forEach(item=>{
+      const row=document.createElement('div');row.className='local-archive-item';
+      const t=document.createElement('div');t.className='local-archive-title';
+      const name=document.createElement('strong');name.textContent=(item.data?.date||'គ្មានកាលបរិច្ឆេទ')+' • '+(item.data?.project||'Daily Report');
+      const small=document.createElement('small');small.textContent='រក្សាទុក៖ '+new Date(item.updatedAt).toLocaleString('en-GB');t.append(name,small);
+      const actions=document.createElement('div');actions.className='local-archive-item-actions';
+      const load=document.createElement('button');load.type='button';load.className='mini-btn';load.textContent='បើក';load.onclick=async()=>{if(!confirm('បើករបាយការណ៍នេះជំនួស Draft ដែលកំពុងបំពេញ? សូម Backup Draft បច្ចុប្បន្នជាមុនបើចាំបាច់។'))return;clearTimeout(saveTimeout);await saveQueue.catch(()=>{});resetTo(safeArchiveData(item.data));scheduleAutoSave(true);E('localArchiveModal').hidden=true;notify('បានបើករបាយការណ៍ពីបណ្ណសារ');};
+      const backup=document.createElement('button');backup.type='button';backup.className='mini-btn';backup.textContent='Backup';backup.onclick=()=>downloadJson((item.data?.date||'report')+'-Backup.json',{format:'construction-daily-report-backup-v1',createdAt:new Date().toISOString(),data:item.data});
+      const del=document.createElement('button');del.type='button';del.className='mini-btn';del.textContent='លុប';del.onclick=async()=>{if(!confirm('លុបរបាយការណ៍នេះចេញពីបណ្ណសារក្នុង Browser?'))return;await archiveDelete(item.id);showArchives();};
+      actions.append(load,backup,del);row.append(t,actions);list.appendChild(row);
+    });
+  }catch(e){console.error(e);list.textContent='មិនអាចបើកបណ្ណសារ។ សូមពិនិត្យ Storage។';}
+}
+E('archiveReport').addEventListener('click',archiveCurrent);
+E('showArchives').addEventListener('click',showArchives);
+E('closeArchives').addEventListener('click',()=>E('localArchiveModal').hidden=true);
+E('localArchiveModal').addEventListener('click',e=>{if(e.target===E('localArchiveModal'))E('localArchiveModal').hidden=true;});
+E('backupAll').addEventListener('click',async()=>{
+ try{
+  await persistDraft(false);const reports=await archiveList();
+  downloadJson(fileDateBase()+'-All-Reports-Backup.json',{format:'miimama-local-archive-v1',createdAt:new Date().toISOString(),current:state,reports:reports.map(x=>({updatedAt:x.updatedAt,data:x.data}))});
+  notify('បាន Backup ទាំង Draft និងបណ្ណសារ ('+reports.length+' របាយការណ៍)');
+ }catch(e){console.error(e);notify('Backup ទាំងអស់មិនបានសម្រេច សូមសាកល្បង Backup រាយការណ៍មួយៗ');}
+});
+E('restoreAllInput').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ try{
+  if(f.size>250*1024*1024)throw new Error('Backup too large');
+  const b=JSON.parse(await f.text());if(b?.format!=='miimama-local-archive-v1'||!Array.isArray(b.reports)||!b.current)throw new Error('Invalid archive');
+  if(b.reports.length>500)throw new Error('Too many reports');
+  if(!confirm('Restore Draft និងបន្ថែម '+b.reports.length+' របាយការណ៍ចូលក្នុងបណ្ណសារ? មិនលុបបណ្ណសារចាស់ទេ។'))return;
+  const restored=safeArchiveData(b.current);
+  for(const item of b.reports){const d=safeArchiveData(item.data);await dbWrite({id:archiveId(),updatedAt:Number(item.updatedAt)||Date.now(),data:d});}
+  resetTo(restored);scheduleAutoSave(true);showArchives();notify('Restore របាយការណ៍បានជោគជ័យ');
+ }catch(err){console.error(err);notify('Restore ទាំងអស់មិនបានសម្រេច៖ ឯកសារមិនត្រឹមត្រូវ ឬ Storage មិនគ្រប់គ្រាន់');}finally{e.target.value='';}
+});
+E('storageInfo').addEventListener('click',async()=>{
+ try{const s=await navigator.storage?.estimate?.();const used=s?.usage||0,quota=s?.quota||0;notify(quota?'Storage: '+(used/1048576).toFixed(1)+'MB / '+(quota/1048576).toFixed(0)+'MB':'Browser នេះមិនបង្ហាញទំហំ Storage');}
+ catch(e){notify('មិនអាចពិនិត្យ Storage បាន');}
+});
+async function restoreDraft(){
+  let record=null,storageError=false,local=null;
+  try{record=await dbRead();}catch(e){console.warn('IndexedDB unavailable:',e);storageError=true;}
+  try{local=JSON.parse(localStorage.getItem(TEXT_KEY)||'null');}catch(e){}
+  if(!editedBeforeRestore){
+    let candidate=record?.data?{...initialState(),...record.data,photos:Array.isArray(record.data.photos)?record.data.photos:[]}:state;
+    if(local?.fields && (!record || (local.updatedAt||0)>(record.updatedAt||0))){
+      candidate={...candidate,...local.fields,photos:candidate.photos.map((p,i)=>({...p,caption:local.photoCaptions?.[i]??p.caption}))};
+    }
+    if(record||local)resetTo(candidate);
+  }
+  lastStoredAt=Math.max(record?.updatedAt||0,local?.updatedAt||0);
+  for(const k of ['weatherAM','weatherPM'])if(state[k]==='ថ្ងៃចេញ / Sunny')state[k]='បើកថ្ងៃ / Sunny';
+  storageReady=true;
+  setSaveStatus(storageError?'⚠ រក្សាទុកអត្ថបទប៉ុណ្ណោះ':'✓ រក្សាទុកស្វ័យប្រវត្តិ',storageError);
+  // Migrate old manual drafts once, without replacing the newly loaded photo record.
+  if(!record && !local) scheduleAutoSave(true);
+  else if(editedBeforeRestore)scheduleAutoSave(true);
+}
+function bindFields(){document.querySelectorAll('[data-key]').forEach(el=>{el.value=state[el.dataset.key]??'';el.addEventListener('input',()=>{state[el.dataset.key]=el.value;scheduleRender()});});}
+function editableRows(){let data=state[activeTab],fields=activeTab==='manpower'?['name','day','night']:activeTab==='equipment'?['name','qty']:['name','unit','qty'];let head=activeTab==='manpower'?['តួនាទី','ថ្ងៃ','យប់']:activeTab==='equipment'?['គ្រឿងចក្រ / ឧបករណ៍','ចំនួន']:['សម្ភារៈ','ឯកតា','ចំនួន'];E('resourceEditor').innerHTML=`<table class="resource-edit-table"><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}<th></th></tr></thead><tbody>${data.map((row,i)=>`<tr>${fields.map(f=>`<td><input class="rinput ${f==='name'?'':'qty'}" aria-label="${f}" data-index="${i}" data-field="${f}" value="${escapeHtml(row[f])}" ${['day','night','qty'].includes(f)?'inputmode="decimal"':''}></td>`).join('')}<td class="act"><button class="del-btn" data-delete="${i}" aria-label="លុបជួរ">×</button></td></tr>`).join('')}</tbody></table>`;}
+function bindResources(){E('resourceEditor').addEventListener('input',e=>{const el=e.target;if(!el.dataset.field)return;state[activeTab][+el.dataset.index][el.dataset.field]=el.value;scheduleRender()});E('resourceEditor').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;state[activeTab].splice(+b.dataset.delete,1);editableRows();scheduleRender()});document.querySelectorAll('.resource-tab').forEach(btn=>btn.addEventListener('click',()=>{activeTab=btn.dataset.tab;document.querySelectorAll('.resource-tab').forEach(x=>x.classList.toggle('active',x===btn));editableRows()}));E('addResource').addEventListener('click',()=>{if(state[activeTab].length>=11){notify('សម្រាប់ទម្រង់ A4 អាចប្រើច្រើនបំផុត 11 ជួរក្នុងមួយផ្នែក');return}state[activeTab].push(activeTab==='manpower'?{name:'',day:'',night:''}:activeTab==='equipment'?{name:'',qty:''}:{name:'',unit:'',qty:''});editableRows();scheduleRender()})}
+function showPhotos(){E('photoList').innerHTML=state.photos.map((p,i)=>`<div class="photo-editor-item"><img src="${p.src}" alt="Photo ${i+1}"/><textarea data-photo-caption="${i}" aria-label="Description Figure ${i+1}" placeholder="សរសេរ Description...">${escapeHtml(p.caption)}</textarea><button class="del-btn" data-photo-delete="${i}" title="លុបរូប">×</button></div>`).join('');}
+E('photosInput').addEventListener('change',async(e)=>{const files=[...e.target.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;if(files.length>20){notify('អាចបញ្ចូលរូបថតច្រើនបំផុត 20 សន្លឹក');return}for(const f of files){let src=await readAndResize(f,1500);state.photos.push({src,caption:f.name.replace(/\.[^.]+$/,'').replace(/[_-]/g,' ')});}showPhotos();renderPreview();scheduleAutoSave(true);e.target.value='';});
+function readAndResize(file,maxDimension){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const ratio=Math.min(1,maxDimension/Math.max(img.width,img.height));const cvs=document.createElement('canvas');cvs.width=Math.max(1,Math.round(img.width*ratio));cvs.height=Math.max(1,Math.round(img.height*ratio));const ctx=cvs.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cvs.width,cvs.height);ctx.drawImage(img,0,0,cvs.width,cvs.height);resolve(cvs.toDataURL('image/jpeg',.87))};img.onerror=()=>reject(Error('Invalid image'));img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)})}
+// Clipboard paste: desktop Telegram Copy Image, iOS Safari long-press Paste,
+// and direct Clipboard API where supported. No remote fetching / no extra permissions.
+const photoPasteTarget=E('photoPasteTarget');
+async function addIncomingPhotos(files,fromClipboard=false){
+  const good=Array.from(files||[]).filter(f=>f&&f.type&&f.type.startsWith('image/'));
+  if(!good.length){notify('Clipboard មិនមានរូបភាព។ សូម Copy រូបភាពម្តងទៀត។');return false;}
+  if(state.photos.length+good.length>30){notify('អាចដាក់រូបថតបានច្រើនបំផុត 30 សន្លឹក');return false;}
+  for(const [i,file] of good.entries()){
+    try{
+      const src=await readAndResize(file,1500);
+      const fname=file.name&&file.name!=='image.png'?file.name.replace(/\.[^.]+$/,'').replace(/[_-]/g,' '):'';
+      state.photos.push({src,caption:fname|| (fromClipboard?'រូបថតពី Telegram '+(state.photos.length+1):'')});
+    }catch(err){console.warn('Clipboard photo failed',err);notify('មិនអាចបញ្ចូលរូបថតមួយសន្លឹកបាន');}
+  }
+  showPhotos();renderPreview();scheduleAutoSave(true);
+  photoPasteTarget.textContent='ចុចទីនេះ រួច Paste រូបភាពពី Telegram';
+  notify('បានបញ្ចូលរូបថតពី Clipboard '+good.length+' សន្លឹក');
+  return true;
+}
+photoPasteTarget.addEventListener('paste',e=>{
+  const files=[];
+  for(const item of Array.from(e.clipboardData?.items||[])){
+    if(item.kind==='file'&&item.type.startsWith('image/')){
+      const f=item.getAsFile();if(f)files.push(f);
+    }
+  }
+  if(files.length){e.preventDefault();addIncomingPhotos(files,true);}
+  else{e.preventDefault();notify('Copy Image ក្នុង Telegram សិន រួច Paste នៅទីនេះ');}
+});
+photoPasteTarget.addEventListener('drop',e=>{
+  e.preventDefault();addIncomingPhotos(e.dataTransfer?.files,true);
+});
+photoPasteTarget.addEventListener('dragover',e=>e.preventDefault());
+E('pastePhotoBtn').addEventListener('click',async()=>{
+  if(!navigator.clipboard?.read){photoPasteTarget.focus();notify('ចុចប្រអប់ Paste រួចជ្រើស Paste');return;}
+  try{
+    const items=await navigator.clipboard.read(), files=[];
+    for(const item of items){
+      const type=item.types.find(t=>/^image\/(png|jpeg|webp)$/i.test(t));
+      if(type){const blob=await item.getType(type);files.push(new File([blob],`telegram-${Date.now()}.${type.split('/')[1]}`,{type}));}
+    }
+    if(files.length)await addIncomingPhotos(files,true);
+    else{photoPasteTarget.focus();notify('Clipboard មិនមានរូបថត។ សូម Copy Image ពី Telegram មុន');}
+  }catch(err){photoPasteTarget.focus();notify('Browser មិនអនុញ្ញាតអាន Clipboard។ សូមចុចប្រអប់នេះ រួច Paste');}
+});
+E('photoList').addEventListener('input',e=>{if(!e.target.dataset.photoCaption)return;state.photos[+e.target.dataset.photoCaption].caption=e.target.value;scheduleRender()});E('photoList').addEventListener('click',e=>{const b=e.target.closest('[data-photo-delete]');if(!b)return;state.photos.splice(+b.dataset.photoDelete,1);showPhotos();renderPreview();scheduleAutoSave(true)});
+function num(v){return Number(v)||0};function moneylessSum(arr,key){return arr.reduce((s,r)=>s+num(r[key]),0)}
+function khDate(v){if(!v)return '';try{const d=new Date(v+'T12:00:00');const wd=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];const mo=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];const kh=n=>String(n).replace(/[0-9]/g,x=>'០១២៣៤៥៦៧៨៩'[+x]);return 'ថ្ងៃ'+wd[d.getDay()]+' ទី'+kh(d.getDate())+' ខែ'+mo[d.getMonth()]+' ឆ្នាំ'+kh(d.getFullYear())}catch(e){return v}}
+function clockSvg(){const cx=80,cy=80,r=58;let paths=[];for(let i=0;i<24;i++){let a0=(-90+i*15)*Math.PI/180,a1=(-90+(i+1)*15)*Math.PI/180;let x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);let night=i<6||i>=18;paths.push(`<path d="M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${night?'#c2c9cf':'#fff'}" stroke="#485765" stroke-width=".7"/>`);let angle=(-90+(i+.5)*15)*Math.PI/180;let tx=cx+69*Math.cos(angle),ty=cy+69*Math.sin(angle);paths.push(`<text x="${tx.toFixed(1)}" y="${(ty+2).toFixed(1)}" fill="#31404c" font-family="Arial" font-size="7.5" text-anchor="middle">${i+1}</text>`)}return `<svg class="weather-clock" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" aria-label="24 hour chart">${paths.join('')}</svg>`}
+function printResourceTable(){
+  // Combined five-column resource table. Keep Manpower and Equipment on one shared grid.
+  // Each is allowed to have a different number of records, but their total is aligned.
+  const people=(Array.isArray(state.manpower)?state.manpower:[]).filter(x=>x&&String(x.name||'').trim());
+  const machines=(Array.isArray(state.equipment)?state.equipment:[]).filter(x=>x&&String(x.name||'').trim());
+  const rowCount=Math.max(people.length,machines.length,1);
+  const day=moneylessSum(people,'day');
+  const night=moneylessSum(people,'night');
+  const equipmentTotal=moneylessSum(machines,'qty');
+  const rows=Array.from({length:rowCount},(_,i)=>{
+    const p=people[i],m=machines[i];
+    return `<tr>
+      <td class="resource-name">${p?escapeHtml(p.name):''}</td>
+      <td class="num">${p?escapeHtml(p.day??''):''}</td>
+      <td class="num">${p?escapeHtml(p.night??''):''}</td>
+      <td class="resource-name">${m?escapeHtml(m.name):''}</td>
+      <td class="num">${m?escapeHtml(m.qty??''):''}</td>
+    </tr>`;
+  }).join('');
+  return `<table class="report-resource combined-resource" aria-label="Manpower and Equipment">
+    <colgroup><col style="width:32%"><col style="width:7%"><col style="width:7%"><col style="width:45%"><col style="width:9%"></colgroup>
+    <thead><tr><th>កម្លាំងពលកម្ម (Manpower)</th><th>ថ្ងៃ</th><th>យប់</th><th>គ្រឿងចក្រ / ឧបករណ៍ (Equipment)</th><th>ចំនួន</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td>សរុប (Total)</td><td class="num">${day}</td><td class="num">${night}</td><td>ឧបករណ៍សរុប (Total)</td><td class="num">${equipmentTotal}</td></tr></tfoot>
+  </table>`;
+}
+function workThreeColumns(value){
+  // CSS multi-column flow: fill column 1 vertically, then column 2, then column 3.
+  // Actual glyph wrapping / Khmer line breaking is measured by the browser.
+  return `<span class="work-flow">${escapeHtml(String(value||''))}</span>`;
+}
+
+function fileDateBase(){
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(state.date||'');
+  if(!match)return 'Daily-Report';
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const m=+match[2],d=+match[3];if(m<1||m>12||d<1||d>31)return 'Daily-Report';
+  return `${match[3]}-${months[m-1]}-${match[1]}`;
+}
+function refreshFileTitle(){document.title=fileDateBase();}
+function sigCell(title,name,position){return `<td style="width:33.3%"><div class="signature-content"><div class="signature-space" aria-label="កន្លែងចុះហត្ថលេខា"></div><div class="signature-details"><div>ឈ្មោះ៖ <strong>${escapeHtml(name)}</strong></div><div>តួនាទី៖ ${position}</div></div></div></td>`}
+function reportPage(workText=state.majorWork, embeddedPhotos=[], opts={}){const workHeight=Number(opts.workHeight)||42;return `<section class="paper report-page"><div class="page-frame"><div class="doc-title">របាយការណ៍ប្រចាំថ្ងៃ (DAILY REPORT)</div><table class="doc-meta"><tr><th>គម្រោង (Project)</th><td colspan="3"><strong>${escapeHtml(state.project)}</strong></td></tr><tr><th>អាសយដ្ឋាន</th><td colspan="3">${escapeHtml(state.address)}</td></tr><tr><th>ម្ចាស់គម្រោង</th><td>${escapeHtml(state.owner)}</td><th>អ្នកម៉ៅការ</th><td>${escapeHtml(state.contractor)}</td></tr><tr><th>កាលបរិច្ឆេទ</th><td colspan="3">${escapeHtml(khDate(state.date))}</td></tr><tr><th>ម៉ោងធ្វើការ</th><td>ព្រឹក៖ ${escapeHtml(state.morningTime)}</td><th>រសៀល</th><td>${escapeHtml(state.afternoonTime)}</td></tr></table><div class="section-heading">១. កម្លាំងពលកម្ម និងគ្រឿងចក្រប្រចាំថ្ងៃ</div>${printResourceTable()}<div class="section-heading">២. ការងារសំខាន់ប្រចាំថ្ងៃ (Major work)</div><div class="text-block" style="height:${workHeight}mm;min-height:${workHeight}mm">${workThreeColumns(workText)}</div><div class="section-heading">៣. របាយការណ៍អាកាសធាតុ (Weather report)</div><div class="weather-row">${clockSvg()}<div class="weather-text"><div class="weather-cell"><small>អាកាសធាតុព្រឹក (Morning)</small><b>${escapeHtml(state.weatherAM)}</b></div><div class="weather-cell"><small>អាកាសធាតុរសៀល (Afternoon)</small><b>${escapeHtml(state.weatherPM)}</b></div></div></div><div class="section-heading">៤. ការអនុម័ត និងហត្ថលេខា (Signatures)</div><table class="signature-table"><tr><th>អនុម័តដោយ (Approved by)</th><th>ត្រួតពិនិត្យដោយ (Checked by)</th><th>រៀបចំដោយ (Prepared by)</th></tr><tr>${sigCell('',state.approved,'Project Manager')}${sigCell('',state.checked,'Site Supervisor')}${sigCell('',state.prepared,'Site Engineer')}</tr></table>${embeddedPhotos.length?inlinePhotoSection(embeddedPhotos, Number(opts.startIndex)||0, Number(opts.rowHeight)||38):''}</div></section>`}
+function compactWorkHeight(value){
+  // Preserve writing order while using less fixed empty height for short daily notes.
+  const text=String(value||'');
+  const estimatedLines=text.split('\n').reduce((sum,line)=>sum+Math.max(1,Math.ceil(Array.from(line).length/36)),0);
+  return Math.max(21,Math.min(42,Math.round(5+estimatedLines*3.6)));
+}
+function photoCard(photo, index){
+  return `<div class="photo-block"><div class="photo-image"><img src="${photo.src}" alt="Photo ${index}"/></div><div class="photo-caption"><strong>រូបភាព ${String(index).padStart(2,'0')} (Figure ${index}):</strong> ${escapeHtml(photo.caption||'')}</div></div>`;
+}
+function inlinePhotoSection(photos,startIndex,rowHeight){
+  const blocks=photos.filter(p=>p&&p.src).map((p,j)=>photoCard(p,startIndex+j+1)).join('');
+  return `<div class="inline-photo-section" style="--inline-photo-height:${rowHeight}mm"><div class="inline-photo-title">កម្រងរូបភាពសកម្មភាពការងារ (PHOTO ATTACHMENTS)</div><div class="inline-photo-description">ការពិពណ៌នាការងារ (Description):</div><div class="inline-photo-grid">${blocks}</div></div>`;
+}
+function photoPage(photos,startIndex,pageIndex,totalPages,perPage){
+  const valid=photos.filter(p=>p&&p.src);
+  const count=perPage===6?3:2;
+  return `<section class="paper photo-page mode-${perPage}"><div class="page-frame"><div class="photo-header">កម្រងរូបភាពសកម្មភាពការងារ (PHOTO ATTACHMENTS)</div><div class="photo-meta"><strong>គម្រោង (Project):</strong><span>${escapeHtml(state.project)}</span><strong>អាសយដ្ឋាន (Address):</strong><span>${escapeHtml(state.address)}</span><strong>កាលបរិច្ឆេទ (Date):</strong><span>${escapeHtml(khDate(state.date))}</span></div><div class="photo-description">ការពិពណ៌នាការងារ (Description):</div><div class="photo-grid" style="--photo-row-count:${count}">${valid.map((photo,j)=>photoCard(photo,startIndex+j+1)).join('')}</div><div class="photo-bottom"><span></span><span>ទំព័ររូបថត ${pageIndex+1} / ${totalPages}</span></div></div></section>`;
+}
+function continuationPage(workText,pageNo){return `<section class="paper report-page continuation-page"><div class="page-frame"><div class="doc-title">របាយការណ៍ការងារប្រចាំថ្ងៃ (បន្ត) · MAJOR WORK CONTINUED</div><div class="continuation-info"><strong>${escapeHtml(state.project)}</strong> · ${escapeHtml(khDate(state.date))} · ទំព័របន្ត ${pageNo}</div><div class="section-heading">២. ការងារសំខាន់ប្រចាំថ្ងៃ (បន្ត)</div><div class="continuation-body">${workThreeColumns(workText)}</div></div></section>`}
+function fitsMeasuredPage(stage){
+  const paper=stage.querySelector('.paper');if(!paper)return false;
+  const frame=paper.querySelector('.page-frame');
+  if(!frame)return false;
+  const last=frame.lastElementChild;
+  const border=frame.getBoundingClientRect();
+  const end=last?.getBoundingClientRect();
+  // A stable, isolated A4 page always reports full-scale dimensions.
+  return frame.scrollHeight<=frame.clientHeight+1
+    && (!end || end.bottom<=border.bottom-2)
+    && [...paper.querySelectorAll('.text-block,.continuation-body')]
+      .every(el=>el.scrollWidth<=el.clientWidth+2 && el.scrollHeight<=el.clientHeight+2);
+}
+function selectFit(text,template){
+  // Never measure the mobile preview (which is scaled or hidden).
+  const stage=document.createElement('div');
+  stage.id='pdfLayoutMeasure';stage.setAttribute('aria-hidden','true');
+  document.body.appendChild(stage);
+  try{
+    const check=n=>{
+      stage.innerHTML=template(text.slice(0,n));
+      return fitsMeasuredPage(stage);
+    };
+    if(check(text.length))return text.length;
+    let lo=0,hi=text.length;
+    while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(check(mid))lo=mid;else hi=mid-1;}
+    if(lo<=0)return Math.min(text.length,1);
+    let breakAt=lo;
+    const newline=text.lastIndexOf('\n',lo-1);
+    if(newline>lo-140 && newline>0)breakAt=newline+1;
+    else {const space=text.lastIndexOf(' ',lo-1);if(space>lo-65 && space>0)breakAt=space+1;}
+    return Math.max(1,breakAt);
+  }finally{stage.remove();}
+}
+
+function renderPreview(){
+  const perPage=Number(state.photosPerPage)===6?6:4;
+  const photos=state.photos.filter(p=>p&&p.src);
+  const work=String(state.majorWork||'');
+  // Strict visual agreement with the supplied 3-page reference:
+  // one complete Daily Report sheet, then photo sheets (6 + 2 for eight photos).
+  // Work that genuinely exceeds its area continues on its own separate sheet.
+  const firstSize=selectFit(work,part=>reportPage(part,[],{workHeight:42}));
+  const pages=[reportPage(work.slice(0,firstSize),[],{workHeight:42})];
+  let rest=work.slice(firstSize),continuationNo=0;
+  while(rest.length>0 && continuationNo<100){
+    continuationNo++;
+    const size=selectFit(rest,part=>continuationPage(part,continuationNo));
+    pages.push(continuationPage(rest.slice(0,size),continuationNo));
+    rest=rest.slice(size);
+  }
+  const photoPageCount=Math.ceil(photos.length/perPage);
+  for(let i=0;i<photoPageCount;i++){
+    pages.push(photoPage(photos.slice(i*perPage,(i+1)*perPage),i*perPage,i,photoPageCount,perPage));
+  }
+  E('printDocument').innerHTML=window.innerWidth<=920
+    ?pages.map(html=>`<div class="mobile-page-wrap">${html}</div>`).join('')
+    :pages.join('');
+}
+
+let scheduled=false;function scheduleRender(){scheduleAutoSave();if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refreshFileTitle();renderPreview()})}
+E('photosPerPage').addEventListener('change',e=>{state.photosPerPage=Number(e.target.value);renderPreview();scheduleAutoSave()});E('printBtn').addEventListener('click',()=>window.miiMamaDownloadPdf());E('saveDraft').addEventListener('click',saveDraft);
+function resetTo(data){state=data;for(const k of ['weatherAM','weatherPM']){if(state[k]==='ថ្ងៃចេញ / Sunny')state[k]='បើកថ្ងៃ / Sunny';}refreshFileTitle();E('photosPerPage').value=Number(state.photosPerPage)===6?'6':'4';document.querySelectorAll('[data-key]').forEach(x=>x.value=state[x.dataset.key]??'');editableRows();showPhotos();renderPreview()}
+E('loadDemo').addEventListener('click',()=>{if(confirm('ដាក់ឧទាហរណ៍ Building Project A ឡើងវិញ?')){resetTo(initialState());scheduleAutoSave(true);notify('បានបញ្ចូលទិន្នន័យគំរូ')}});
+E('resetDraft').addEventListener('click',async()=>{if(!confirm('បើករបាយការណ៍ថ្មី? Draft បច្ចុប្បន្ននឹងត្រូវជំនួស។ ប្រសិនបើចង់ទុករបាយការណ៍ចាស់ សូមរក្សាទុកក្នុងបណ្ណសារ ឬ Backup ជាមុន។'))return;
+  clearTimeout(saveTimeout);saveTimeout=null;storageReady=false;
+  const cleared=initialState();Object.keys(cleared).forEach(k=>{if(typeof cleared[k]==='string')cleared[k]='';else if(Array.isArray(cleared[k]))cleared[k]=[];});
+  cleared.weatherAM='បើកថ្ងៃ / Sunny';cleared.weatherPM='បើកថ្ងៃ / Sunny';cleared.photosPerPage=6;const now=new Date();cleared.date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  resetTo(cleared);try{localStorage.removeItem('constructionDailyDraftV1');}catch(e){}
+  await saveQueue.catch(()=>{});storageReady=true;await persistDraft(false);
+  notify('បានបើករបាយការណ៍ថ្មី (មិនបានលុបបណ្ណសារចាស់)');
+});
+E('backupExport').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({format:'construction-daily-report-backup-v1',createdAt:new Date().toISOString(),data:state})],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileDateBase()+'-Backup.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  notify('បានទាញយក Backup រួមទាំងរូបថត');
+});
+E('backupImportFile').addEventListener('change',async(e)=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+    if(file.size>65*1024*1024)throw Error('File too large');
+    const backup=JSON.parse(await file.text());
+    if(backup?.format!=='construction-daily-report-backup-v1'||!backup.data||typeof backup.data!=='object')throw Error('Invalid backup');
+    const restored=safeArchiveData(backup.data);
+    if(!confirm('ចង់ជំនួសទិន្នន័យបច្ចុប្បន្នដោយ Backup នេះមែនទេ?'))return;
+    resetTo(restored);scheduleAutoSave(true);
+    notify('បានស្ដារទិន្នន័យ និងរូបថតពី Backup');
+  }catch(err){notify('ឯកសារ Backup មិនត្រឹមត្រូវ ឬមិនអាចបើកបាន');}
+  finally{e.target.value='';}
+});
+bindFields();bindResources();E('photosPerPage').value=Number(state.photosPerPage)===6?'6':'4';editableRows();showPhotos();refreshFileTitle();renderPreview();
+restoreDraft();
+window.addEventListener('pagehide',()=>{if(storageReady&&saveTimeout)persistDraft(false)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&storageReady&&saveTimeout)persistDraft(false)});
+
+
+// Responsive phone/tablet mode: edit full width or view a scaled A4 preview.
+let mobileActualSize=false;
+function updatePhonePaperZoom(){
+  const stage=E('previewStage');
+  if(!stage||window.innerWidth>920)return;
+  // A4 is about 794 CSS px wide at 96dpi. Use page zoom without changing print size.
+  const available=Math.max(240,stage.clientWidth-20);
+  const zoom=mobileActualSize?1:Math.min(.94,available/794);
+  stage.style.setProperty('--mobile-paper-zoom',String(zoom));
+  stage.style.setProperty('--mobile-wrap-width',(210/25.4*96*zoom)+'px');
+  stage.style.setProperty('--mobile-wrap-height',(297/25.4*96*zoom)+'px');
+  const btn=E('previewZoomBtn');if(btn)btn.textContent=mobileActualSize?'សមទទឹងអេក្រង់':'ពង្រីក 100%';
+}
+function setMobileView(view){
+  document.body.classList.toggle('mobile-preview',view==='preview');
+  document.querySelectorAll('[data-mobile-view]').forEach(b=>{
+    const active=b.dataset.mobileView===view;
+    b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false');
+  });
+  updatePhonePaperZoom();
+  // Re-render after showing to ensure the page measuring surface uses visible geometry.
+  renderPreview();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+document.querySelectorAll('[data-mobile-view]').forEach(button=>button.addEventListener('click',()=>setMobileView(button.dataset.mobileView)));
+E('previewZoomBtn').addEventListener('click',()=>{mobileActualSize=!mobileActualSize;updatePhonePaperZoom()});
+window.addEventListener('resize',updatePhonePaperZoom);
+updatePhonePaperZoom();
+
+// Verified XLSX writer: use ExcelJS instead of handmade OOXML ZIPs.
+// ExcelJS emits a standard Office Open XML package, including image relationships.
+// Internet is needed the first time the ExcelJS script is loaded.
+let excelBusy=false, excelShareFile=null, excelShareUrl=null;
+const EXCELJS_URLS=[
+  'https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js',
+  'https://unpkg.com/exceljs@4.3.0/dist/exceljs.min.js'
+];
+async function loadExcelJS(){
+  if(window.ExcelJS?.Workbook)return window.ExcelJS;
+  for(const url of EXCELJS_URLS){
+    try{
+      await new Promise((resolve,reject)=>{
+        const sc=document.createElement('script');sc.src=url;sc.async=true;
+        sc.onload=resolve;sc.onerror=()=>{sc.remove();reject(new Error('Library load failed'))};
+        document.head.appendChild(sc);
+      });
+      if(window.ExcelJS?.Workbook)return window.ExcelJS;
+    }catch(err){console.warn('ExcelJS source failed:',url,err)}
+  }
+  throw new Error('មិនអាចផ្ទុក Excel Library បាន។ សូមភ្ជាប់ Internet ហើយសាកល្បងម្តងទៀត។');
+}
+function getPhotoSize(src){return new Promise(resolve=>{
+ const image=new Image();image.onload=()=>resolve({width:image.naturalWidth,height:image.naturalHeight});
+ image.onerror=()=>resolve({width:4,height:3});image.src=src;
+})}
+function excelFileModal(file){
+  excelShareFile=file;
+  if(excelShareUrl)URL.revokeObjectURL(excelShareUrl);
+  excelShareUrl=URL.createObjectURL(file);
+  let modal=document.getElementById('excelSaveModal');
+  if(!modal){
+    modal=document.createElement('div');modal.id='excelSaveModal';modal.className='pdf-download-help';
+    modal.innerHTML='<div class="pdf-download-panel" role="dialog" aria-modal="true" aria-label="Excel Download"><h3>Excel បានរៀបចំរួច</h3><p id="excelSaveName"></p><p>ចុចប៊ូតុងខាងក្រោម រួចជ្រើស Save to Files ឬ Microsoft Excel។</p><button type="button" class="pdf-share-primary" id="excelShareAction">រក្សាទុក / ចែករំលែក Excel</button><a id="excelFileLink" download>ទាញយក Excel</a><button type="button" id="excelModalClose">បិទ</button></div>';
+    document.body.appendChild(modal);
+    modal.querySelector('#excelModalClose').onclick=()=>modal.hidden=true;
+    modal.querySelector('#excelShareAction').onclick=async()=>{
+      try{if(navigator.canShare?.({files:[excelShareFile]})&&navigator.share){await navigator.share({files:[excelShareFile]});modal.hidden=true}
+      else modal.querySelector('#excelFileLink').click();}
+      catch(err){if(err.name!=='AbortError')modal.querySelector('#excelFileLink').click()}
+    };
+  }
+  modal.querySelector('#excelSaveName').textContent='ឯកសារ៖ '+file.name;
+  modal.querySelector('#excelFileLink').href=excelShareUrl;
+  modal.querySelector('#excelFileLink').download=file.name;
+  modal.hidden=false;
+}
+// Excel A4 layout: this exporter does not touch any PDF-generation code.
+async function exportExcel(){
+  if(excelBusy)return;
+  excelBusy=true;
+  const btn=E('exportExcel'),previousLabel=btn.textContent;
+  btn.disabled=true;btn.textContent='កំពុងរៀបចំ Excel A4...';
+  try {
+    const ExcelJS=await loadExcelJS();
+    const wb=new ExcelJS.Workbook();
+    wb.creator='Mii Mama Daily Report';
+    wb.subject='Editable Construction Daily Report · A4 print layout';
+    wb.created=new Date();
+    const sh=wb.addWorksheet('Daily Report',{
+      views:[{showGridLines:false,zoomScale:85}],
+      pageSetup:{paperSize:9,orientation:'portrait',fitToPage:false,scale:90,
+        horizontalCentered:true,showGridLines:false,blackAndWhite:false}
+    });
+    // 18 narrow columns form a flexible grid. It keeps the resource table,
+    // three equally wide signature boxes and two equally wide photo slots aligned.
+    const widths=[5.6,5.6,5.6,5.6,5.2,5.2,5.3,5.3,5.3,5.3,5.4,5.3,5.3,5.3,5.3,5.2,5.2,5.2];
+    widths.forEach((w,i)=>sh.getColumn(i+1).width=w);
+    sh.pageMargins={left:0.27,right:0.27,top:0.30,bottom:0.30,header:0.1,footer:0.1};
+    sh.properties.defaultRowHeight=17;
+    const CO={ink:'202A33',dark:'263746',edge:'B7C2CC',light:'F0F2F4',white:'FFFFFF',subtle:'687987'};
+    const fontBase={name:'Khmer OS Battambang',size:9,color:{argb:'FF'+CO.ink}};
+    const borderColor={argb:'FF'+CO.edge};
+    const thin={style:'thin',color:borderColor};
+    const simpleBorder={top:thin,bottom:thin,left:thin,right:thin};
+    const colL=i=>String.fromCharCode(64+i);
+    const height=(r,points)=>{sh.getRow(r).height=points;};
+    function cell(r,col,val,{bold=false,fill=false,center=false,size=9,wrap=true,top=false}={}){
+      const c=sh.getCell(r,col);
+      if(val!==undefined)c.value=val;
+      c.font={...fontBase,size,bold,color:{argb:'FF'+CO.ink}};
+      c.alignment={vertical:top?'top':'middle',horizontal:center?'center':'left',wrapText:wrap,indent:0};
+      c.border={top:{...thin},bottom:{...thin},left:{...thin},right:{...thin}};
+      if(fill)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+CO.light}};
+      return c;
+    }
+    function span(r,left,right,val,opts={}){
+      const start=colL(left)+r,end=colL(right)+r;
+      if(right>left)sh.mergeCells(start+':'+end);
+      for(let c=left;c<=right;c++)cell(r,c,undefined,opts);
+      const master=cell(r,left,val,opts);
+      return master;
+    }
+    let r=1;
+    span(r,1,18,'របាយការណ៍ប្រចាំថ្ងៃ (DAILY REPORT)',{bold:true,center:true,size:14});height(r,37);
+    sh.getCell(r,1).font={...fontBase,size:14,bold:true,color:{argb:'FF'+CO.dark}};
+    function info(label,value){r++;span(r,1,4,label,{bold:true,fill:true});span(r,5,18,value??'');height(r,21);}
+    info('គម្រោង (Project)',state.project);
+    info('អាសយដ្ឋាន (Address)',state.address);
+    r++;span(r,1,4,'ម្ចាស់គម្រោង',{fill:true,bold:true});span(r,5,9,state.owner||'');
+    span(r,10,13,'អ្នកម៉ៅការ',{fill:true,bold:true});span(r,14,18,state.contractor||'');height(r,21);
+    info('កាលបរិច្ឆេទ (Date)',khDate(state.date));
+    r++;span(r,1,4,'ម៉ោងធ្វើការ',{bold:true,fill:true});span(r,5,9,'ព្រឹក៖ '+(state.morningTime||''));
+    span(r,10,13,'រសៀល',{bold:true,fill:true});span(r,14,18,state.afternoonTime||'');height(r,21);
+    function section(s){r++;span(r,1,18,s,{bold:true,fill:true,size:9.3});height(r,24);}
+         section('១. កម្លាំងពលកម្ម និងគ្រឿងចក្រប្រចាំថ្ងៃ');
+    r++;
+    for(const [a,b,txt] of [
+      [1,8,'កម្លាំងពលកម្ម (Manpower)'],[9,9,'ថ្ងៃ'],[10,10,'យប់'],
+      [11,17,'គ្រឿងចក្រ / ឧបករណ៍ (Equipment)'],[18,18,'ចំនួន']
+    ]) span(r,a,b,txt,{bold:true,fill:true,center:true,size:8.3});
+    height(r,30);
+    const firstResource=r+1;
+    const manRows=(state.manpower||[]).filter(x=>x&&String(x.name||'').trim());
+    const equipmentRows=(state.equipment||[]).filter(x=>x&&String(x.name||'').trim());
+    const count=Math.max(1,manRows.length,equipmentRows.length);
+    const numberOrBlank=v=>v===null||v===undefined||v===''?'':(Number.isFinite(Number(v))?Number(v):v);
+    const totalDay=manRows.reduce((a,v)=>a+(Number(v.day)||0),0);
+    const totalNight=manRows.reduce((a,v)=>a+(Number(v.night)||0),0);
+    const totalEquipment=equipmentRows.reduce((a,v)=>a+(Number(v.qty)||0),0);
+    // All five columns share the same rows, exactly like the PDF table.
+    for(let k=0;k<count;k++){
+      r++;const p=manRows[k],e=equipmentRows[k];
+      span(r,1,8,p?p.name||'':'',{size:8.0});
+      span(r,9,9,p?numberOrBlank(p.day):'',{center:true,size:8.2});
+      span(r,10,10,p?numberOrBlank(p.night):'',{center:true,size:8.2});
+      span(r,11,17,e?e.name||'':'',{size:8.0});
+      span(r,18,18,e?numberOrBlank(e.qty):'',{center:true,size:8.2});
+      height(r,22);
+    }
+    r++;
+    span(r,1,8,'សរុប (Total)',{fill:true,bold:true});
+    span(r,9,9,manRows.length?{formula:`SUM(I${firstResource}:I${firstResource+manRows.length-1})`,result:totalDay}:0,{fill:true,bold:true,center:true});
+    span(r,10,10,manRows.length?{formula:`SUM(J${firstResource}:J${firstResource+manRows.length-1})`,result:totalNight}:0,{fill:true,bold:true,center:true});
+    span(r,11,17,'ឧបករណ៍សរុប (Total)',{fill:true,bold:true});
+    span(r,18,18,equipmentRows.length?{formula:`SUM(R${firstResource}:R${firstResource+equipmentRows.length-1})`,result:totalEquipment}:0,{fill:true,bold:true,center:true});
+    height(r,24);
+    section('២. ការងារសំខាន់ប្រចាំថ្ងៃ (Major work)');
+    // Sequential text flow: fill the left block before middle and right.
+    function wrapWork(src,maxChars=35){
+      const result=[];
+      for(const original of String(src||'').split('\n')){
+        const chars=Array.from(original);
+        if(!chars.length){result.push('');continue;}
+        for(let p=0;p<chars.length;p+=maxChars)result.push(chars.slice(p,p+maxChars).join(''));
+      }
+      return result;
+    }
+    let workLines=wrapWork(state.majorWork||'');
+    const maxWorkPerColumn=11;
+    function majorRow(lines){
+      r++;
+      for(let s=0;s<3;s++)span(r,s*6+1,s*6+6,lines.slice(s*maxWorkPerColumn,(s+1)*maxWorkPerColumn).join('\n'),{top:true,size:8.6});
+      height(r,126);
+    }
+    majorRow(workLines.splice(0,maxWorkPerColumn*3));
+    section('៣. របាយការណ៍អាកាសធាតុ (Weather report)');
+    r++;span(r,1,4,'ព្រឹក (Morning)',{fill:true,bold:true});span(r,5,9,state.weatherAM||'');
+    span(r,10,13,'រសៀល (Afternoon)',{fill:true,bold:true});span(r,14,18,state.weatherPM||'');height(r,32);
+    section('៤. ការអនុម័ត និងហត្ថលេខា (Signatures)');
+    r++;span(r,1,6,'អនុម័តដោយ (Approved by)',{bold:true,fill:true});
+    span(r,7,12,'ត្រួតពិនិត្យដោយ (Checked by)',{bold:true,fill:true});
+    span(r,13,18,'រៀបចំដោយ (Prepared by)',{bold:true,fill:true});height(r,23);
+    r++;for(let left of [1,7,13])span(r,left,left+5,'');height(r,52);
+    r++;
+    span(r,1,6,`ឈ្មោះ៖ ${state.approved||''}\nតួនាទី៖ Project Manager`,{size:8.0});
+    span(r,7,12,`ឈ្មោះ៖ ${state.checked||''}\nតួនាទី៖ Site Supervisor`,{size:8.0});
+    span(r,13,18,`ឈ្មោះ៖ ${state.prepared||''}\nតួនាទី៖ Site Engineer`,{size:8.0});
+    height(r,37);
+    sh.getRow(r).addPageBreak();
+    // Extra Major Work content is on its own continuation page, as in PDF.
+    let continued=0;
+    while(workLines.length && continued<100){
+      continued++;
+      r++;span(r,1,18,'របាយការណ៍ការងារប្រចាំថ្ងៃ (បន្ត) · MAJOR WORK CONTINUED',{bold:true,center:true,size:12});height(r,34);
+      r++;span(r,1,18,`${state.project||''}  •  ${khDate(state.date)}  •  ទំព័របន្ត ${continued}`);height(r,24);
+      r++;span(r,1,18,'២. ការងារសំខាន់ប្រចាំថ្ងៃ (បន្ត)',{bold:true,fill:true});height(r,25);
+      r++;
+      const subset=workLines.splice(0,3*45);
+      for(let k=0;k<3;k++)span(r,k*6+1,k*6+6,subset.slice(k*45,(k+1)*45).join('\n'),{size:9,top:true});
+      height(r,555);sh.getRow(r).addPageBreak();
+    }
+    // Photo attachments use exactly the same 2-column, 6-per-page geometry
+    // as the approved PDF; missing photos never create dummy gray placeholders.
+    const photos=(state.photos||[]).filter(p=>p&&p.src);
+    const perPage=Number(state.photosPerPage)===4?4:6;
+    const photoRows=perPage===4?2:3;
+    const slotRowPt=perPage===4?242:160;
+    const slotHeightPx=slotRowPt/0.75-9;
+    // Excel column pixel conversion documented by ExcelJS uses approximately
+    // 7px per width unit at 11pt Calibri; the small inset avoids cell borders.
+    const widthPx=widths.map(w=>Math.floor(w*7+5));
+    function startColByPixel(firstIndex,offsetPx){
+      let c=firstIndex,off=offsetPx;
+      while(c<firstIndex+8 && off>=widthPx[c]){off-=widthPx[c];c++;}
+      return c+off/widthPx[c];
+    }
+    const widthOfSlot=(leftCol,rightCol)=>widthPx.slice(leftCol,rightCol+1).reduce((a,x)=>a+x,0);
+    for(let start=0,page=0;start<photos.length;start+=perPage,page++){
+      r++;span(r,1,18,'កម្រងរូបភាពសកម្មភាពការងារ (PHOTO ATTACHMENTS)',{bold:true,center:true,size:13});height(r,35);
+      r++;span(r,1,4,'គម្រោង (Project):',{bold:true});span(r,5,18,state.project||'');height(r,20);
+      r++;span(r,1,4,'អាសយដ្ឋាន (Address):',{bold:true});span(r,5,18,state.address||'');height(r,20);
+      r++;span(r,1,4,'កាលបរិច្ឆេទ (Date):',{bold:true});span(r,5,18,khDate(state.date));height(r,20);
+      r++;span(r,1,18,'ការពិពណ៌នាការងារ (Description):',{bold:true});height(r,25);
+      for(let line=0;line<photoRows;line++){
+        const imageRow=++r;
+        height(imageRow,slotRowPt);
+        // Do not draw empty boxes: only actual photos get a border.
+        for(let side=0;side<2;side++){
+          const idx=start+2*line+side,p=photos[idx];
+          if(!p)continue;
+          const startCol=side?9:0,endCol=side?17:8;
+          span(imageRow,startCol+1,endCol+1,'');
+          const imageType=p.src.toLowerCase().startsWith('data:image/png')?'png':'jpeg';
+          const imageId=wb.addImage({base64:p.src,extension:imageType});
+          const dim=await getPhotoSize(p.src);
+          const maxW=widthOfSlot(startCol,endCol)-16,maxH=slotHeightPx-6;
+          const scale=Math.min(maxW/dim.width,maxH/dim.height);
+          const w=Math.max(1,Math.round(dim.width*scale)),h=Math.max(1,Math.round(dim.height*scale));
+          const x=Math.max(5,(widthOfSlot(startCol,endCol)-w)/2);
+          const y=Math.max(3,(slotRowPt/0.75-h)/2);
+          sh.addImage(imageId,{tl:{col:startColByPixel(startCol,x),row:imageRow-1+y/(slotRowPt/0.75)},
+            ext:{width:w,height:h},editAs:'oneCell'});
+        }
+        const captionRow=++r; height(captionRow,25);
+        for(let side=0;side<2;side++){
+          const idx=start+2*line+side,p=photos[idx];
+          if(!p)continue;
+          span(captionRow,side?10:1,side?18:9,
+            `រូបភាព ${String(idx+1).padStart(2,'0')} (Figure ${idx+1}): ${p.caption||''}`,
+            {size:8.4,top:true});
+        }
+      }
+      r++;span(r,1,18,`ទំព័ររូបថត ${page+1} / ${Math.ceil(photos.length/perPage)}`,
+        {size:7.5});height(r,19);
+      sh.getRow(r).addPageBreak();
+    }
+    sh.pageSetup.printArea=`A1:R${r}`;
+    sh.printOptions={horizontalCentered:true,gridLines:false};
+    const bytes=await wb.xlsx.writeBuffer();
+    if(bytes.byteLength<2800)throw new Error('ទិន្នន័យ Excel មិនគ្រប់គ្រាន់');
+    const filename=fileDateBase()+'.xlsx';
+    const file=new File([bytes],filename,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent))excelFileModal(file);
+    else{
+      const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=filename;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+    notify('Excel A4 បានបង្កើត៖ '+filename+' • Sheet តែមួយ');
+  }catch(err){console.error('Excel export failed',err);
+    alert('មិនអាចបង្កើត Excel បាន៖ '+(err.message||err));notify('Excel Error');}
+  finally{excelBusy=false;btn.disabled=false;btn.textContent=previousLabel;}
+}
+
+E('exportExcel').addEventListener('click',exportExcel);
+
+
+
+</script>
+<script>if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(()=>{});</script>
+</body></html>
