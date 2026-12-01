@@ -31,10 +31,13 @@ jobs:
       - name: Validate Quantity Calculator JavaScript
         run: |
           node --check construction/quantity-calculator/member-detail.js
+          node --check construction/quantity-calculator/takeoff-groups.js
           node --check construction/quantity-calculator/app.js
 
       - name: Test Quantity Calculator formulas
-        run: node construction/quantity-calculator/quantity-smoke.cjs
+        run: |
+          node construction/quantity-calculator/quantity-smoke.cjs
+          node construction/quantity-calculator/takeoff-grouping-smoke.cjs
 
       - name: Deploy Firebase Hosting
         if: ${{ env.FIREBASE_ACCOUNT != '' }}
