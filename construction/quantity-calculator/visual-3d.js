@@ -155,7 +155,7 @@
    }
    return s;
   }
-  const type=String(d.type||((tab==="concrete")?"slab":"column"));
+  type=String(d.type||type||((tab==="concrete")?"slab":"column"));
   const {w, d:depth,h}=shapeDims(type);
   s.name=(tab==="formwork"?"ពុម្ព / Formwork — ":tab==="rebar"?"ដែក / Reinforcement — ":"បេតុង / Concrete — ")+(name[type]||"Model");
   s.dimensions=rawDim(type)||"គំរូទម្រង់ 3D";
