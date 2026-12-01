@@ -250,7 +250,17 @@ function calculate(){
  (active==="rebar"&&window.MiiRebarDetail)?window.MiiRebarDetail.info(state[active]):
  ((active==="brick"||active==="mortar")&&window.MiiWallMaterials)?window.MiiWallMaterials.info(active):
  (active==="mix"&&window.MiiConcreteMix)?window.MiiConcreteMix.info:title;
- $("calcTitle").textContent=detail.title;$("calcIntro").textContent=detail.intro;$("calcNote").textContent=detail.note;
+ const simpleHelp={
+  concrete:"បំពេញទំហំ និងចំនួនតាមប្លង់សំណង់។ លទ្ធផលជាបរិមាណប៉ាន់ស្មាន សូមផ្ទៀងផ្ទាត់ជាមួយប្លង់ពិត។",
+  rebar:"បំពេញទំហំដែក និងចំនួនតាមប្លង់។ លទ្ធផលជាបរិមាណប៉ាន់ស្មាន សូមផ្ទៀងផ្ទាត់តារាងកាត់ដែក (BBS)។",
+  formwork:"បំពេញទំហំ និងជ្រើសផ្ទៃដែលត្រូវដាក់ពុម្ព។ លទ្ធផលជាបរិមាណប៉ាន់ស្មាន។",
+  brick:"បំពេញទំហំជញ្ជាំង និងជ្រើសប្រភេទឥដ្ឋ។ ប្រព័ន្ធគណនាចំនួនឥដ្ឋ ស៊ីម៉ង់ និងខ្សាច់ប៉ាន់ស្មាន។",
+  mortar:"បំពេញប្រវែង កម្ពស់ កម្រាស់បូក និងចំនួនខាងបូក។ ប្រព័ន្ធគណនាស៊ីម៉ង់ និងខ្សាច់ប៉ាន់ស្មាន។",
+  mix:"ជ្រើសបរិមាណ និងកម្លាំងបេតុង។ លទ្ធផលគ្រាន់តែជាប៉ាន់ស្មាន មិនមែនជាការធានាកម្លាំងបេតុងទេ។"
+ };
+ $("calcTitle").textContent=detail.title;
+ $("calcIntro").textContent=active==="brick"||active==="mortar"?"បំពេញទំហំ និងជ្រើសប្រភេទការងារ":detail.intro;
+ $("calcNote").textContent=simpleHelp[active]||detail.note;
  const warning=$("formWarning");
  try{
   const result=calculateValue();
