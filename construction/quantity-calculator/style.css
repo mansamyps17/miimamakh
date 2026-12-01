@@ -99,3 +99,12 @@ body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4){backgroun
 body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4) .name{font-weight:700;color:#245e49}
 @media(max-width:680px){.advanced-grid{grid-template-columns:1fr;gap:10px;padding:12px}.advanced-parameters>summary{padding:12px}}
 @media print{.advanced-parameters{display:none}}
+
+
+/* Beginner-friendly concrete mixer: only volume and strength grade are primary */
+body[data-current-calculator="mix"] .formula{display:none}
+body[data-current-calculator="mix"] .advanced-parameters{margin-top:10px;background:#f8faf7;border-color:#dfe8e0}
+body[data-current-calculator="mix"] .advanced-parameters>summary{font-size:11px;color:#687f70;font-weight:650}
+body[data-current-calculator="mix"] .advanced-parameters:not([open])>summary{border-bottom:0}
+body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4) .name{font-size:12px}
+body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4) .value{font-size:15px}
