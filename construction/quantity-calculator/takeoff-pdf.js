@@ -134,7 +134,8 @@
   const nav=root.navigator||{};
   if(typeof nav.share==="function"&&typeof nav.canShare==="function"&&nav.canShare({files:[out.file]})){
    try{
-    await nav.share({files:[out.file],title:out.filename});
+    // Share only the PDF file; Telegram may send title/text as an extra chat message.
+    await nav.share({files:[out.file]});
     return {...out,method:"share"};
    }catch(e){
     // User dismissed native share sheet: don't trigger an unexpected download.
