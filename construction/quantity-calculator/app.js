@@ -21,41 +21,50 @@ try{const saved=JSON.parse(localStorage.getItem(FORM_KEY)||"{}");if(saved&&typeo
 for(const [tab,c] of Object.entries(cfg))state[tab]={...c.defaults,...(state[tab]||{})};
 let items=[];try{const saved=JSON.parse(localStorage.getItem(TABLE_KEY)||"[]");if(Array.isArray(saved))items=saved.filter(x=>x&&typeof x.title==="string"&&Number.isFinite(Number(x.qty))&&typeof x.unit==="string").slice(0,1000);}catch(e){}
 let active="concrete",current=null,toastTimeout;
-const visual3D=window.Mii3DPreview?window.Mii3DPreview.mount({
- canvas:$("visualCanvas"),title:$("visualName"),detail:$("visualDetail"),legend:$("visualLegend")
-}):null;
-for(const [id,handler] of [
+// Lightweight on-demand 3D: keeps calculation responsive on mobile and low-power PCs.
+let visual3D=null,visualIsOpen=false;
+const visualToggle=$("toggleVisual3D"),visualContent=$("visualContent");
+if(visualToggle&&visualContent)visualToggle.addEventListener("click",()=>{
+ visualIsOpen=!visualIsOpen;
+ visualContent.hidden=!visualIsOpen;
+ visualToggle.setAttribute("aria-expanded",String(visualIsOpen));
+ const arrow=$("visualChevron");if(arrow)arrow.textContent=visualIsOpen?"−":"＋";
+ if(visualIsOpen){
+  try{
+   if(!visual3D&&window.Mii3DPreview)visual3D=window.Mii3DPreview.mount({
+    canvas:$("visualCanvas"),title:$("visualName"),detail:$("visualDetail"),legend:$("visualLegend")
+   });
+   renderVisual3D();
+  }catch(e){
+   const detail=$("visualDetail");
+   if(detail)detail.textContent="មិនអាចបង្ហាញ 3D បាន។ ការគណនានៅដំណើរការធម្មតា។";
+  }
+ }
+});
+for(const [id,fn] of [
  ["visualLeft",()=>visual3D&&visual3D.rotate(-.35)],
  ["visualRight",()=>visual3D&&visual3D.rotate(.35)],
- ["visualMinus",()=>visual3D&&visual3D.zoom(-.13)],
- ["visualPlus",()=>visual3D&&visual3D.zoom(.13)],
+ ["visualMinus",()=>visual3D&&visual3D.zoom(-.12)],
+ ["visualPlus",()=>visual3D&&visual3D.zoom(.12)],
  ["visualReset",()=>visual3D&&visual3D.reset()]
-]){
- const control=$(id);
- if(control)control.addEventListener("click",handler);
-}
+]){const element=$(id);if(element)element.addEventListener("click",fn);}
 function renderVisual3D(){
- if(!visual3D)return;
- const tab=active;
- let type="slab",values={},wall=null;
+ if(!visualIsOpen||!visual3D)return;
+ const tab=active;let type="slab",values={},wall=null;
  try{
   if(tab==="concrete"||tab==="formwork"){
    type=window.MiiMemberDetail.activeType(state[tab],tab);
    values={...window.MiiMemberDetail.memberStore(state[tab],tab),type};
   }else if(tab==="rebar"){
-   values={...window.MiiRebarDetail.current(state.rebar),type:state.rebar.type};
-   type=state.rebar.type;
+   values={...window.MiiRebarDetail.current(state.rebar),type:state.rebar.type};type=state.rebar.type;
   }else if(tab==="brick"||tab==="mortar"){
    window.MiiWallMaterials.ensure(state,tab);
    values={...state[tab],type:state[tab].type||tab};
-   wall={...state.wallShared};
-   type=tab;
-  }else if(tab==="mix"){
-   values={...state.mix};type="mix";
-  }
+   wall={...state.wallShared};type=tab;
+  }else if(tab==="mix"){values={...state.mix};type="mix";}
   visual3D.update({tab,type,values,wall});
  }catch(e){
-  // Visual is supplementary and must never prevent quantity calculations.
+  const detail=$("visualDetail");if(detail)detail.textContent="3D Preview មានបញ្ហា។ ការគណនានៅធម្មតា។";
  }
 }
 
@@ -118,12 +127,13 @@ function renderFields(){
    input.addEventListener("change",()=>{
     if(active==="mix"&&f.id==="grade"&&window.MiiConcreteMix)window.MiiConcreteMix.setGrade(model,input.value);
     else model[f.id]=input.value;
-    saveForms();renderFields();loadNote();calculate();
+    saveForms();renderFields();loadNote();calculate();renderVisual3D();
    });
    wrap.appendChild(input);
   }else{
    input.type="number";input.step="any";input.min="0";input.inputMode="decimal";input.required=true;input.value=model[f.id]??f.default;
    input.addEventListener("input",()=>{model[f.id]=input.value;saveForms();calculate();});
+   input.addEventListener("change",renderVisual3D);
    if(f.unit){
     const inputWrap=document.createElement("div");inputWrap.className="field-unit-wrap";
     const suffix=document.createElement("span");suffix.className="field-unit";suffix.textContent=f.unit;
@@ -255,12 +265,11 @@ function calculate(){
   $("addItem").disabled=true;$("copyResult").disabled=true;$("useForMix").hidden=true;
   $("useForPlaster").hidden=true;
  }
- renderVisual3D();
 }
 function switchTab(tab){
  if(!cfg[tab])return;
  active=tab;document.body.dataset.currentCalculator=tab;document.querySelectorAll("#tabs [data-tab]").forEach(x=>{const selected=x.dataset.tab===tab;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected));});
- renderFields();loadNote();calculate();renderTable();
+ renderFields();loadNote();calculate();renderTable();renderVisual3D();
 }
 document.querySelectorAll("#tabs [data-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
 $("resetFields").addEventListener("click",()=>{
@@ -282,7 +291,7 @@ $("resetFields").addEventListener("click",()=>{
   state.wallShared={length:10,height:3,openings:2,number:1};
   mod.ensure(state,active);
  }else state[active]={...cfg[active].defaults};
- saveForms();renderFields();loadNote();calculate();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");
+ saveForms();renderFields();loadNote();calculate();renderVisual3D();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");
 });
 $("useForPlaster").addEventListener("click",()=>{
  if(active!=="brick"||!current)return;
