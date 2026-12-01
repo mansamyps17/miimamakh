@@ -8,6 +8,10 @@ on:
       - ".github/workflows/deploy-construction-firebase.yml"
   workflow_dispatch:
 
+concurrency:
+  group: miimama-firebase-construction-live
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -23,6 +27,12 @@ jobs:
       - name: Deployment disabled until Firebase access is configured
         if: ${{ env.FIREBASE_ACCOUNT == '' }}
         run: echo "Firebase service account GitHub secret not configured. GitHub source is ready; Firebase Hosting was not changed."
+
+      - name: Validate Quantity Calculator JavaScript
+        run: node --check construction/quantity-calculator/app.js
+
+      - name: Test Quantity Calculator formulas
+        run: node construction/quantity-calculator/quantity-smoke.cjs
 
       - name: Deploy Firebase Hosting
         if: ${{ env.FIREBASE_ACCOUNT != '' }}
