@@ -23,7 +23,7 @@ function setGrade(v,newGrade){
 }
 function fields(data){
  const v=ensure(data),types=Object.keys(grades).map(k=>[k,k==="custom"?"Custom / កំណត់កម្លាំងផ្ទាល់":k+" — "+grades[k].mpa+" MPa"]);
- return [
+ const result=[
   F("volume","បរិមាណបេតុង / Concrete Volume",v.volume,"m³","ឧ. 1 m³ ជាបរិមាណបេតុងស្រស់ដែលត្រូវការពិត"),
   S("grade","កម្លាំងបេតុងគោលដៅ (28 days)",types),
   ...(v.grade==="custom"?[F("strength","កម្លាំងគោលដៅ / Specified Strength",v.strength,"MPa")]:[]),
@@ -41,6 +41,9 @@ function fields(data){
   F("sandBulk","Bulk Density ខ្សាច់ (សម្រាប់ប៉ាន់ស្មានមាឌ)",v.sandBulk,"kg/m³","ប្រើប៉ាន់ស្មាន Loose m³ តែប៉ុណ្ណោះ — មិនមែនទំហំផ្ទុកពិត"),
   F("stoneBulk","Bulk Density ថ្ម (សម្រាប់ប៉ាន់ស្មានមាឌ)",v.stoneBulk,"kg/m³","ប្រើប៉ាន់ស្មាន Loose m³ តែប៉ុណ្ណោះ")
  ];
+ const advanced=new Set(["sandShare","airPercent","sandMoisture","stoneMoisture","cementSg","sandSg","stoneSg","sandBulk","stoneBulk"]);
+ result.forEach(f=>{if(advanced.has(f.id))f.advanced=true;});
+ return result;
 }
 function n(v,key,min,max){
  const raw=v[key],x=Number(raw);
@@ -71,16 +74,16 @@ function calculate(input){
  const looseSand=sandSSD/sandBulk,looseStone=stoneSSD/stoneBulk;
  const type=(v.grade==="custom"?"Custom":v.grade)+" · "+fmt(strength)+" MPa target · "+fmt(batch)+" m³";
  const metrics=[
-  ["បេតុងត្រូវចាក់ / Order Volume",batch,"m³"],
-  ["កម្លាំងបេតុងដែលចង់បាន (មិនធានា)",strength,"MPa"],
   ["ស៊ីម៉ង់ / Cement",cement,"kg"],
+  ["ខ្សាច់មានសំណើម / Sand to Batch",sandWet,"kg"],
+  ["ថ្មមានសំណើម / Aggregate to Batch",stoneWet,"kg"],
+  ["បេតុងត្រូវចាក់ / Order Volume",batch,"m³"],
+  ["កម្លាំងគោលដៅ (មិនធានា)",strength,"MPa"],
   ["ស៊ីម៉ង់គិតជាបាវ (មិនបង្គត់)",bagsExact,"bags"],
   ["ស៊ីម៉ង់ត្រូវទិញ (បាវពេញ)",bagsBuy,"bags"],
   ["ខ្សាច់មូលដ្ឋាន SSD / Sand",sandSSD,"kg"],
-  ["ខ្សាច់មានសំណើម / Wet Sand to Batch",sandWet,"kg"],
   ["ខ្សាច់ប៉ាន់ស្មានមាឌ Loose",looseSand,"m³"],
   ["ថ្មមូលដ្ឋាន SSD / Coarse Aggregate",stoneSSD,"kg"],
-  ["ថ្មមានសំណើម / Wet Stone to Batch",stoneWet,"kg"],
   ["ថ្មប៉ាន់ស្មានមាឌ Loose",looseStone,"m³"],
   ["ទឹកមានប្រសិទ្ធភាពត្រូវការ / Effective Water",waterEffective,"L"],
   ["ទឹកត្រូវចាក់បន្ថែម / Water to Add",waterAdd,"L"],
