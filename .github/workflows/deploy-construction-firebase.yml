@@ -29,7 +29,9 @@ jobs:
         run: echo "Firebase service account GitHub secret not configured. GitHub source is ready; Firebase Hosting was not changed."
 
       - name: Validate Quantity Calculator JavaScript
-        run: node --check construction/quantity-calculator/app.js
+        run: |
+          node --check construction/quantity-calculator/member-detail.js
+          node --check construction/quantity-calculator/app.js
 
       - name: Test Quantity Calculator formulas
         run: node construction/quantity-calculator/quantity-smoke.cjs
