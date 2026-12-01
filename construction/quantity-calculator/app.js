@@ -214,7 +214,7 @@ $("resetFields").addEventListener("click",()=>{
  }else if((active==="brick"||active==="mortar")&&window.MiiWallMaterials){
   const mod=window.MiiWallMaterials;
   const savedNote=typeof state[active].note==="string"?state[active].note:"";
-  state[active]={...mod.defaults[active],note:savedNote};
+  state[active]={...JSON.parse(JSON.stringify(mod.defaults[active])),note:savedNote};
   state.wallShared={length:10,height:3,openings:2,number:1};
   mod.ensure(state,active);
  }else state[active]={...cfg[active].defaults};
