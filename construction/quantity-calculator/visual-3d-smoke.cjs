@@ -49,7 +49,7 @@ const viewer=M.mount({canvas,title,detail,legend:null});
 viewer.update({tab:"concrete",type:"column",values:{type:"column",shape:"round",diameter:400,height:3}});
 assert(title.textContent.includes("Column"));
 assert(detail.textContent.includes("Ø 400 mm"));
-assert(canvas.width===900&&canvas.height===500,"Crisp DPR-scaled canvas rendering");
+assert(canvas.width===675&&canvas.height===375,"Crisp but performance-capped DPR canvas rendering");
 const before=calls.draw;
 listeners.pointerdown({pointerId:7,clientX:120,clientY:80});
 listeners.pointermove({pointerId:7,clientX:175,clientY:95});
