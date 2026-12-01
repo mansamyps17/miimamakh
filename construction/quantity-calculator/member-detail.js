@@ -59,8 +59,15 @@ function activeType(v,kind){
 function memberStore(v,kind){
  const t=activeType(v,kind);
  if(!v.members||typeof v.members!=="object"||Array.isArray(v.members))v.members={};
- if(!v.members[t]||typeof v.members[t]!=="object"||Array.isArray(v.members[t]))v.members[t]={...defaults[kind][t]};
- else v.members[t]={...defaults[kind][t],...v.members[t]};
+ if(!v.members[t]||typeof v.members[t]!=="object"||Array.isArray(v.members[t])){
+  v.members[t]={...defaults[kind][t]};
+ }else{
+  // Keep the same object: input handlers capture its reference.
+  // Replacing it on each field render discarded user edits (including circular columns).
+  for(const [key,value] of Object.entries(defaults[kind][t])){
+   if(v.members[t][key]===undefined||v.members[t][key]===null)v.members[t][key]=value;
+  }
+ }
  return v.members[t];
 }
 function unitFields(kind,v){
