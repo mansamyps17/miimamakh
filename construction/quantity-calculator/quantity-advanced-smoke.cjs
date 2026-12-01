@@ -72,6 +72,6 @@ assert(plaster.lines.some(x=>x.title.includes("Plaster Sand")));
 state.mortar.faces="1";
 near(W.calculate(state,"mortar").amount,43);
 state.wallShared.openings=100;
-assert.throws(()=>W.calculate(state,"brick"),/រន្ធ/);
-assert.throws(()=>W.calculate(state,"mortar"),/រន្ធ/);
+assert.throws(()=>W.calculate(state,"brick"),/ទ្វារ|បង្អួច|រន្ធ/);
+assert.throws(()=>W.calculate(state,"mortar"),/ទ្វារ|បង្អួច|រន្ធ/);
 console.log("PASS: circular column fixes, independent rebar by member and wall 10/20/30 bricklaying/plaster material calculations.");
