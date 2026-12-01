@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6ef">
+<title>Mii mama — For Construction</title>
+<meta name="description" content="Mii mama For Construction — របាយការណ៍ប្រចាំថ្ងៃ និងឧបករណ៍សំណង់">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./site.webmanifest">
+<style>
+:root{--green:#1e6b54;--deep:#163e34;--text:#193c31;--soft:#e9f3e8;--border:#dce7d9;--muted:#718376}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:flex;flex-direction:column;font-family:"Noto Sans Khmer","DM Sans",sans-serif;color:var(--text);background:radial-gradient(ellipse 70% 60% at 0 5%,#e7f2e4 0%,transparent 82%),radial-gradient(ellipse 100% 80% at 100% 100%,#f9efdc 0%,transparent 85%),#f8faf5}a{color:inherit}
+.wrap{width:100%;max-width:950px;margin:auto;padding-inline:24px}
+header{padding:27px 0}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.logo{display:grid;place-items:center;background:var(--green);color:white;border-radius:13px;width:46px;height:46px;font:800 19px "DM Sans",sans-serif;letter-spacing:-2px}.brand strong{display:block;font:800 18px "DM Sans",sans-serif;letter-spacing:-.5px}.brand small{display:block;font:700 9px "DM Sans",sans-serif;letter-spacing:1.6px;color:#76877a}.chip{font:700 10px "DM Sans",sans-serif;letter-spacing:.5px;color:#5c7a67}.chip:before{content:"";display:inline-block;background:#299b6a;border-radius:99px;height:8px;width:8px;margin-right:8px}
+.menu{display:inline-grid;place-items:center;width:42px;height:42px;background:white;border:1px solid var(--border);border-radius:13px;cursor:pointer;color:var(--green);font-size:21px}
+.header-left{display:flex;align-items:center;gap:12px}
+main{flex:1}.center{max-width:680px;margin:74px auto 75px}.eyebrow{display:inline-block;border:1px solid #d7e7d6;background:#eff6eb;padding:6px 14px;border-radius:99px;font:700 10px "DM Sans",sans-serif;letter-spacing:1px;color:var(--green)}
+h1{font:800 clamp(56px,9vw,83px)/1.07 "DM Sans",sans-serif;letter-spacing:-4px;color:#133b31;margin:20px 0 6px}h1 span{color:var(--green)}
+.subtitle{font:700 12px "DM Sans",sans-serif;letter-spacing:3px;color:#497966;margin-bottom:18px}.intro{font-size:14px;line-height:2.1;color:#617669;margin:0 0 27px}
+.section-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;font:700 11px "DM Sans",sans-serif;color:#547866;letter-spacing:1.3px}
+.card{display:flex;align-items:center;gap:16px;text-decoration:none;padding:17px 18px;min-height:105px;margin-bottom:12px;background:#fffefdf5;border:1px solid var(--border);border-radius:18px;box-shadow:0 10px 28px rgba(32,63,41,.045);transition:transform .2s,box-shadow .2s}
+a.card:hover{transform:translateY(-3px);box-shadow:0 15px 30px rgba(23,75,52,.1)}
+.icon{display:grid;place-items:center;flex:none;width:49px;height:49px;background:#e7f1e9;color:var(--green);border-radius:14px;font-size:24px}.content{flex:1;min-width:0}.content h2{margin:0;font-size:15px}.content b{display:block;font:700 11px/1.9 "DM Sans",sans-serif;color:var(--green)}.content p{margin:3px 0 0;font-size:11px;line-height:1.8;color:var(--muted)}.arrow{display:grid;place-items:center;width:34px;height:34px;color:white;background:var(--green);border-radius:50%;font-size:19px}.disabled{border-style:dashed;box-shadow:none;opacity:.72;cursor:default}.disabled .arrow{background:#eaf0e6;color:#5e7f69}.hint{font-size:11px;line-height:1.9;color:var(--muted);margin-top:18px}
+footer{font:500 11px "DM Sans",sans-serif;color:#69826f;padding:0 0 24px}footer .wrap{display:flex;justify-content:space-between;border-top:1px solid #d9e3d8;padding-top:17px}
+aside{position:fixed;left:0;top:0;bottom:0;width:min(350px,87vw);z-index:20;background:#fcfefc;transform:translateX(-105%);transition:transform .2s;box-shadow:0 5px 48px #25382a24;padding:28px 22px}aside.open{transform:translateX(0)}.cover{position:fixed;inset:0;background:#173c3060;display:none;z-index:19}.cover.open{display:block}aside a{display:block;padding:14px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700}aside a:hover{background:#edf5ed}.close{float:right;border:0;border-radius:9px;font-size:20px;background:#eff5ee;padding:5px 10px;cursor:pointer}
+@media(max-width:640px){.wrap{padding-inline:18px}.center{margin-top:52px}h1{letter-spacing:-3px;font-size:62px}.chip{display:none}.intro{font-size:12px}.card{gap:12px;padding:15px 12px}.content h2{font-size:13px}.content p{font-size:10px}.icon{width:43px;height:43px;font-size:21px}.arrow{width:30px;height:30px}footer .wrap{flex-direction:column;gap:6px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="header-left"><button class="menu" id="menuButton" aria-label="បើកម៉ឺនុយ">☰</button><a class="brand" href="./"><span class="logo">MM</span><span><strong>Mii mama</strong><small>FOR CONSTRUCTION</small></span></a></div><div class="chip">YOUR CONSTRUCTION WORKSPACE</div></div></header>
+<main><div class="wrap"><div class="center">
+<div class="eyebrow">MII MAMA &nbsp; / &nbsp; CONSTRUCTION WORKSPACE</div>
+<h1>Mii <span>mama.</span></h1>
+<div class="subtitle">FOR CONSTRUCTION</div>
+<p class="intro">កន្លែងប្រមូលឧបករណ៍សម្រាប់ការងារសំណង់ក្នុង Website តែមួយ។ ចាប់ផ្ដើមពីរបាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ ហើយយើងអាចបន្ថែមមុខងារថ្មីៗនៅពេលក្រោយ។</p>
+<div class="section-label"><span>CONSTRUCTION TOOLS</span><span>01 AVAILABLE</span></div>
+<a class="card" href="./daily-report/"><span class="icon">▤</span><div class="content"><h2>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</h2><b>Daily Report</b><p>បញ្ចូលទិន្នន័យ និងរូបថត រក្សាទុកក្នុង Browser និងទាញយក PDF / Excel</p></div><span class="arrow" aria-hidden="true">→</span></a>
+<div class="card disabled"><span class="icon">＋</span><div class="content"><h2>មុខងារថ្មី — ០២</h2><b>FUTURE CONSTRUCTION TOOL</b><p>រង់ចាំការបន្ថែមមុខងារសំណង់បន្ទាប់</p></div><span class="arrow">…</span></div>
+<div class="card disabled"><span class="icon">＋</span><div class="content"><h2>មុខងារថ្មី — ០៣</h2><b>FUTURE CONSTRUCTION TOOL</b><p>អាចបន្ថែមជាបន្តបន្ទាប់ ដោយមិនប៉ះពាល់ Daily Report</p></div><span class="arrow">…</span></div>
+<p class="hint">របាយការណ៍រក្សាទុកក្នុង Browser របស់ឧបករណ៍នីមួយៗ។ កុំ Clear Site Data ប្រសិនបើមាន Draft សំខាន់។</p>
+</div></div></main>
+<footer><div class="wrap"><span>Mii mama — For Construction</span><span>Simple tools for construction work.</span></div></footer>
+<div class="cover" id="cover"></div><aside id="drawer"><button class="close" id="close" aria-label="បិទម៉ឺនុយ">×</button><div style="padding:30px 0;font-weight:800">MII MAMA / CONSTRUCTION</div><a href="./">ទំព័រដើម / Home</a><a href="./daily-report/">របាយការណ៍ប្រចាំថ្ងៃ / Daily Report</a></aside>
+<script>
+const btn=document.getElementById('menuButton'),panel=document.getElementById('drawer'),cover=document.getElementById('cover');
+function toggle(open){panel.classList.toggle('open',open);cover.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open))}
+btn.onclick=()=>toggle(true);document.getElementById('close').onclick=()=>toggle(false);cover.onclick=()=>toggle(false);document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
+</script>
+</body></html>
