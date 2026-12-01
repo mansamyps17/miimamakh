@@ -54,7 +54,7 @@ const sandbox={
  requestAnimationFrame(fn){fn();}
 };
 vm.createContext(sandbox);
-for(const file of ["member-detail.js","takeoff-groups.js","rebar-detail.js","wall-materials.js","app.js"]){
+for(const file of ["member-detail.js","takeoff-groups.js","rebar-detail.js","wall-materials.js","concrete-mix-design.js","app.js"]){
  vm.runInContext(fs.readFileSync(path.join(__dirname,file),"utf8"),sandbox,{filename:file,timeout:3000});
 }
 const selected=()=>get("takeoffGroups").children.map(x=>x.dataset.category);
@@ -109,4 +109,25 @@ all=JSON.parse(storage.get("miimama_construction_takeoff_v1"));
 assert(!all.some(x=>x.category==="rebar"),"Clear button deletes only active category");
 assert(all.some(x=>x.title.includes("Concrete")),"Clearing steel preserves concrete");
 assert(all.some(x=>x.title.includes("Formwork")),"Clearing steel preserves formwork");
-console.log("PASS: interactive tab-only takeoff, notes, circle-column inputs, shared wall size, category CSV and safe per-table deletion.");
+tabs.find(t=>t.dataset.tab==="mix").fire("click");
+assert.deepEqual(selected(),["mix"],"Mix shows only its separate takeoff list");
+setSelect("grade","C30");
+let mixForms=JSON.parse(storage.get("miimama_construction_qty_forms_v1"));
+assert.equal(mixForms.mix.wc,.48,"Grade C30 applies sample water-cement ratio");
+setSelect("grade","C35");
+mixForms=JSON.parse(storage.get("miimama_construction_qty_forms_v1"));
+assert.equal(mixForms.mix.wc,.44,"Grade change adjusts preliminary ratio");
+assert(get("fields").children.some(x=>x.className==="advanced-parameters"),"Moisture and SG input fields collapsed into advanced options");
+setNumber("volume",1);
+get("entryNote").value="C35 target, trial mix required";
+get("entryNote").fire("input");
+get("addItem").fire("click");
+all=JSON.parse(storage.get("miimama_construction_takeoff_v1"));
+const mix=all.filter(x=>x.category==="mix");
+assert.equal(mix.length,4,"Cement, sand, stone and water must each create a takeoff row");
+assert(mix.every(x=>x.note==="C35 target, trial mix required"));
+assert(mix.some(x=>x.unit==="L"&&x.title.includes("Water")),"Explicit water quantity required");
+assert.equal(get("entryCount").textContent,"4","Only selected mix rows counted");
+tabs.find(t=>t.dataset.tab==="concrete").fire("click");
+assert.deepEqual(selected(),["concrete"],"Concrete tab must never show mix table");
+console.log("PASS: interactive tab-only takeoff, notes, circular inputs, shared wall size, and C30/C35 water-cement mix with separated ingredients.");
