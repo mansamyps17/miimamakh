@@ -6,7 +6,7 @@ const cfg={
  concrete:{title:"គិតបរិមាណបេតុង",intro:"គណនាមាឌបេតុងសម្រាប់ Slab, Beam, Column, Footing ឬ Wall",note:"កាត់បន្ថយបរិមាណត្រួតគ្នារវាង Slab/Beam/Column តាមប្លង់ពិត មុនយកទៅបញ្ជាទិញ។",defaults:{type:"slab",L:6,W:4,H:.12,qty:1,waste:3}},
  rebar:{title:"គិតបរិមាណដែក",intro:"គណនាប្រវែងសរុប និងទម្ងន់ដែកសរសៃ",note:"សម្រាប់ប៉ាន់ស្មានទម្ងន់ដែកត្រង់។ Hooks, Bends, Laps និង Cutting Waste ត្រូវបន្ថែមតាម Bar Bending Schedule (BBS) ពិត។",defaults:{mode:"count",dia:12,len:6,count:20,span:4,spacing:150,cover:25,extra:0,waste:3}},
  formwork:{title:"គិតបរិមាណពុម្ព",intro:"គណនាផ្ទៃពុម្ពប៉ះបេតុង (Contact Area)",note:"គិតតែផ្ទៃដែលត្រូវប្រើពុម្ពពិត មិនគិតផ្ទៃប៉ះដី ឬផ្ទៃដែលបានទ្រដោយសមាសធាតុផ្សេង។",defaults:{type:"beam",L:6,W:.25,H:.5,slab:.12,edge:0,faces:"2",qty:1,waste:5}},
- mix:{title:"គិតបរិមាណស៊ីម៉ង់ ខ្សាច់ ថ្ម",intro:"ប៉ាន់ស្មានសម្ភារៈសម្រាប់លាយបេតុងតាមអនុបាតមាឌ",note:"Ratio 1:2:4 និង Dry factor 1.54 ជាការប៉ាន់ស្មានប៉ុណ្ណោះ។ សម្រាប់បេតុងរចនាសម្ព័ន្ធ ត្រូវប្រើ Approved Mix Design និងបរិមាណពី Supplier។ មិនគិតទឹក/Admixture ទេ។",defaults:{volume:1,cement:1,sand:2,stone:4,dry:1.54,density:1440,bag:50,waste:0}},
+ mix:{title:"សម្ភារៈលាយបេតុង / Concrete Mix",intro:"ប៉ាន់ស្មានសម្ភារៈសម្រាប់លាយបេតុងតាមអនុបាតមាឌ",note:"Ratio 1:2:4 និង Dry factor 1.54 ជាការប៉ាន់ស្មានប៉ុណ្ណោះ។ សម្រាប់បេតុងរចនាសម្ព័ន្ធ ត្រូវប្រើ Approved Mix Design និងបរិមាណពី Supplier។ មិនគិតទឹក/Admixture ទេ។",defaults:{volume:1,cement:1,sand:2,stone:4,dry:1.54,density:1440,bag:50,waste:0}},
  mortar:{title:"គិតបរិមាណបាយអ",intro:"គិតស៊ីម៉ង់ និងខ្សាច់សម្រាប់បាយអ ឬការបូកជញ្ជាំង",note:"ចំនួនបាវបង្ហាញជាចំនួនបង្គត់ឡើង។ Dry factor និង Density ជាសន្មត់សម្រាប់ការប៉ាន់ស្មាន មិនមែនជាការបញ្ជាក់ Mix Specification។",defaults:{mode:"plaster",area:50,thick:15,volume:.75,cement:1,sand:4,dry:1.33,density:1440,bag:50,waste:5}},
  brick:{title:"គិតបរិមាណឥដ្ឋ",intro:"គណនាចំនួនឥដ្ឋ និងបរិមាណបាយអក្នុងជញ្ជាំង",note:"សម្រាប់ជញ្ជាំងឥដ្ឋតម្រៀបតែមួយស្រទាប់/ប៉ុន្មានស្រទាប់។ ប្លង់បណ្ដោយ ឬ Bond Pattern ពិតអាចធ្វើឱ្យចំនួនខុសគ្នា។",defaults:{L:10,H:3,open:2,brickL:190,brickH:90,brickT:90,joint:10,leaves:1,waste:5}}
 };
@@ -31,6 +31,8 @@ const line=(title,qty,unit,detail)=>({title,qty:round(qty),unit,detail});
 function fieldSet(){
  const v=state[active],d=cfg[active].defaults;
  if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.fields(active,v);
+ if(active==="rebar"&&window.MiiRebarDetail)return window.MiiRebarDetail.fields(v);
+ if((active==="brick"||active==="mortar")&&window.MiiWallMaterials)return window.MiiWallMaterials.fields(state,active);
  const waste=()=>F("waste","សំណល់ / Waste (%)",d.waste,"%","បន្ថែមភាគរយសម្រាប់ការទិញ");
  if(active==="concrete"){
   const t=v.type,labels=t==="column"?["កម្ពស់សសរ / Height","ទទឹងសសរ / Width","ជម្រៅសសរ / Depth"]:t==="wall"?["បណ្ដោយជញ្ជាំង / Length","កម្រាស់ជញ្ជាំង / Thickness","កម្ពស់ជញ្ជាំង / Height"]:t==="slab"?["បណ្ដោយស្លាប / Length","ទទឹងស្លាប / Width","កម្រាស់ស្លាប / Thickness"]:t==="footing"?["បណ្ដោយគ្រឹះ / Length","ទទឹងគ្រឹះ / Width","កម្រាស់គ្រឹះ / Thickness"]:["ប្រវែងធ្នឹម / Length","ទទឹងធ្នឹម / Width","ជម្រៅធ្នឹម / Depth"];
@@ -53,10 +55,14 @@ function fieldSet(){
 }
 function renderFields(){
  const v=state[active], fields=fieldSet();
- const detail=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail;
+ const member=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail;
+ const rebar=active==="rebar"&&window.MiiRebarDetail;
+ const masonry=(active==="brick"||active==="mortar")&&window.MiiWallMaterials;
  $("fields").replaceChildren();
  fields.forEach(f=>{
-  const model=detail&&f.id!=="type"?window.MiiMemberDetail.memberStore(v,active):v;
+  const model=member&&f.id!=="type"?window.MiiMemberDetail.memberStore(v,active):
+    rebar&&f.id!=="type"?window.MiiRebarDetail.current(v):
+    masonry?window.MiiWallMaterials.model(state,active,f.id):v;
   const wrap=document.createElement("div");wrap.className="field"+(f.wide?" wide":"");
   const label=document.createElement("label");label.htmlFor="fld_"+f.id;label.textContent=f.label;wrap.appendChild(label);
   const input=document.createElement(f.type==="select"?"select":"input");
@@ -79,12 +85,26 @@ function renderFields(){
   $("fields").appendChild(wrap);
  });
 }
+function noteModel(){
+ const v=state[active];
+ if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.memberStore(v,active);
+ if(active==="rebar"&&window.MiiRebarDetail)return window.MiiRebarDetail.current(v);
+ return v;
+}
+function loadNote(){
+ const n=noteModel();$("entryNote").value=typeof n.note==="string"?n.note:"";
+}
+$("entryNote").addEventListener("input",()=>{
+ const model=noteModel();model.note=$("entryNote").value;saveForms();
+});
 function makeResult(title,amount,unit,detail,metrics,formula,lines,mixVolume){
  return {title,amount,unit,detail,metrics,formula,lines,mixVolume};
 }
 function calculateValue(){
  const v=state[active];
  if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.calculate(active,v);
+ if(active==="rebar"&&window.MiiRebarDetail)return window.MiiRebarDetail.calculate(v);
+ if((active==="brick"||active==="mortar")&&window.MiiWallMaterials)return window.MiiWallMaterials.calculate(state,active);
  const waste=num(v,"waste",0,100)/100;
  if(active==="concrete"){
   const L=num(v,"L",.00001),W=num(v,"W",.00001),H=num(v,"H",.00001),q=num(v,"qty",1);
@@ -146,7 +166,9 @@ function calculateValue(){
 }
 function calculate(){
  const title=cfg[active];
- const detail=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail?window.MiiMemberDetail.info(active,state[active]):title;
+ const detail=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail?window.MiiMemberDetail.info(active,state[active]):
+ (active==="rebar"&&window.MiiRebarDetail)?window.MiiRebarDetail.info(state[active]):
+ ((active==="brick"||active==="mortar")&&window.MiiWallMaterials)?window.MiiWallMaterials.info(active):title;
  $("calcTitle").textContent=detail.title;$("calcIntro").textContent=detail.intro;$("calcNote").textContent=detail.note;
  const warning=$("formWarning");
  try{
@@ -166,16 +188,18 @@ function calculate(){
   }
   $("formulaText").textContent=result.formula;
   $("addItem").disabled=false;$("copyResult").disabled=false;$("useForMix").hidden=!(active==="concrete");
+  $("useForPlaster").hidden=active!=="brick";
  }catch(e){
   current=null;warning.textContent=e.message||"សូមពិនិត្យទិន្នន័យ";warning.hidden=false;
   $("summary").replaceChildren();$("breakdown").replaceChildren();$("formulaText").textContent="—";
   $("addItem").disabled=true;$("copyResult").disabled=true;$("useForMix").hidden=true;
+  $("useForPlaster").hidden=true;
  }
 }
 function switchTab(tab){
  if(!cfg[tab])return;
  active=tab;document.querySelectorAll("#tabs [data-tab]").forEach(x=>{const selected=x.dataset.tab===tab;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected));});
- renderFields();calculate();
+ renderFields();loadNote();calculate();renderTable();
 }
 document.querySelectorAll("#tabs [data-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
 $("resetFields").addEventListener("click",()=>{
@@ -183,8 +207,23 @@ $("resetFields").addEventListener("click",()=>{
   const type=window.MiiMemberDetail.activeType(state[active],active);
   if(!state[active].members)state[active].members={};
   state[active].members[type]={...window.MiiMemberDetail.defaults[active][type]};
- } else state[active]={...cfg[active].defaults};
- saveForms();renderFields();calculate();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");
+ }else if(active==="rebar"&&window.MiiRebarDetail){
+  const type=state.rebar.type||"column";
+  state.rebar.members=state.rebar.members||{};
+  state.rebar.members[type]={...window.MiiRebarDetail.defaults[type]};
+ }else if((active==="brick"||active==="mortar")&&window.MiiWallMaterials){
+  const mod=window.MiiWallMaterials;
+  const savedNote=typeof state[active].note==="string"?state[active].note:"";
+  state[active]={...mod.defaults[active],note:savedNote};
+  state.wallShared={length:10,height:3,openings:2,number:1};
+  mod.ensure(state,active);
+ }else state[active]={...cfg[active].defaults};
+ saveForms();renderFields();loadNote();calculate();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");
+});
+$("useForPlaster").addEventListener("click",()=>{
+ if(active!=="brick"||!current)return;
+ saveForms();switchTab("mortar");$("fields").scrollIntoView({behavior:"smooth",block:"nearest"});
+ showToast("យកទំហំជញ្ជាំងដូចគ្នាមកគណនាការងារបូក");
 });
 $("useForMix").addEventListener("click",()=>{if(!current||!Number.isFinite(current.mixVolume))return;state.mix.volume=round(current.mixVolume,5);saveForms();switchTab("mix");$("fields").scrollIntoView({behavior:"smooth",block:"nearest"});});
 function resultText(){if(!current)return "";return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+current.metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+"\n"+current.formula;}
