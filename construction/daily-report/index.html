@@ -318,11 +318,16 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 .combined-resource td.resource-name{text-align:left;}
 .combined-resource td.num{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .combined-resource tfoot td{background:#f1f3f5!important;font-weight:750;border-top:1.4px solid #94a4b1!important;}
+
+/* Navigation button: stronger contrast, visible on desktop and mobile */
+.app-header .toolbar .home-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#234b57!important;color:#fff!important;border:1px solid #234b57!important;font-weight:750;box-shadow:0 2px 7px rgba(19,53,67,.15)}
+.app-header .toolbar .home-link:hover{background:#163746!important;border-color:#163746!important}
+.app-header .toolbar .home-link:focus-visible{outline:3px solid #9dd7cd;outline-offset:2px}
 </style>
 </head>
 <body>
 <div id="appRoot">
-<header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Auto Save • Mobile</small></div></div><div class="toolbar"><a class="btn" href="../" style="text-decoration:none" aria-label="ត្រឡប់ទៅទំព័រដើម">⌂ ទំព័រដើម</a><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">◌ កំពុងពិនិត្យទិន្នន័យ...</span><button class="btn" id="loadDemo">ទិន្នន័យគំរូ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn">ទាញយក PDF</button></div></header>
+<header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Auto Save • Mobile</small></div></div><div class="toolbar"><a class="btn home-link" href="../" aria-label="ត្រឡប់ទៅទំព័រដើម">⌂ ទំព័រដើម</a><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">◌ កំពុងពិនិត្យទិន្នន័យ...</span><button class="btn" id="loadDemo">ទិន្នន័យគំរូ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn">ទាញយក PDF</button></div></header>
 <nav class="mobile-view-switch" aria-label="Mobile report view"><button type="button" class="active" data-mobile-view="edit" aria-pressed="true">✎ បំពេញរបាយការណ៍</button><button type="button" data-mobile-view="preview" aria-pressed="false">▤ មើល PDF</button></nav>
 
 <section class="local-status-panel" aria-label="Local save status">
