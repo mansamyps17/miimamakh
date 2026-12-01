@@ -97,7 +97,7 @@ function renderFields(){
  });
  if(advancedPanel){
   const toggle=document.createElement("summary");
-  toggle.textContent="កែសន្មត់បច្ចេកទេស / Advanced Mix Parameters (Moisture, Aggregate, SG)";
+  toggle.textContent="ការកំណត់បន្ថែមសម្រាប់អ្នកជំនាញ / Advanced Settings";
   advancedPanel.append(toggle,advancedGrid);
   $("fields").appendChild(advancedPanel);
  }
@@ -201,7 +201,10 @@ function calculate(){
   const subtitle=document.createElement("div");subtitle.className="subvalue";subtitle.textContent=result.detail;
   summary.append(caption,number,subtitle);
   const metrics=$("breakdown");metrics.replaceChildren();
-  for(const [name,value,unitText] of result.metrics){
+  const displayMetrics=active==="mix"?result.metrics.filter(([name])=>
+    /Cement|Sand to Batch|Aggregate to Batch|Water to Add|ស៊ីម៉ង់ត្រូវទិញ|Loose/.test(name)
+  ):result.metrics;
+  for(const [name,value,unitText] of displayMetrics){
    const row=document.createElement("div");row.className="metric";const a=document.createElement("div");a.className="name";a.textContent=name;const b=document.createElement("div");b.className="value";b.textContent=fmt(value);
    const units=document.createElement("small");units.textContent=" "+unitText;b.appendChild(units);row.append(a,b);metrics.appendChild(row);
   }
@@ -248,7 +251,15 @@ $("useForPlaster").addEventListener("click",()=>{
  showToast("យកទំហំជញ្ជាំងដូចគ្នាមកគណនាការងារបូក");
 });
 $("useForMix").addEventListener("click",()=>{if(!current||!Number.isFinite(current.mixVolume))return;state.mix.volume=round(current.mixVolume,5);saveForms();switchTab("mix");$("fields").scrollIntoView({behavior:"smooth",block:"nearest"});});
-function resultText(){if(!current)return "";return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+current.metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+"\n"+current.formula;}
+function resultText(){
+ if(!current)return "";
+ const metrics=active==="mix"?current.metrics.filter(([name])=>
+  /Cement|Sand to Batch|Aggregate to Batch|Water to Add|ស៊ីម៉ង់ត្រូវទិញ|Loose/.test(name)
+ ):current.metrics;
+ return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+
+ metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+
+ (active==="mix"?"":("\n"+current.formula));
+}
 $("copyResult").addEventListener("click",async()=>{if(!current)return;const txt=resultText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error("Clipboard unavailable");await navigator.clipboard.writeText(txt);showToast("ចម្លងលទ្ធផលរួចរាល់");}catch(e){window.prompt("ចម្លងអត្ថបទខាងក្រោម",txt);}});
 /* Each calculator has its own takeoff table. Stored legacy entries without
  * a category are assigned by their saved title at display/export time,
