@@ -131,7 +131,14 @@ assert.equal(get("entryCount").textContent,"4","Only selected mix rows counted")
 tabs.find(t=>t.dataset.tab==="concrete").fire("click");
 assert.deepEqual(selected(),["concrete"],"Concrete tab must never show mix table");
 assert(sandbox.window.Mii3DPreview&&typeof sandbox.window.Mii3DPreview.scene==="function","3D renderer should load before calculator");
-const previewIds=["visualCanvas","visualName","visualDetail","visualLegend","visualLeft","visualRight","visualMinus","visualPlus","visualReset"];
+const previewIds=["visualCanvas","visualName","visualDetail","visualLegend","visualLeft","visualRight","visualMinus","visualPlus","visualReset","visualContent","toggleVisual3D"];
+assert.equal(get("visualContent").hidden,false,"DOM mock starts unhidden before JS sets default");
+assert.equal((get("toggleVisual3D").listeners.click||[]).length,1,"3D preview should be opt-in only");
+get("toggleVisual3D").fire("click");
+assert.equal(get("visualContent").hidden,false,"First user click expands 3D preview");
+assert.equal(get("toggleVisual3D").attributes["aria-expanded"],"true");
+get("toggleVisual3D").fire("click");
+assert.equal(get("visualContent").hidden,true,"Second click hides 3D and frees calculator workspace");
 assert(previewIds.every(id=>get(id)),"All 3D viewer elements mounted");
 for(const id of ["visualLeft","visualRight","visualMinus","visualPlus","visualReset"]){
  assert((get(id).listeners.click||[]).length===1,id+" viewer button must be functional");
