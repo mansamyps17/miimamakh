@@ -16,8 +16,8 @@
 <script defer src="./wall-materials.js"></script>
 <script defer src="./concrete-mix-design.js"></script>
 <script defer src="./visual-3d.js?v=dimensions-20261201"></script>
-<script defer src="./takeoff-pdf.js?v=pdf-20261201"></script>
-<script defer src="./app.js?v=pdf-20261201"></script>
+<script defer src="./takeoff-pdf.js?v=ios-files-20261201"></script>
+<script defer src="./app.js?v=ios-files-20261201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -92,5 +92,11 @@
 </main>
 <footer><div class="footer-inner"><span>Mii mama — For Construction</span><span>Quantity Calculator · v1.0</span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="pdfSavePanel" class="pdf-save-panel" hidden role="dialog" aria-modal="false" aria-label="រក្សាទុក PDF ក្នុងទូរសព្ទ">
+ <strong>PDF បានរៀបចំរួចរាល់</strong>
+ <p>ចុចប៊ូតុងខាងក្រោម រួចជ្រើស Share → Save to Files នៅក្នុង iPhone។</p>
+ <a id="pdfManualLink" class="action primary" href="#" download="takeoff.pdf" target="_blank" rel="noopener">បើក PDF ដើម្បី Save to Files</a>
+ <button id="pdfSaveClose" type="button" class="action secondary">បិទ</button>
+</div>
 </body>
 </html>
