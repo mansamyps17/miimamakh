@@ -33,6 +33,7 @@ function fieldSet(){
  if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.fields(active,v);
  if(active==="rebar"&&window.MiiRebarDetail)return window.MiiRebarDetail.fields(v);
  if((active==="brick"||active==="mortar")&&window.MiiWallMaterials)return window.MiiWallMaterials.fields(state,active);
+ if(active==="mix"&&window.MiiConcreteMix)return window.MiiConcreteMix.fields(v);
  const waste=()=>F("waste","សំណល់ / Waste (%)",d.waste,"%","បន្ថែមភាគរយសម្រាប់ការទិញ");
  if(active==="concrete"){
   const t=v.type,labels=t==="column"?["កម្ពស់សសរ / Height","ទទឹងសសរ / Width","ជម្រៅសសរ / Depth"]:t==="wall"?["បណ្ដោយជញ្ជាំង / Length","កម្រាស់ជញ្ជាំង / Thickness","កម្ពស់ជញ្ជាំង / Height"]:t==="slab"?["បណ្ដោយស្លាប / Length","ទទឹងស្លាប / Width","កម្រាស់ស្លាប / Thickness"]:t==="footing"?["បណ្ដោយគ្រឹះ / Length","ទទឹងគ្រឹះ / Width","កម្រាស់គ្រឹះ / Thickness"]:["ប្រវែងធ្នឹម / Length","ទទឹងធ្នឹម / Width","ជម្រៅធ្នឹម / Depth"];
@@ -70,7 +71,11 @@ function renderFields(){
   if(f.type==="select"){
    for(const [value,name] of f.opts){const op=document.createElement("option");op.value=value;op.textContent=name;input.appendChild(op);}
    input.value=String(model[f.id]??f.opts[0][0]);
-   input.addEventListener("change",()=>{model[f.id]=input.value;saveForms();renderFields();loadNote();calculate();});
+   input.addEventListener("change",()=>{
+    if(active==="mix"&&f.id==="grade"&&window.MiiConcreteMix)window.MiiConcreteMix.setGrade(model,input.value);
+    else model[f.id]=input.value;
+    saveForms();renderFields();loadNote();calculate();
+   });
    wrap.appendChild(input);
   }else{
    input.type="number";input.step="any";input.min="0";input.inputMode="decimal";input.required=true;input.value=model[f.id]??f.default;
@@ -105,6 +110,7 @@ function calculateValue(){
  if((active==="concrete"||active==="formwork")&&window.MiiMemberDetail)return window.MiiMemberDetail.calculate(active,v);
  if(active==="rebar"&&window.MiiRebarDetail)return window.MiiRebarDetail.calculate(v);
  if((active==="brick"||active==="mortar")&&window.MiiWallMaterials)return window.MiiWallMaterials.calculate(state,active);
+ if(active==="mix"&&window.MiiConcreteMix)return window.MiiConcreteMix.calculate(v);
  const waste=num(v,"waste",0,100)/100;
  if(active==="concrete"){
   const L=num(v,"L",.00001),W=num(v,"W",.00001),H=num(v,"H",.00001),q=num(v,"qty",1);
@@ -168,7 +174,8 @@ function calculate(){
  const title=cfg[active];
  const detail=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail?window.MiiMemberDetail.info(active,state[active]):
  (active==="rebar"&&window.MiiRebarDetail)?window.MiiRebarDetail.info(state[active]):
- ((active==="brick"||active==="mortar")&&window.MiiWallMaterials)?window.MiiWallMaterials.info(active):title;
+ ((active==="brick"||active==="mortar")&&window.MiiWallMaterials)?window.MiiWallMaterials.info(active):
+ (active==="mix"&&window.MiiConcreteMix)?window.MiiConcreteMix.info:title;
  $("calcTitle").textContent=detail.title;$("calcIntro").textContent=detail.intro;$("calcNote").textContent=detail.note;
  const warning=$("formWarning");
  try{
@@ -211,6 +218,9 @@ $("resetFields").addEventListener("click",()=>{
   const type=state.rebar.type||"column";
   state.rebar.members=state.rebar.members||{};
   state.rebar.members[type]={...window.MiiRebarDetail.defaults[type]};
+ }else if(active==="mix"&&window.MiiConcreteMix){
+  const savedNote=typeof state.mix.note==="string"?state.mix.note:"";
+  state.mix={...window.MiiConcreteMix.defaults,note:savedNote};
  }else if((active==="brick"||active==="mortar")&&window.MiiWallMaterials){
   const mod=window.MiiWallMaterials;
   const savedNote=typeof state[active].note==="string"?state[active].note:"";
