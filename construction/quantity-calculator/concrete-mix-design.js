@@ -41,7 +41,7 @@ function fields(data){
   F("sandBulk","Bulk Density ខ្សាច់ (សម្រាប់ប៉ាន់ស្មានមាឌ)",v.sandBulk,"kg/m³","ប្រើប៉ាន់ស្មាន Loose m³ តែប៉ុណ្ណោះ — មិនមែនទំហំផ្ទុកពិត"),
   F("stoneBulk","Bulk Density ថ្ម (សម្រាប់ប៉ាន់ស្មានមាឌ)",v.stoneBulk,"kg/m³","ប្រើប៉ាន់ស្មាន Loose m³ តែប៉ុណ្ណោះ")
  ];
- const advanced=new Set(["sandShare","airPercent","sandMoisture","stoneMoisture","cementSg","sandSg","stoneSg","sandBulk","stoneBulk"]);
+ const advanced=new Set(["wc","waterPerM3","bag","waste","sandShare","airPercent","sandMoisture","stoneMoisture","cementSg","sandSg","stoneSg","sandBulk","stoneBulk"]);
  result.forEach(f=>{if(advanced.has(f.id))f.advanced=true;});
  return result;
 }
