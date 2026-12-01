@@ -58,6 +58,16 @@ root.navigator={userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X
 exporter.saveToDevice(rows,"Rebar","rebar").then(result=>{
  assert.equal(result.method,"manual","Without native Share, iPhone should show visible Save link");
  assert.equal(downloads,before,"Do not silently click a PDF preview on mobile");
- console.log("PASS: Khmer PDF, Save-to-Files file object and manual iOS fallback.");
+ let shared=null;
+ root.navigator={
+  userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
+  canShare(payload){return Array.isArray(payload.files)&&payload.files.length===1;},
+  share(payload){shared=payload;return Promise.resolve();}
+ };
+ return exporter.saveToDevice(rows,"Rebar","rebar").then(sharedResult=>{
+  assert.equal(sharedResult.method,"share");
+  assert.deepEqual(Object.keys(shared),["files"],"No title/text attached: Telegram must not get an extra filename message");
+  console.log("PASS: iPhone shares only PDF file without extra Telegram title message.");
+ });
 }).catch(err=>{console.error(err);process.exitCode=1;});
 
