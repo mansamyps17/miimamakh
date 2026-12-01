@@ -305,6 +305,90 @@
   for(const point of all){point[0]*=x;point[1]*=y;point[2]*=z;}
   return model;
  }
+ /* Dimensions are labels from the selected input values, not inferred from
+    schematic screen proportions. Never imply the preview is a scaled drawing. */
+ function dimensionSpecs(data){
+  const tab=data?.tab||"concrete",type=data?.type||"slab",v=data?.values||{},wall=data?.wall||{};
+  const get=(key,fallback)=>{const n=Number(v[key]);return v[key]!==""&&Number.isFinite(n)&&n>=0?n:fallback;};
+  const w=(key,f)=>{const n=Number(wall[key]);return wall[key]!==""&&Number.isFinite(n)&&n>=0?n:f;};
+  const f=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+  const m=(key,def,label)=>label+" "+f(get(key,def))+" m";
+  const mm=(key,def,label)=>label+" "+f(get(key,def))+" mm";
+  if(tab==="mix")return {x:"",y:"",z:"",tags:["V "+f(get("volume",1))+" m³",String(v.grade||"C30")+" Target"]};
+  if(tab==="brick"||tab==="mortar"){
+   const p=v.presets&&v.presets[v.type]||{},t=tab==="brick"?Number(p.wallT||100):get("thickness",15);
+   return {x:"L "+f(w("length",10))+" m",y:(tab==="brick"?"Wall ":"Plaster ")+f(t)+" mm",z:"H "+f(w("height",3))+" m",tags:[]};
+  }
+  if(type==="column"){
+   const circular=v.shape==="round";
+   return {x:circular?mm("diameter",400,"Ø"):mm("width",300,"W"),y:circular?"":mm("depth",300,"D"),z:m("height",3,"H"),tags:[]};
+  }
+  if(type==="beam")return {x:m("length",6,"L"),y:mm("width",250,"W"),z:mm("depth",500,"D"),tags:[]};
+  if(type==="slab")return {x:m("length",6,"L"),y:m("width",4,"W"),z:tab==="rebar"?"":mm("thickness",120,"T"),tags:[]};
+  if(type==="footing"){
+   const circular=v.shape==="round";
+   return {x:circular?mm("diameter",1600,"Ø"):m("length",2,"L"),y:circular?"":m("width",2,"W"),z:tab==="rebar"?"":mm("thickness",500,"T"),tags:[]};
+  }
+  if(type==="wall")return {x:m("length",tab==="rebar"?6:10,"L"),y:tab==="rebar"?"":mm("thickness",200,"T"),z:m("height",3,"H"),tags:[]};
+  if(type==="pile")return {x:mm("diameter",400,"Ø"),y:"",z:m(tab==="rebar"?"height":"depth",tab==="rebar"?12:12,"L"),tags:[]};
+  if(type==="stair"){
+   if(tab==="rebar")return {x:"",y:"",z:"",tags:["Main Ø "+f(get("mainDia",12))+" mm","Bar L "+f(get("mainLen",4))+" m","BBS: schematic only"]};
+   const t=get("treads",12),r=get("riser",170),run=get("tread",280);
+   return {x:"Run "+f(t*run/1000)+" m",y:m("width",1.2,"W"),z:"Rise "+f(t*r/1000)+" m",tags:[]};
+  }
+  if(type==="manual")return {x:"",y:"",z:"",tags:["Ø "+f(get("dia",12))+" mm","L "+f(get("len",6))+" m"]};
+  return {x:"",y:"",z:"",tags:[]};
+ }
+ function drawDimensions(ctx,scene,project,width,height){
+  const d=scene.dimensionSpecs||{x:"",y:"",z:"",tags:[]},pts=scene.points;
+  if(!pts.length)return;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),zs=pts.map(p=>p[2]);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),
+    zmin=Math.min(...zs),zmax=Math.max(...zs);
+  const axes=[
+   {text:d.x,a:[xmin,ymin,zmin],b:[xmax,ymin,zmin]},
+   {text:d.y,a:[xmax,ymin,zmin],b:[xmax,ymax,zmin]},
+   {text:d.z,a:[xmax,ymax,zmin],b:[xmax,ymax,zmax]}
+  ];
+  const color="#1a654c";
+  ctx.save();ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.font="700 12px Arial,sans-serif";ctx.textBaseline="middle";
+  for(const item of axes){
+   if(!item.text)continue;
+   const a=project.map(item.a),b=project.map(item.b),dx=b[0]-a[0],dy=b[1]-a[1];
+   const len=Math.hypot(dx,dy);if(len<12)continue;
+   const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;
+   let nx=-dy/len,ny=dx/len;
+   if(nx*(cx-width/2)+ny*(cy-height/2)<0){nx=-nx;ny=-ny;}
+   const offset=19,ax=a[0]+nx*offset,ay=a[1]+ny*offset,bx=b[0]+nx*offset,by=b[1]+ny*offset;
+   ctx.strokeStyle="#338465";ctx.lineWidth=1.25;
+   for(const p of [[a[0],a[1],ax+nx*7,ay+ny*7],[b[0],b[1],bx+nx*7,by+ny*7]]){
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);ctx.stroke();
+   }
+   ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+   const ux=dx/len,uy=dy/len;
+   for(const [px,py,sign] of [[ax,ay,1],[bx,by,-1]]){
+    ctx.beginPath();ctx.moveTo(px,py);
+    ctx.lineTo(px+sign*ux*8+nx*3,py+sign*uy*8+ny*3);
+    ctx.moveTo(px,py);ctx.lineTo(px+sign*ux*8-nx*3,py+sign*uy*8-ny*3);ctx.stroke();
+   }
+   const tx=Math.max(8,Math.min(width-8,cx+nx*offset)),ty=Math.max(10,Math.min(height-9,cy+ny*offset));
+   const tw=ctx.measureText?ctx.measureText(item.text).width:Math.max(45,item.text.length*6.5);
+   const labelW=Math.min(148,tw+14),lx=Math.max(5,Math.min(width-labelW-5,tx-labelW/2)),ly=Math.max(6,Math.min(height-24,ty-12));
+   ctx.fillStyle="#fffdf1";ctx.fillRect(lx,ly,labelW,23);
+   ctx.strokeStyle="#9abca9";ctx.strokeRect(lx,ly,labelW,23);
+   ctx.fillStyle=color;ctx.fillText(item.text,lx+7,ly+12,Math.max(30,labelW-14));
+  }
+  const tags=(d.tags||[]).slice(0,3);
+  tags.forEach((tag,i)=>{
+   const str=String(tag),labelW=Math.min(150,(ctx.measureText?ctx.measureText(str).width:str.length*7)+18);
+   const x=10,y=12+i*29;
+   ctx.fillStyle="#fffef6";ctx.fillRect(x,y,labelW,24);
+   ctx.strokeStyle="#aecbb8";ctx.strokeRect(x,y,labelW,24);
+   ctx.fillStyle=color;ctx.fillText(str,x+8,y+12);
+  });
+  ctx.restore();
+ }
  function projection(scene,yaw,elevation,viewportW,viewportH,zoom){
   const pts=scene.points.length?scene.points:[[0,0,0],[1,1,1]];
   const xmin=Math.min(...pts.map(p=>p[0])),xmax=Math.max(...pts.map(p=>p[0]));
@@ -320,7 +404,7 @@
   const pix=pts.map(p),left=Math.min(...pix.map(x=>x[0])),right=Math.max(...pix.map(x=>x[0])),
     top=Math.min(...pix.map(x=>x[1])),bottom=Math.max(...pix.map(x=>x[1]));
   const spanX=Math.max(.8,right-left),spanY=Math.max(.8,bottom-top);
-  const scale=Math.min(118,Math.min((viewportW-46)/spanX,(viewportH-55)/spanY))*zoom;
+  const scale=Math.min(118,Math.min((viewportW-116)/spanX,(viewportH-115)/spanY))*zoom;
   const ox=viewportW/2-((left+right)/2)*scale,oy=viewportH/2-((top+bottom)/2)*scale+5;
   return {map(point){const v=p(point);return [ox+v[0]*scale,oy+v[1]*scale,v[2]];},depth(point){return p(point)[2];},scale};
  }
@@ -378,6 +462,7 @@
    ctx.font="700 10px Arial";ctx.fillText(label,x+2,y+2);
   }
   ctx.restore();
+  drawDimensions(ctx,scene,proj,w,h);
  }
  function mount({canvas,title,detail,legend}){
   if(!canvas)return {update(){},reset(){},rotate(){},zoom(){}};
@@ -397,6 +482,7 @@
   function update(next){
    data=next||data;
    model=resizeScene(scene(data.tab,data.type,data.values,data.wall),data);
+   model.dimensionSpecs=dimensionSpecs(data);
    if(title)title.textContent=model.name;
    if(detail)detail.textContent=model.dimensions+" · រូបភាព 3D គំរូ (មិនមែនប្លង់តាមខ្នាតពិត)";
    if(legend&&root.document){
@@ -429,5 +515,5 @@
   update(data);
   return {update,reset,rotate,zoom};
  }
- root.Mii3DPreview={scene,mount};
+ root.Mii3DPreview={scene,mount,dimensionSpecs};
 })(typeof window!=="undefined"?window:globalThis);
