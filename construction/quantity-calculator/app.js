@@ -70,7 +70,7 @@ function renderFields(){
   if(f.type==="select"){
    for(const [value,name] of f.opts){const op=document.createElement("option");op.value=value;op.textContent=name;input.appendChild(op);}
    input.value=String(model[f.id]??f.opts[0][0]);
-   input.addEventListener("change",()=>{model[f.id]=input.value;saveForms();renderFields();calculate();});
+   input.addEventListener("change",()=>{model[f.id]=input.value;saveForms();renderFields();loadNote();calculate();});
    wrap.appendChild(input);
   }else{
    input.type="number";input.step="any";input.min="0";input.inputMode="decimal";input.required=true;input.value=model[f.id]??f.default;
@@ -243,16 +243,17 @@ function makeTextNode(tag,text,className){
 }
 function renderTable(focusCategory=""){
  const container=$("takeoffGroups");
- const expanded=new Map([...container.querySelectorAll("details[data-category]")].map(el=>[el.dataset.category,el.open]));
  const categories=GROUPS.partition(items);
  container.replaceChildren();
- $("entryCount").textContent=String(items.length);
- for(const c of GROUPS.categories){
+ $("entryCount").textContent=String(categories[active]?.length||0);
+ const currentCategory=GROUPS.categories.find(c=>c.key===active);
+ if(!currentCategory)return;
+ for(const c of [currentCategory]){
   const entries=categories[c.key];
   const section=document.createElement("details");
   section.className="takeoff-group";
   section.dataset.category=c.key;
-  section.open=focusCategory===c.key?true:(expanded.has(c.key)?expanded.get(c.key):(entries.length>0||c.key===active));
+  section.open=true;
   const heading=document.createElement("summary");
   heading.className="takeoff-group-heading";
   const left=document.createElement("span");left.className="group-name";
@@ -282,7 +283,7 @@ function renderTable(focusCategory=""){
    const scroll=document.createElement("div");scroll.className="table-scroll";
    const table=document.createElement("table");table.className="group-table";
    const thead=document.createElement("thead"),hr=document.createElement("tr");
-   for(const [title,css] of [["#",""],["មុខការងារ / Item",""],["ពណ៌នា / Detail",""],["បរិមាណ / Quantity","right"],["ឯកតា / Unit",""],["លុប","no-print"]]){
+   for(const [title,css] of [["#",""],["មុខការងារ / Item",""],["ពណ៌នា / Detail",""],["បរិមាណ / Quantity","right"],["ឯកតា / Unit",""],["សម្គាល់ / Note",""],["លុប","no-print"]]){
     const th=makeTextNode("th",title,css);hr.appendChild(th);
    }
    thead.appendChild(hr);table.appendChild(thead);
@@ -292,6 +293,13 @@ function renderTable(focusCategory=""){
     for(const [value,cls] of [[i+1,""],[item.title,""],[item.detail,"detail"],[fmt(item.qty),"right"],[item.unit,""]]){
      tr.appendChild(makeTextNode("td",value??"",cls));
     }
+    const noteCell=document.createElement("td");noteCell.className="note-col";
+    const noteInput=document.createElement("textarea");noteInput.className="row-note";
+    noteInput.rows=2;noteInput.maxLength=1200;noteInput.value=typeof item.note==="string"?item.note:"";
+    noteInput.placeholder="ចំណាំ...";
+    const notePrint=makeTextNode("span",noteInput.value,"print-only-note");
+    noteInput.addEventListener("input",()=>{item.note=noteInput.value;notePrint.textContent=item.note;saveItems();});
+    noteCell.append(noteInput,notePrint);tr.appendChild(noteCell);
     const cell=document.createElement("td");cell.className="no-print";
     const del=document.createElement("button");del.className="del";del.type="button";
     del.textContent="×";del.title="លុបចេញពីតារាង "+c.name;del.setAttribute("aria-label","លុប "+item.title);
@@ -311,6 +319,7 @@ function renderTable(focusCategory=""){
      const name=makeTextNode("td","សរុប / Subtotal","subtotal-label");name.colSpan=3;fr.appendChild(name);
      fr.appendChild(makeTextNode("td",sums.map(x=>fmt(x.quantity)).join(" / "),"right subtotal-value"));
      fr.appendChild(makeTextNode("td",sums.map(x=>x.unit).join(" / "),"subtotal-unit"));
+     fr.appendChild(makeTextNode("td","","note-col"));
      const last=makeTextNode("td","","no-print");fr.appendChild(last);foot.appendChild(fr);table.appendChild(foot);
     }
    }
@@ -322,13 +331,18 @@ function renderTable(focusCategory=""){
 $("addItem").addEventListener("click",()=>{
  if(!current)return;if(items.length+current.lines.length>1000){showToast("បញ្ជីបរិមាណពេញហើយ");return;}
  const stamp=Date.now();
- const added=current.lines.map((x,i)=>({id:stamp+"-"+i,category:active,title:x.title,detail:x.detail,qty:x.qty,unit:x.unit}));
+ const userNote=String($("entryNote").value||"").trim().slice(0,1200);
+ const added=current.lines.map((x,i)=>({id:stamp+"-"+i,category:active,title:x.title,detail:x.detail,qty:x.qty,unit:x.unit,note:userNote}));
  items.push(...added);saveItems();renderTable(active);showToast("បានបន្ថែម "+added.length+" ជួរទៅតារាង "+cfg[active].title);
 });
 $("clearItems").addEventListener("click",()=>{
- if(!items.length)return;
- if(!confirm("លុបបញ្ជីបរិមាណគ្រប់ប្រភេទទាំងអស់មែនទេ? ទិន្នន័យដែលបានរក្សាទុកក្នុង Browser នឹងត្រូវលុបចោល។"))return;
- items=[];saveItems();renderTable();showToast("បានលុបទិន្នន័យក្នុងតារាងទាំងអស់");
+ const records=takeoffRows(active);
+ if(!records.length){showToast("តារាងនេះមិនមានទិន្នន័យទេ");return;}
+ const label=GROUPS.categories.find(c=>c.key===active)?.name||active;
+ if(!confirm("លុបទិន្នន័យតារាង «"+label+"» ចំនួន "+records.length+" ជួរមែនទេ? តារាងប្រភេទផ្សេងនឹងមិនត្រូវលុបទេ។"))return;
+ const category=active;
+ items=items.filter(item=>GROUPS.category(item)!==category);
+ saveItems();renderTable();showToast("បានលុបតារាង "+label+" រួចហើយ");
 });
 function csvSafe(value){
  let s=String(value??"");
@@ -337,13 +351,13 @@ function csvSafe(value){
 }
 function exportRows(onlyCategory=""){
  const groups=GROUPS.partition(items);
- const rows=[["Category / ប្រភេទ","No.","Item / មុខការងារ","Detail / ពណ៌នា","Quantity / បរិមាណ","Unit / ឯកតា"]];
+ const rows=[["Category / ប្រភេទ","No.","Item / មុខការងារ","Detail / ពណ៌នា","Quantity / បរិមាណ","Unit / ឯកតា","Note / សម្គាល់"]];
  for(const category of GROUPS.categories){
   if(onlyCategory&&category.key!==onlyCategory)continue;
   const records=groups[category.key];
   for(let i=0;i<records.length;i++){
    const x=records[i];
-   rows.push([category.name+" / "+category.english,i+1,x.title,x.detail,x.qty,x.unit]);
+   rows.push([category.name+" / "+category.english,i+1,x.title,x.detail,x.qty,x.unit,x.note||""]);
   }
  }
  if(rows.length===1){showToast("មិនមានទិន្នន័យសម្រាប់ Export");return;}
@@ -354,14 +368,14 @@ function exportRows(onlyCategory=""){
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  showToast("បានទាញយក CSV ដែលរៀបចំតាមប្រភេទការងារ");
 }
-$("exportCsv").addEventListener("click",()=>exportRows());
+$("exportCsv").addEventListener("click",()=>exportRows(active));
 $("printTakeoff").addEventListener("click",()=>{
- if(!items.length){showToast("សូមបញ្ចូលបរិមាណក្នុងបញ្ជីជាមុន");return;}
+ if(!takeoffRows(active).length){showToast("សូមបញ្ចូលបរិមាណក្នុងតារាងនេះជាមុន");return;}
  const panels=[...document.querySelectorAll("#takeoffGroups details")];
  const openState=panels.map(x=>x.open);
  panels.forEach(x=>x.open=true);
  window.addEventListener("afterprint",()=>panels.forEach((x,i)=>{x.open=openState[i];}),{once:true});
  requestAnimationFrame(()=>window.print());
 });
-renderTable();switchTab(active);
+switchTab(active);
 })();
