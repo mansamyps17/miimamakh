@@ -13,6 +13,7 @@ class El{
  querySelectorAll(selector){if(selector==="details")return this.children.filter(c=>c.tagName==="details");return [];}
  scrollIntoView(){}
  click(){this.fire("click");}
+ remove(){} // DOM anchor cleanup after CSV export
  fire(event){for(const fn of this.listeners[event]||[])fn();}
 }
 const ids={};
