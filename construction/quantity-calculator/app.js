@@ -1,0 +1,200 @@
+"use strict";
+(function(){
+const $=id=>document.getElementById(id);
+const TABLE_KEY="miimama_construction_takeoff_v1",FORM_KEY="miimama_construction_qty_forms_v1";
+const cfg={
+ concrete:{title:"គិតបរិមាណបេតុង",intro:"គណនាមាឌបេតុងសម្រាប់ Slab, Beam, Column, Footing ឬ Wall",note:"កាត់បន្ថយបរិមាណត្រួតគ្នារវាង Slab/Beam/Column តាមប្លង់ពិត មុនយកទៅបញ្ជាទិញ។",defaults:{type:"slab",L:6,W:4,H:.12,qty:1,waste:3}},
+ rebar:{title:"គិតបរិមាណដែក",intro:"គណនាប្រវែងសរុប និងទម្ងន់ដែកសរសៃ",note:"សម្រាប់ប៉ាន់ស្មានទម្ងន់ដែកត្រង់។ Hooks, Bends, Laps និង Cutting Waste ត្រូវបន្ថែមតាម Bar Bending Schedule (BBS) ពិត។",defaults:{mode:"count",dia:12,len:6,count:20,span:4,spacing:150,cover:25,extra:0,waste:3}},
+ formwork:{title:"គិតបរិមាណពុម្ព",intro:"គណនាផ្ទៃពុម្ពប៉ះបេតុង (Contact Area)",note:"គិតតែផ្ទៃដែលត្រូវប្រើពុម្ពពិត មិនគិតផ្ទៃប៉ះដី ឬផ្ទៃដែលបានទ្រដោយសមាសធាតុផ្សេង។",defaults:{type:"beam",L:6,W:.25,H:.5,slab:.12,edge:0,faces:"2",qty:1,waste:5}},
+ mix:{title:"គិតបរិមាណស៊ីម៉ង់ ខ្សាច់ ថ្ម",intro:"ប៉ាន់ស្មានសម្ភារៈសម្រាប់លាយបេតុងតាមអនុបាតមាឌ",note:"Ratio 1:2:4 និង Dry factor 1.54 ជាការប៉ាន់ស្មានប៉ុណ្ណោះ។ សម្រាប់បេតុងរចនាសម្ព័ន្ធ ត្រូវប្រើ Approved Mix Design និងបរិមាណពី Supplier។ មិនគិតទឹក/Admixture ទេ។",defaults:{volume:1,cement:1,sand:2,stone:4,dry:1.54,density:1440,bag:50,waste:0}},
+ mortar:{title:"គិតបរិមាណបាយអ",intro:"គិតស៊ីម៉ង់ និងខ្សាច់សម្រាប់បាយអ ឬការបូកជញ្ជាំង",note:"ចំនួនបាវបង្ហាញជាចំនួនបង្គត់ឡើង។ Dry factor និង Density ជាសន្មត់សម្រាប់ការប៉ាន់ស្មាន មិនមែនជាការបញ្ជាក់ Mix Specification។",defaults:{mode:"plaster",area:50,thick:15,volume:.75,cement:1,sand:4,dry:1.33,density:1440,bag:50,waste:5}},
+ brick:{title:"គិតបរិមាណឥដ្ឋ",intro:"គណនាចំនួនឥដ្ឋ និងបរិមាណបាយអក្នុងជញ្ជាំង",note:"សម្រាប់ជញ្ជាំងឥដ្ឋតម្រៀបតែមួយស្រទាប់/ប៉ុន្មានស្រទាប់។ ប្លង់បណ្ដោយ ឬ Bond Pattern ពិតអាចធ្វើឱ្យចំនួនខុសគ្នា។",defaults:{L:10,H:3,open:2,brickL:190,brickH:90,brickT:90,joint:10,leaves:1,waste:5}}
+};
+const typeOpt=[["slab","ស្លាប (Slab)"],["beam","ធ្នឹម (Beam)"],["column","សសរ (Column)"],["footing","គ្រឹះ (Footing)"],["wall","ជញ្ជាំង (Wall)"]];
+const F=(id,label,val,unit="",help="",wide=false)=>({id,label,type:"number",default:val,unit,help,wide});
+const S=(id,label,opts,wide=false)=>({id,label,type:"select",opts,wide});
+const fZero=(id,label,value,unit="",help="")=>F(id,label,value,unit,help);
+const fmt=(v,d=3)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:d});
+const round=(v,n=5)=>Number(v.toFixed(n));
+let state={};
+try{const saved=JSON.parse(localStorage.getItem(FORM_KEY)||"{}");if(saved&&typeof saved==="object")state=saved;}catch(e){}
+for(const [tab,c] of Object.entries(cfg))state[tab]={...c.defaults,...(state[tab]||{})};
+let items=[];try{const saved=JSON.parse(localStorage.getItem(TABLE_KEY)||"[]");if(Array.isArray(saved))items=saved.filter(x=>x&&typeof x.title==="string"&&Number.isFinite(Number(x.qty))&&typeof x.unit==="string").slice(0,1000);}catch(e){}
+let active="concrete",current=null,toastTimeout;
+const saveForms=()=>{try{localStorage.setItem(FORM_KEY,JSON.stringify(state));}catch(e){showToast("មិនអាចរក្សាទុក Input ក្នុង Browser បាន");}};
+const saveItems=()=>{try{localStorage.setItem(TABLE_KEY,JSON.stringify(items));}catch(e){showToast("Browser Storage ពេញ ឬមិនអាចសរសេរបាន");}};
+function showToast(msg){const t=$("toast");clearTimeout(toastTimeout);t.textContent=msg;t.classList.add("visible");toastTimeout=setTimeout(()=>t.classList.remove("visible"),3200);}
+function num(data,key,min=0,max=1e9){const v=Number(data[key]);if(data[key]===""||data[key]===null||!Number.isFinite(v)||v<min||v>max)throw new Error("សូមបញ្ចូលលេខត្រឹមត្រូវសម្រាប់ «"+(labelFor(key)||key)+"»");return v;}
+function labelFor(id){const el=document.querySelector('[data-field="'+id+'"]');return el?el.closest(".field")?.querySelector("label")?.textContent||id:id;}
+const val=(x,label,defaultVal=1,min=0)=>({name:label,value:fmt(x),unit:""});
+const line=(title,qty,unit,detail)=>({title,qty:round(qty),unit,detail});
+function fieldSet(){
+ const v=state[active],d=cfg[active].defaults;
+ const waste=()=>F("waste","សំណល់ / Waste (%)",d.waste,"%","បន្ថែមភាគរយសម្រាប់ការទិញ");
+ if(active==="concrete"){
+  const t=v.type,labels=t==="column"?["កម្ពស់សសរ / Height","ទទឹងសសរ / Width","ជម្រៅសសរ / Depth"]:t==="wall"?["បណ្ដោយជញ្ជាំង / Length","កម្រាស់ជញ្ជាំង / Thickness","កម្ពស់ជញ្ជាំង / Height"]:t==="slab"?["បណ្ដោយស្លាប / Length","ទទឹងស្លាប / Width","កម្រាស់ស្លាប / Thickness"]:t==="footing"?["បណ្ដោយគ្រឹះ / Length","ទទឹងគ្រឹះ / Width","កម្រាស់គ្រឹះ / Thickness"]:["ប្រវែងធ្នឹម / Length","ទទឹងធ្នឹម / Width","ជម្រៅធ្នឹម / Depth"];
+  return [S("type","ប្រភេទធាតុសំណង់ / Member",typeOpt,true),F("L",labels[0],d.L,"m"),F("W",labels[1],d.W,"m"),F("H",labels[2],d.H,"m"),F("qty","ចំនួនធាតុ / Number",d.qty,"No."),waste()];
+ }
+ if(active==="rebar"){
+  return [S("mode","របៀបគណនា / Method",[["count","បញ្ចូលចំនួនដែក / By count"],["spacing","គណនាតាមគម្លាត / By spacing"]],true),F("dia","អង្កត់ផ្ចិតដែក / Diameter",d.dia,"mm"),F("len","ប្រវែងដែកមួយសរសៃ / Bar length",d.len,"m"),...(v.mode==="spacing"?[F("span","ទទឹងដែលត្រូវដាក់ដែក / Distribution span",d.span,"m"),F("spacing","គម្លាតអតិបរមា / Max spacing",d.spacing,"mm"),F("cover","Concrete cover ម្ខាង",d.cover,"mm")]:[F("count","ចំនួនសរសៃដែក / Number of bars",d.count,"No.")]),F("extra","ប្រវែងបន្ថែមក្នុងមួយសរសៃ / Lap + anchorage",d.extra,"m"),waste()];
+ }
+ if(active==="formwork"){
+  const t=v.type;const labs=t==="column"?["កម្ពស់ / Height","ទទឹង / Width","ជម្រៅ / Depth"]:t==="slab"?["បណ្ដោយ / Length","ទទឹង / Width","កម្រាស់ / Thickness"]:t==="wall"?["បណ្ដោយ / Length","ទទឹង (មិនប្រើ)","កម្ពស់ / Height"]:t==="footing"?["បណ្ដោយ / Length","ទទឹង / Width","កម្រាស់ / Thickness"]:["ប្រវែង / Length","ទទឹង / Width","ជម្រៅ / Depth"];
+  return [S("type","ប្រភេទពុម្ព / Member",typeOpt,true),F("L",labs[0],d.L,"m"),...(t==="wall"?[]:[F("W",labs[1],d.W,"m")]),F("H",labs[2],d.H,"m"),...(t==="beam"?[F("slab","កម្រាស់ស្លាបដែលភ្ជាប់ / Slab thickness",d.slab,"m","កាត់ចេញពីផ្នែកចំហៀងធ្នឹម")]:[]),...(t==="slab"?[F("edge","ប្រវែងគែមដែលត្រូវដាក់ពុម្ព / Edge length",d.edge,"m")]:[]),...(t==="wall"?[S("faces","ចំនួនផ្ទៃជញ្ជាំងដាក់ពុម្ព",[["1","១ ផ្ទៃ"],["2","២ ផ្ទៃ"]])]:[]),F("qty","ចំនួនធាតុ / Number",d.qty,"No."),waste()];
+ }
+ if(active==="mix"){
+  return [F("volume","បរិមាណបេតុង / Concrete volume",d.volume,"m³"),F("cement","ស៊ីម៉ង់ / Ratio",d.cement,"part"),F("sand","ខ្សាច់ / Ratio",d.sand,"part"),F("stone","ថ្ម / Ratio",d.stone,"part"),F("dry","មេគុណមាឌស្ងួត / Dry volume factor",d.dry,"×"),F("density","ដង់ស៊ីតេស៊ីម៉ង់ / Bulk density",d.density,"kg/m³"),F("bag","ទម្ងន់មួយបាវ / Bag weight",d.bag,"kg"),waste()];
+ }
+ if(active==="mortar"){
+  return [S("mode","គណនាតាម / Calculate by",[["plaster","ផ្ទៃបូក / Plaster area"],["volume","មាឌបាយអ / Wet volume"]],true),...(v.mode==="plaster"?[F("area","ផ្ទៃបូកសរុប / Plaster area",d.area,"m²"),F("thick","កម្រាស់បូក / Thickness",d.thick,"mm")]:[F("volume","មាឌបាយអ / Wet mortar",d.volume,"m³")]),F("cement","ស៊ីម៉ង់ / Ratio",d.cement,"part"),F("sand","ខ្សាច់ / Ratio",d.sand,"part"),F("dry","មេគុណមាឌស្ងួត / Dry factor",d.dry,"×"),F("density","ដង់ស៊ីតេស៊ីម៉ង់ / Bulk density",d.density,"kg/m³"),F("bag","ទម្ងន់មួយបាវ / Bag weight",d.bag,"kg"),waste()];
+ }
+ return [F("L","ប្រវែងជញ្ជាំង / Length",d.L,"m"),F("H","កម្ពស់ជញ្ជាំង / Height",d.H,"m"),F("open","សរុបផ្ទៃរន្ធទ្វារ និងបង្អួច / Openings",d.open,"m²"),F("brickL","បណ្ដោយឥដ្ឋ / Brick length",d.brickL,"mm"),F("brickH","កម្ពស់ឥដ្ឋ / Brick height",d.brickH,"mm"),F("brickT","កម្រាស់ឥដ្ឋ / Brick thickness",d.brickT,"mm"),F("joint","កម្រាស់បាយអ / Joint",d.joint,"mm"),F("leaves","ចំនួនស្រទាប់ឥដ្ឋ / Leaves",d.leaves,"No."),waste()];
+}
+function renderFields(){
+ const v=state[active], fields=fieldSet();
+ $("fields").replaceChildren();
+ fields.forEach(f=>{
+  const wrap=document.createElement("div");wrap.className="field"+(f.wide?" wide":"");
+  const label=document.createElement("label");label.htmlFor="fld_"+f.id;label.textContent=f.label;wrap.appendChild(label);
+  const input=document.createElement(f.type==="select"?"select":"input");
+  input.id="fld_"+f.id;input.dataset.field=f.id;
+  if(f.type==="select"){
+   for(const [value,name] of f.opts){const op=document.createElement("option");op.value=value;op.textContent=name;input.appendChild(op);}
+   input.value=String(v[f.id]??f.opts[0][0]);
+   input.addEventListener("change",()=>{v[f.id]=input.value;saveForms();renderFields();calculate();});
+  }else{
+   input.type="number";input.step="any";input.min="0";input.inputMode="decimal";input.value=v[f.id]??f.default;
+   input.addEventListener("input",()=>{v[f.id]=input.value;saveForms();calculate();});
+  }
+  wrap.appendChild(input);
+  if(f.help){const hint=document.createElement("small");hint.textContent=f.help;wrap.appendChild(hint);}
+  $("fields").appendChild(wrap);
+ });
+}
+function makeResult(title,amount,unit,detail,metrics,formula,lines,mixVolume){
+ return {title,amount,unit,detail,metrics,formula,lines,mixVolume};
+}
+function calculateValue(){
+ const v=state[active];const waste=num(v,"waste",0,100)/100;
+ if(active==="concrete"){
+  const L=num(v,"L",.00001),W=num(v,"W",.00001),H=num(v,"H",.00001),q=num(v,"qty",1);
+  const vol=L*W*H*q,order=vol*(1+waste);
+  return makeResult("បរិមាណបេតុងសម្រាប់បញ្ជាទិញ",order,"m³",typeOpt.find(x=>x[0]===v.type)?.[1]||"Concrete",
+   [["បរិមាណមុនបន្ថែមសំណល់",vol,"m³"],["បន្ថែម Waste",order-vol,"m³"],["ចំនួនធាតុ",q,"No."]],
+   fmt(L)+" × "+fmt(W)+" × "+fmt(H)+" × "+fmt(q)+" = "+fmt(vol)+" m³\nបន្ថែមសំណល់ "+fmt(waste*100)+"% ⇒ "+fmt(order)+" m³",
+   [line("បេតុង / Concrete",order,"m³",typeOpt.find(x=>x[0]===v.type)?.[1]||"Concrete")],order);
+ }
+ if(active==="rebar"){
+  const dia=num(v,"dia",.1,100),len=num(v,"len",.0001),extra=num(v,"extra",0),l=len+extra;
+  let q;
+  if(v.mode==="spacing"){const span=num(v,"span",.0001),s=num(v,"spacing",.0001),cover=num(v,"cover",0);const available=span*1000-2*cover;if(available<=0)throw Error("Concrete cover ធំពេក ឬទទឹងមិនគ្រប់");q=Math.ceil(available/s)+1;}
+  else q=num(v,"count",1);
+  if(q>1e7)throw Error("ចំនួនសរសៃលើសកម្រិតសមរម្យ");
+  const unitWeight=dia*dia/162.2,totalLen=l*q,netKg=unitWeight*totalLen,kg=netKg*(1+waste);
+  return makeResult("ទម្ងន់ដែកសរុប",kg,"kg","Ø"+fmt(dia)+" mm",
+  [["ចំនួនសរសៃ",q,"No."],["ប្រវែងសរុប",totalLen,"m"],["ទម្ងន់/ម៉ែត្រ",unitWeight,"kg/m"],["ទម្ងន់សរុប (តោន)",kg/1000,"t"]],
+  "d² ÷ 162.2 = "+fmt(unitWeight)+" kg/m\n("+fmt(len)+" + "+fmt(extra)+") × "+fmt(q)+" × "+fmt(unitWeight)+" × "+fmt(1+waste)+" = "+fmt(kg)+" kg"+(v.mode==="spacing"?"\nចំនួនសរសៃ = ceil((ទទឹង−2×cover)/spacing)+1 = "+fmt(q):""),
+  [line("ដែក / Rebar Ø"+fmt(dia)+" mm",kg,"kg",fmt(q)+" bars × "+fmt(l)+" m")]);
+ }
+ if(active==="formwork"){
+  const L=num(v,"L",.00001),H=num(v,"H",.00001),q=num(v,"qty",1),t=v.type;let area=0,explain="";
+  const W=t==="wall"?0:num(v,"W",.00001);
+  if(t==="slab"){const edge=num(v,"edge",0);area=(L*W+edge*H)*q;explain="(L×W + Edge length×Thickness) × Count";}
+  else if(t==="beam"){const slab=num(v,"slab",0);if(slab>=H)throw Error("ជម្រៅធ្នឹមត្រូវធំជាងកម្រាស់ស្លាប");area=(W+2*(H-slab))*L*q;explain="(Width + 2×(Depth−Slab Thickness)) × Length × Count";}
+  else if(t==="column"){area=2*(W+H)*L*q;explain="2 × (Width + Depth) × Height × Count";}
+  else if(t==="footing"){area=2*(L+W)*H*q;explain="2 × (Length + Width) × Depth × Count";}
+  else{const faces=Number(v.faces)||2;area=L*H*faces*q;explain="Length × Height × Formed Faces × Count";}
+  const qty=area*(1+waste);
+  return makeResult("ផ្ទៃពុម្ពសរុប",qty,"m²",typeOpt.find(x=>x[0]===t)?.[1]||"Formwork",
+    [["ផ្ទៃប៉ះបេតុងមុន Waste",area,"m²"],["បរិមាណសំណល់បន្ថែម",qty-area,"m²"],["ចំនួនធាតុ",q,"No."]],
+    explain+"\n"+fmt(area)+" × "+fmt(1+waste)+" = "+fmt(qty)+" m²",
+    [line("ពុម្ព / Formwork",qty,"m²",typeOpt.find(x=>x[0]===t)?.[1]||"Formwork")]);
+ }
+ if(active==="mix"){
+  const vol=num(v,"volume",.00001),c=num(v,"cement",.00001),s=num(v,"sand",.00001),a=num(v,"stone",.00001),dry=num(v,"dry",.00001,3),density=num(v,"density",1,3000),bag=num(v,"bag",.00001);
+  const dryvol=vol*dry*(1+waste),parts=c+s+a,cementM3=dryvol*c/parts,cementKg=cementM3*density,sand=dryvol*s/parts,stone=dryvol*a/parts,bags=cementKg/bag,buy=Math.ceil(bags-1e-10);
+  return makeResult("ស៊ីម៉ង់ត្រូវទិញ (បង្គត់ឡើង)",buy,"បាវ / bags","បេតុង "+fmt(vol)+" m³ · Ratio "+fmt(c)+":"+fmt(s)+":"+fmt(a),
+  [["ស៊ីម៉ង់ (ទម្ងន់)",cementKg,"kg"],["ចំនួនបាវគណនា",bags,"bags"],["ខ្សាច់ / Sand",sand,"m³"],["ថ្ម / Aggregate",stone,"m³"],["បរិមាណស្ងួត (រួម Waste)",dryvol,"m³"]],
+  "មាឌស្ងួត = "+fmt(vol)+" × "+fmt(dry)+" × "+fmt(1+waste)+" = "+fmt(dryvol)+" m³\nចំណែកសម្ភារៈ = សរុប "+fmt(parts)+" parts; ស៊ីម៉ង់ = "+fmt(cementM3)+" m³ × "+fmt(density)+" kg/m³\nចំនួនបាវ = ceil("+fmt(cementKg)+" ÷ "+fmt(bag)+") = "+fmt(buy),
+  [line("ស៊ីម៉ង់ / Cement",buy,"bags",fmt(bag)+" kg/bag; Mix "+fmt(c)+":"+fmt(s)+":"+fmt(a)),line("ខ្សាច់ / Sand",sand,"m³","Concrete "+fmt(vol)+" m³"),line("ថ្ម / Aggregate",stone,"m³","Concrete "+fmt(vol)+" m³")]);
+ }
+ if(active==="mortar"){
+  const wet=v.mode==="plaster"?(num(v,"area",.00001)*num(v,"thick",.00001)/1000):num(v,"volume",.00001);
+  const c=num(v,"cement",.00001),s=num(v,"sand",.00001),dry=num(v,"dry",.00001,3),density=num(v,"density",1,3000),bag=num(v,"bag",.00001),dryvol=wet*dry*(1+waste),cementM3=dryvol*c/(c+s),cementKg=cementM3*density,sand=dryvol*s/(c+s),bags=cementKg/bag,buy=Math.ceil(bags-1e-10);
+  return makeResult("ស៊ីម៉ង់សម្រាប់បាយអ (បង្គត់ឡើង)",buy,"បាវ / bags","Mortar "+fmt(wet)+" m³ · Ratio "+fmt(c)+":"+fmt(s),
+  [["បាយអសើម / Wet mortar",wet,"m³"],["ស៊ីម៉ង់ (ទម្ងន់)",cementKg,"kg"],["ចំនួនបាវគណនា",bags,"bags"],["ខ្សាច់ / Sand",sand,"m³"]],
+  "Wet mortar = "+(v.mode==="plaster"?"Area × Thickness (mm) ÷ 1000":"បរិមាណបាយអបានបញ្ចូល")+" = "+fmt(wet)+" m³\nDry volume = "+fmt(wet)+" × "+fmt(dry)+" × "+fmt(1+waste)+" = "+fmt(dryvol)+" m³\nCement : Sand = "+fmt(c)+":"+fmt(s),
+  [line("ស៊ីម៉ង់សម្រាប់បាយអ",buy,"bags",fmt(bag)+" kg/bag; "+fmt(c)+":"+fmt(s)),line("ខ្សាច់សម្រាប់បាយអ",sand,"m³","Wet mortar "+fmt(wet)+" m³")]);
+ }
+ const L=num(v,"L",.00001),H=num(v,"H",.00001),opening=num(v,"open",0),bl=num(v,"brickL",.1,1000)/1000,bh=num(v,"brickH",.1,1000)/1000,bt=num(v,"brickT",.1,1000)/1000,j=num(v,"joint",0,100)/1000,leaves=num(v,"leaves",1,20);
+ const gross=L*H;if(opening>=gross)throw Error("ផ្ទៃរន្ធទ្វារ/បង្អួចត្រូវតូចជាងផ្ទៃជញ្ជាំង");
+ const net=gross-opening,oneArea=(bl+j)*(bh+j),noWaste=net/oneArea*leaves,bricks=Math.ceil(noWaste*(1+waste)-1e-10),netWallVol=net*bt*leaves,brickVol=noWaste*bl*bh*bt,mortar=Math.max(0,netWallVol-brickVol);
+ return makeResult("ចំនួនឥដ្ឋត្រូវទិញ",bricks,"ដុំ / pcs","ទំហំ "+fmt(bl*1000,0)+"×"+fmt(bh*1000,0)+"×"+fmt(bt*1000,0)+" mm",
+ [["ផ្ទៃជញ្ជាំងសុទ្ធ",net,"m²"],["ឥដ្ឋមុន Waste",noWaste,"pcs"],["មាឌជញ្ជាំង",netWallVol,"m³"],["បាយអសើមប៉ាន់ស្មាន",mortar,"m³"]],
+ "ផ្ទៃសុទ្ធ = "+fmt(L)+"×"+fmt(H)+" − "+fmt(opening)+" = "+fmt(net)+" m²\nចំនួនឥដ្ឋ = ceil(ផ្ទៃសុទ្ធ ÷ ((ប្រវែង+Joint)×(កម្ពស់+Joint)) × Leaves × "+fmt(1+waste)+")\nបាយអ≈មាឌជញ្ជាំង − មាឌឥដ្ឋ (មិនបន្ថែម Waste)",
+ [line("ឥដ្ឋ / Bricks",bricks,"pcs",fmt(net)+" m²; "+fmt(leaves)+" leaves"),line("បាយអសើមសម្រាប់ជញ្ជាំង",mortar,"m³","Masonry "+fmt(net)+" m²")]);
+}
+function calculate(){
+ const title=cfg[active];$("calcTitle").textContent=title.title;$("calcIntro").textContent=title.intro;$("calcNote").textContent=title.note;
+ const warning=$("formWarning");
+ try{
+  const result=calculateValue();
+  if(!Number.isFinite(result.amount)||result.amount<0||result.amount>1e12)throw new Error("បរិមាណធំពេក សូមពិនិត្យទំហំ/ឯកតាឡើងវិញ");
+  current=result;warning.hidden=true;
+  const summary=$("summary");summary.replaceChildren();
+  const caption=document.createElement("div");caption.className="caption";caption.textContent=result.title;
+  const number=document.createElement("div");number.className="number";number.append(document.createTextNode(fmt(result.amount)));
+  const unit=document.createElement("span");unit.textContent=result.unit;number.appendChild(unit);
+  const subtitle=document.createElement("div");subtitle.className="subvalue";subtitle.textContent=result.detail;
+  summary.append(caption,number,subtitle);
+  const metrics=$("breakdown");metrics.replaceChildren();
+  for(const [name,value,unitText] of result.metrics){
+   const row=document.createElement("div");row.className="metric";const a=document.createElement("div");a.className="name";a.textContent=name;const b=document.createElement("div");b.className="value";b.textContent=fmt(value);
+   const units=document.createElement("small");units.textContent=" "+unitText;b.appendChild(units);row.append(a,b);metrics.appendChild(row);
+  }
+  $("formulaText").textContent=result.formula;
+  $("addItem").disabled=false;$("copyResult").disabled=false;$("useForMix").hidden=!(active==="concrete");
+ }catch(e){
+  current=null;warning.textContent=e.message||"សូមពិនិត្យទិន្នន័យ";warning.hidden=false;
+  $("summary").replaceChildren();$("breakdown").replaceChildren();$("formulaText").textContent="—";
+  $("addItem").disabled=true;$("copyResult").disabled=true;$("useForMix").hidden=true;
+ }
+}
+function switchTab(tab){
+ if(!cfg[tab])return;
+ active=tab;document.querySelectorAll("#tabs [data-tab]").forEach(x=>{const selected=x.dataset.tab===tab;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected));});
+ renderFields();calculate();
+}
+document.querySelectorAll("#tabs [data-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
+$("resetFields").addEventListener("click",()=>{state[active]={...cfg[active].defaults};saveForms();renderFields();calculate();showToast("បានកំណត់តម្លៃគំរូឡើងវិញ");});
+$("useForMix").addEventListener("click",()=>{if(!current||!Number.isFinite(current.mixVolume))return;state.mix.volume=round(current.mixVolume,5);saveForms();switchTab("mix");$("fields").scrollIntoView({behavior:"smooth",block:"nearest"});});
+function resultText(){if(!current)return "";return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+current.metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+"\n"+current.formula;}
+$("copyResult").addEventListener("click",async()=>{if(!current)return;const txt=resultText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error("Clipboard unavailable");await navigator.clipboard.writeText(txt);showToast("ចម្លងលទ្ធផលរួចរាល់");}catch(e){window.prompt("ចម្លងអត្ថបទខាងក្រោម",txt);}});
+function renderTable(){
+ const tbody=$("items");tbody.replaceChildren();$("entryCount").textContent=String(items.length);
+ if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="មិនទាន់មានបរិមាណក្នុងបញ្ជីទេ។";tr.appendChild(td);tbody.appendChild(tr);return;}
+ items.forEach((item,i)=>{
+  const tr=document.createElement("tr");
+  for(const [value,cls] of [[i+1,""],[item.title,""],[item.detail,"detail"],[fmt(item.qty),"right"],[item.unit,""]]){
+   const td=document.createElement("td");td.textContent=String(value);if(cls)td.className=cls;tr.appendChild(td);
+  }
+  const td=document.createElement("td");td.className="no-print";const del=document.createElement("button");del.className="del";del.type="button";del.textContent="×";del.title="លុបចេញពីបញ្ជី";del.setAttribute("aria-label","លុប "+item.title);del.addEventListener("click",()=>{items.splice(i,1);saveItems();renderTable();});td.appendChild(del);tr.appendChild(td);tbody.appendChild(tr);
+ });
+}
+$("addItem").addEventListener("click",()=>{
+ if(!current)return;if(items.length+current.lines.length>1000){showToast("បញ្ជីបរិមាណពេញហើយ");return;}
+ const stamp=Date.now();
+ const added=current.lines.map((x,i)=>({id:stamp+"-"+i,title:x.title,detail:x.detail,qty:x.qty,unit:x.unit}));
+ items.push(...added);saveItems();renderTable();showToast("បានបន្ថែម "+added.length+" ជួរទៅបញ្ជីបរិមាណ");
+});
+$("clearItems").addEventListener("click",()=>{if(!items.length)return;if(!confirm("លុបបញ្ជីបរិមាណទាំងអស់មែនទេ? ការលុបនេះមិនអាចត្រឡប់វិញបានទេ។"))return;items=[];saveItems();renderTable();showToast("បញ្ជីត្រូវបានលុប");});
+function csvSafe(value){let s=String(value??"");if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+$("exportCsv").addEventListener("click",()=>{
+ if(!items.length){showToast("សូមបញ្ចូលបរិមាណក្នុងបញ្ជីជាមុន");return;}
+ const rows=[["No.","Item / មុខការងារ","Detail / ពណ៌នា","Quantity / បរិមាណ","Unit / ឯកតា"],...items.map((x,i)=>[i+1,x.title,x.detail,x.qty,x.unit])];
+ const csv="\uFEFF"+rows.map(r=>r.map(csvSafe).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="MiiMama-Quantity-Takeoff.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);showToast("បានទាញយក CSV សម្រាប់បើកក្នុង Excel");
+});
+$("printTakeoff").addEventListener("click",()=>{if(!items.length){showToast("សូមបញ្ចូលបរិមាណក្នុងបញ្ជីជាមុន");return;}window.print();});
+renderTable();switchTab(active);
+})();
