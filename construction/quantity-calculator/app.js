@@ -450,16 +450,37 @@ function exportRows(onlyCategory=""){
  showToast("បានទាញយក CSV ដែលរៀបចំតាមប្រភេទការងារ");
 }
 $("exportCsv").addEventListener("click",()=>exportRows(active));
-$("printTakeoff").addEventListener("click",()=>{
+let manualPdfUrl=null;
+function closePdfSavePanel(){
+ const panel=$("pdfSavePanel");if(panel)panel.hidden=true;
+ if(manualPdfUrl){URL.revokeObjectURL(manualPdfUrl);manualPdfUrl=null;}
+}
+if($("pdfSaveClose"))$("pdfSaveClose").addEventListener("click",closePdfSavePanel);
+$("printTakeoff").addEventListener("click",async()=>{
  const rows=takeoffRows(active);
  if(!rows.length){showToast("សូមបញ្ចូលបរិមាណក្នុងតារាងនេះជាមុន");return;}
  const button=$("printTakeoff"),label=button.textContent;
- button.disabled=true;button.textContent="កំពុងបង្កើត PDF...";
+ button.disabled=true;button.textContent="កំពុងរៀបចំ PDF...";
  try{
   if(!window.MiiTakeoffPDF)throw new Error("មុខងារ PDF មិនទាន់បាន Load។ សូម Refresh ម្តងទៀត");
   const category=GROUPS.categories.find(x=>x.key===active);
-  const pdf=window.MiiTakeoffPDF.download(rows,category?category.name+" / "+category.english:cfg[active].title,active);
-  showToast("បានទាញយក "+pdf.filename+" ("+rows.length+" ជួរ)");
+  // File sharing is triggered directly from this button click and does not
+  // require a print driver, browser PDF print menu or network upload.
+  const result=await window.MiiTakeoffPDF.saveToDevice(
+   rows,category?category.name+" / "+category.english:cfg[active].title,active);
+  if(result.method==="manual"){
+   closePdfSavePanel();
+   manualPdfUrl=result.url;
+   const link=$("pdfManualLink");
+   link.href=result.url;link.download=result.filename;
+   $("pdfSavePanel").hidden=false;
+   $("pdfSavePanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+   showToast("បានរៀបចំ PDF រួច។ សូមចុច Save to Files");
+  }else if(result.method==="share"){
+   showToast("បានបើក Share — សូមជ្រើស Save to Files ដើម្បីរក្សាទុក PDF");
+  }else if(result.method==="download"){
+   showToast("បានទាញយក "+result.filename);
+  }
  }catch(err){
   showToast("ទាញយក PDF មិនបាន៖ "+(err.message||"សូមសាកល្បងម្ដងទៀត"));
  }finally{button.disabled=false;button.textContent=label;}
