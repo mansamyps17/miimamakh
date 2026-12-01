@@ -26,12 +26,57 @@ h1{font:800 clamp(56px,9vw,83px)/1.07 "DM Sans",sans-serif;letter-spacing:-4px;c
 a.card:hover{transform:translateY(-3px);box-shadow:0 15px 30px rgba(23,75,52,.1)}
 .icon{display:grid;place-items:center;flex:none;width:49px;height:49px;background:#e7f1e9;color:var(--green);border-radius:14px;font-size:24px}.content{flex:1;min-width:0}.content h2{margin:0;font-size:15px}.content b{display:block;font:700 11px/1.9 "DM Sans",sans-serif;color:var(--green)}.content p{margin:3px 0 0;font-size:11px;line-height:1.8;color:var(--muted)}.arrow{display:grid;place-items:center;width:34px;height:34px;color:white;background:var(--green);border-radius:50%;font-size:19px}.disabled{border-style:dashed;box-shadow:none;opacity:.72;cursor:default}.disabled .arrow{background:#eaf0e6;color:#5e7f69}.hint{font-size:11px;line-height:1.9;color:var(--muted);margin-top:18px}
 footer{font:500 11px "DM Sans",sans-serif;color:#69826f;padding:0 0 24px}footer .wrap{display:flex;justify-content:space-between;border-top:1px solid #d9e3d8;padding-top:17px}
-aside{position:fixed;left:0;top:0;bottom:0;width:min(350px,87vw);z-index:20;background:#fcfefc;transform:translateX(-105%);transition:transform .2s;box-shadow:0 5px 48px #25382a24;padding:28px 22px}aside.open{transform:translateX(0)}.cover{position:fixed;inset:0;background:#173c3060;display:none;z-index:19}.cover.open{display:block}aside a{display:block;padding:14px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700}aside a:hover{background:#edf5ed}.close{float:right;border:0;border-radius:9px;font-size:20px;background:#eff5ee;padding:5px 10px;cursor:pointer}
 @media(max-width:640px){.wrap{padding-inline:18px}.center{margin-top:52px}h1{letter-spacing:-3px;font-size:62px}.chip{display:none}.intro{font-size:12px}.card{gap:12px;padding:15px 12px}.content h2{font-size:13px}.content p{font-size:10px}.icon{width:43px;height:43px;font-size:21px}.arrow{width:30px;height:30px}footer .wrap{flex-direction:column;gap:6px}}
+
+/* Match the original Mii mama Home founder sidebar */
+.profile-toggle{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:#fffefa;border:1px solid #cbdacf;border-radius:14px;color:var(--green);cursor:pointer;box-shadow:0 4px 12px #243d2b0a;transition:background .2s,transform .2s}
+.profile-toggle:hover{background:#e6eee3}.profile-toggle:active{transform:scale(.94)}.profile-toggle:focus-visible,.drawer-close:focus-visible{outline:3px solid #84b49b;outline-offset:3px}
+.profile-drawer{position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;width:min(410px,92vw);max-width:100vw;height:100dvh;max-height:100%;color:#fffefa;background:#183b32;border-radius:0 26px 26px 0;overflow:auto;overscroll-behavior:contain;box-shadow:16px 0 70px #102d2850}
+.profile-drawer::backdrop{background:#0f251e66;backdrop-filter:blur(3px)}
+.profile-drawer[open]{animation:founder-drawer-in .32s cubic-bezier(.2,.75,.25,1) both}
+.profile-drawer.closing{animation:founder-drawer-out .25s ease-in both}
+@keyframes founder-drawer-in{from{transform:translateX(-105%)}to{transform:translateX(0)}}
+@keyframes founder-drawer-out{from{transform:translateX(0)}to{transform:translateX(-105%)}}
+body.drawer-open{overflow:hidden}
+.profile-drawer .visual{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#204d3e,#183b32 75%)}
+.profile-drawer .visual::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(140deg,#000,transparent 90%)}
+.profile-drawer .founder-panel{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:100%;padding:max(24px,env(safe-area-inset-top)) 26px max(24px,env(safe-area-inset-bottom))}
+.profile-drawer .founder-top{position:relative;display:flex;align-items:center;gap:10px;color:#c9e0d2;font:700 10px/1.5 "DM Sans",sans-serif;letter-spacing:.13em;z-index:1}
+.profile-drawer .founder-index{color:#a6cdb8}.profile-drawer .founder-top-line{width:25px;height:1px;background:#a6cdb880}
+.profile-drawer .drawer-close{margin-left:auto;flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #ffffff30;border-radius:12px;background:#ffffff0d;color:#fffefa;cursor:pointer}
+.profile-drawer .drawer-close:hover{background:#ffffff20}
+.profile-drawer .glow{position:absolute;z-index:-1;top:15%;left:10%;width:70%;aspect-ratio:1;background:radial-gradient(circle,#96d1a239,transparent 68%);pointer-events:none}
+.profile-drawer .orbit{position:absolute;top:15%;left:10%;width:83%;aspect-ratio:1;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
+.profile-drawer .orbit.two{width:67%}
+.profile-drawer .blueprint{position:absolute;z-index:-1;width:84%;right:-16%;bottom:-13%;height:auto;color:#b5dfc5;opacity:.13;pointer-events:none}
+.profile-drawer .founder-content{position:relative;width:100%;padding:28px 0 22px}
+.profile-drawer .founder-accent{width:36px;height:3px;border-radius:8px;background:#d8c59d;margin-bottom:16px}
+.profile-drawer .founder-content h2{margin:0 0 8px;color:#fffefa;font:800 clamp(36px,10vw,50px)/1.06 "DM Sans",sans-serif;letter-spacing:-.055em;overflow-wrap:anywhere}
+.profile-drawer .founder-content h2 span{color:#b9dfc9}
+.profile-drawer .founder-role{margin:0;color:#eef4ed;font:600 17px/1.5 "DM Sans",sans-serif}
+.profile-drawer .founder-divider{width:100%;height:1px;background:linear-gradient(90deg,#d2e7d855,transparent);margin:20px 0 15px}
+.profile-drawer .founder-profession{display:flex;align-items:center;gap:10px;color:#e8dbbf;font:700 15px/1.6 "DM Sans",sans-serif;margin:0}
+.profile-drawer .founder-profession svg{flex-shrink:0}
+.profile-drawer .founder-contacts{display:grid;gap:7px;margin-top:21px}
+.profile-drawer .contact-row{display:flex;align-items:center;gap:11px;min-width:0;padding:9px 11px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff0b}
+.profile-drawer .contact-row>svg{flex:0 0 19px;width:19px;height:19px;color:#b9dfc9}
+.profile-drawer .contact-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.profile-drawer .contact-label{color:#b9d5c6;font:700 9px/1.4 "DM Sans",sans-serif;text-transform:uppercase;letter-spacing:.1em}
+.profile-drawer .contact-value{color:#fffefa;font:600 13px/1.65 "DM Sans",sans-serif;overflow-wrap:anywhere}
+.profile-drawer .contact-value a{color:inherit;text-decoration:none}
+.profile-drawer .contact-value a:hover{text-decoration:underline}
+.profile-drawer .construction-quicklinks{display:grid;gap:8px;margin:8px 0 24px}
+.profile-drawer .construction-quicklinks a{display:block;border:1px solid #ffffff40;border-radius:12px;padding:12px 14px;text-decoration:none;color:#fffefa;background:#ffffff13;font-size:12px;font-weight:700}
+.profile-drawer .construction-quicklinks a:hover,.profile-drawer .construction-quicklinks a:focus-visible{background:#ffffff2d}
+.profile-drawer .founder-bottom{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#c9e0d2;font:700 10px/1.5 "DM Sans",sans-serif;letter-spacing:.12em}
+.profile-drawer .founder-bottom-mark{font:800 24px/1 "DM Sans",sans-serif;letter-spacing:-.12em;color:#d2e7d8}
+.profile-drawer .founder-bottom-mark span{font-size:15px}
+@media(max-width:420px){.profile-drawer .founder-panel{padding-left:20px;padding-right:20px}.profile-toggle{width:40px;height:40px;flex-basis:40px}}
+@media(prefers-reduced-motion:reduce){.profile-drawer[open],.profile-drawer.closing{animation:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="header-left"><button class="menu" id="menuButton" aria-label="បើកម៉ឺនុយ">☰</button><a class="brand" href="./"><span class="logo">MM</span><span><strong>Mii mama</strong><small>FOR CONSTRUCTION</small></span></a></div><div class="chip">YOUR CONSTRUCTION WORKSPACE</div></div></header>
+<header><div class="wrap"><div class="header-left"><button type="button" class="profile-toggle" id="openProfile" aria-label="បើក Sidebar ដូច Mii mama Home" aria-controls="profileDrawer" aria-expanded="false" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg></button><a class="brand" href="./"><span class="logo">MM</span><span><strong>Mii mama</strong><small>FOR CONSTRUCTION</small></span></a></div><div class="chip">YOUR CONSTRUCTION WORKSPACE</div></div></header>
 <main><div class="wrap"><div class="center">
 <div class="eyebrow">MII MAMA &nbsp; / &nbsp; CONSTRUCTION WORKSPACE</div>
 <h1>Mii <span>mama.</span></h1>
@@ -39,15 +84,60 @@ aside{position:fixed;left:0;top:0;bottom:0;width:min(350px,87vw);z-index:20;back
 <p class="intro">កន្លែងប្រមូលឧបករណ៍សម្រាប់ការងារសំណង់ក្នុង Website តែមួយ។ ចាប់ផ្ដើមពីរបាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ ហើយយើងអាចបន្ថែមមុខងារថ្មីៗនៅពេលក្រោយ។</p>
 <div class="section-label"><span>CONSTRUCTION TOOLS</span><span>01 AVAILABLE</span></div>
 <a class="card" href="./daily-report/"><span class="icon">▤</span><div class="content"><h2>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</h2><b>Daily Report</b><p>បញ្ចូលទិន្នន័យ និងរូបថត រក្សាទុកក្នុង Browser និងទាញយក PDF / Excel</p></div><span class="arrow" aria-hidden="true">→</span></a>
-<div class="card disabled"><span class="icon">＋</span><div class="content"><h2>មុខងារថ្មី — ០២</h2><b>FUTURE CONSTRUCTION TOOL</b><p>រង់ចាំការបន្ថែមមុខងារសំណង់បន្ទាប់</p></div><span class="arrow">…</span></div>
-<div class="card disabled"><span class="icon">＋</span><div class="content"><h2>មុខងារថ្មី — ០៣</h2><b>FUTURE CONSTRUCTION TOOL</b><p>អាចបន្ថែមជាបន្តបន្ទាប់ ដោយមិនប៉ះពាល់ Daily Report</p></div><span class="arrow">…</span></div>
 <p class="hint">របាយការណ៍រក្សាទុកក្នុង Browser របស់ឧបករណ៍នីមួយៗ។ កុំ Clear Site Data ប្រសិនបើមាន Draft សំខាន់។</p>
 </div></div></main>
 <footer><div class="wrap"><span>Mii mama — For Construction</span><span>Simple tools for construction work.</span></div></footer>
-<div class="cover" id="cover"></div><aside id="drawer"><button class="close" id="close" aria-label="បិទម៉ឺនុយ">×</button><div style="padding:30px 0;font-weight:800">MII MAMA / CONSTRUCTION</div><a href="./">ទំព័រដើម / Home</a><a href="./daily-report/">របាយការណ៍ប្រចាំថ្ងៃ / Daily Report</a></aside>
+<dialog class="profile-drawer" id="profileDrawer" aria-labelledby="founder-name">
+<div class="visual founder-panel">
+                    <div class="glow" aria-hidden="true"></div>
+                    <div class="orbit" aria-hidden="true"></div>
+                    <div class="orbit two" aria-hidden="true"></div>
+                    <div class="founder-top"><span class="founder-index">01</span><span class="founder-top-line"></span><span>FOUNDER PROFILE</span><button type="button" class="drawer-close" id="closeProfile" aria-label="បិទប្រវត្តិរូប / Close profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+                    <svg class="blueprint" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+                        <g stroke="currentColor" stroke-width="1">
+                            <path d="M32 350H388M68 382V36M350 382V36" stroke-dasharray="4 8"/>
+                            <path d="M100 350V164L210 78 320 164V350M100 164H320M122 350V183H298V350M210 78V164M122 240H298M122 294H298M166 183V350M254 183V350"/>
+                            <path d="M85 164H335M100 147V181M320 147V181M100 116H320M100 110V122M320 110V122M100 116V158M320 116V158" stroke-dasharray="3 5"/>
+                            <circle cx="210" cy="78" r="4"/><circle cx="100" cy="350" r="3"/><circle cx="320" cy="350" r="3"/>
+                        </g>
+                    </svg>
+                    <div class="founder-content">
+                        <div class="founder-accent" aria-hidden="true"></div>
+                        <h2 id="founder-name">Man <span>Samy.</span></h2>
+                        <p class="founder-role">Founder of Mii mama</p>
+                        <div class="founder-divider" aria-hidden="true"></div>
+                        <p class="founder-profession">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-5h6v5M9 10h1m4 0h1"/></svg>
+                            Civil Engineer
+                        </p>
+                        <div class="founder-contacts" aria-label="Contact and social media">
+                            <div class="contact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h3l1.5 5-2.5 2a15 15 0 0 0 5 5l2-2.5 5 1.5v3c0 2-1.5 3-3 3C9 20 4 15 4 6c0-1.5 1-3 3-3Z"/></svg><div class="contact-info"><span class="contact-label">Phone</span><span class="contact-value"><a href="tel:+85516282920">016 28 29 20</a> / <a href="tel:+855977779499">097 777 9499</a></span></div></div>
+                            <div class="contact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><div class="contact-info"><span class="contact-label">Email</span><span class="contact-value"><a href="mailto:mansamy.ps17@gmail.com">mansamy.ps17@gmail.com</a></span></div></div>
+                            <div class="contact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 21v-8h3l.5-3H14V8c0-1 .4-2 2-2h2V3h-3c-3 0-5 2-5 5v2H7v3h3v8"/></svg><div class="contact-info"><span class="contact-label">Facebook Page</span><span class="contact-value">Man Samy</span></div></div>
+                            <div class="contact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-7-4 16-6-5-3 3v-6l9-5-11 6Z"/></svg><div class="contact-info"><span class="contact-label">Telegram</span><span class="contact-value"><a href="https://t.me/+85516282920" target="_blank" rel="noopener noreferrer">016 28 29 20</a></span></div></div>
+                            <div class="contact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v12a5 5 0 1 1-5-5h1M14 3c0 4 2 6 6 6"/></svg><div class="contact-info"><span class="contact-label">TikTok</span><span class="contact-value"><a href="https://www.tiktok.com/@sami.ps17" target="_blank" rel="noopener noreferrer">@sami.ps17</a></span></div></div>
+                        </div>
+                    </div>
+                    <nav class="construction-quicklinks" aria-label="Construction navigation">
+<a href="./" aria-current="page">⌂ &nbsp; ទំព័រដើម / Dashboard</a>
+<a href="./daily-report/">▤ &nbsp; របាយការណ៍ប្រចាំថ្ងៃ / Daily Report</a>
+</nav>
+<div class="founder-bottom" aria-hidden="true"><span>MII MAMA</span><span class="founder-bottom-mark">M<span>m</span></span></div>
+                </div>
+    </dialog>
 <script>
-const btn=document.getElementById('menuButton'),panel=document.getElementById('drawer'),cover=document.getElementById('cover');
-function toggle(open){panel.classList.toggle('open',open);cover.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open))}
-btn.onclick=()=>toggle(true);document.getElementById('close').onclick=()=>toggle(false);cover.onclick=()=>toggle(false);document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
+(() => {
+const drawer=document.getElementById('profileDrawer');
+const open=document.getElementById('openProfile');
+const close=document.getElementById('closeProfile');
+let closing=false;
+function openDrawer(){if(drawer.open)return;drawer.showModal();document.body.classList.add('drawer-open');open.setAttribute('aria-expanded','true');close.focus({preventScroll:true});}
+function closeDrawer(){if(!drawer.open||closing)return;closing=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches){drawer.close();return;}drawer.classList.add('closing');setTimeout(()=>{if(drawer.open)drawer.close();},250);}
+open.addEventListener('click',openDrawer);
+close.addEventListener('click',closeDrawer);
+drawer.addEventListener('cancel',e=>{e.preventDefault();closeDrawer();});
+drawer.addEventListener('click',e=>{if(e.target!==drawer)return;const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDrawer();});
+drawer.addEventListener('close',()=>{closing=false;drawer.classList.remove('closing');document.body.classList.remove('drawer-open');open.setAttribute('aria-expanded','false');open.focus({preventScroll:true});});
+})();
 </script>
 </body></html>
