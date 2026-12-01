@@ -77,6 +77,7 @@ function calculate(input){
   ["ស៊ីម៉ង់ / Cement",cement,"kg"],
   ["ខ្សាច់មានសំណើម / Sand to Batch",sandWet,"kg"],
   ["ថ្មមានសំណើម / Aggregate to Batch",stoneWet,"kg"],
+  ["ទឹកត្រូវចាក់បន្ថែម / Water to Add",waterAdd,"L"],
   ["បេតុងត្រូវចាក់ / Order Volume",batch,"m³"],
   ["កម្លាំងគោលដៅ (មិនធានា)",strength,"MPa"],
   ["ស៊ីម៉ង់គិតជាបាវ (មិនបង្គត់)",bagsExact,"bags"],
@@ -86,7 +87,6 @@ function calculate(input){
   ["ថ្មមូលដ្ឋាន SSD / Coarse Aggregate",stoneSSD,"kg"],
   ["ថ្មប៉ាន់ស្មានមាឌ Loose",looseStone,"m³"],
   ["ទឹកមានប្រសិទ្ធភាពត្រូវការ / Effective Water",waterEffective,"L"],
-  ["ទឹកត្រូវចាក់បន្ថែម / Water to Add",waterAdd,"L"],
   ["ទឹកសេរីពីខ្សាច់/ថ្ម",sandFreeWater+stoneFreeWater,"L"],
   ["អនុបាតទឹក/ស៊ីម៉ង់ / w/c",wc,"ratio"],
   ["Aggregate absolute volume ក្នុង 1 m³",aggregateVol,"m³"]
