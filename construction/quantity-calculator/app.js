@@ -293,7 +293,7 @@ $("clearItems").addEventListener("click",()=>{
 });
 function csvSafe(value){
  let s=String(value??"");
- if(/^[\\s]*[=+@-]/.test(s))s="'"+s;
+ if(/^[\s]*[=+@-]/.test(s))s="'"+s;
  return '"'+s.replace(/"/g,'""')+'"';
 }
 function exportRows(onlyCategory=""){
@@ -308,7 +308,7 @@ function exportRows(onlyCategory=""){
   }
  }
  if(rows.length===1){showToast("មិនមានទិន្នន័យសម្រាប់ Export");return;}
- const csv="\\uFEFF"+rows.map(row=>row.map(csvSafe).join(",")).join("\\r\\n");
+ const csv="\uFEFF"+rows.map(row=>row.map(csvSafe).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="MiiMama-Quantity-Takeoff"+(onlyCategory?"-"+onlyCategory:"-All")+".csv";
