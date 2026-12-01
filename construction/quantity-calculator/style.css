@@ -146,3 +146,11 @@ body[data-current-calculator="mix"] #breakdown .metric:nth-child(-n+4) .value{fo
 #visualContent{min-width:0;max-width:100%;overflow:hidden}
 .visual-3d canvas{max-width:100%;min-width:0;aspect-ratio:auto;contain:layout paint;}
 @media(max-width:680px){.visual-toggle{padding:12px 11px}}
+
+/* Native iPhone Save to Files fallback. Clear, user-controlled link. */
+.pdf-save-panel[hidden]{display:none!important}
+.pdf-save-panel{position:fixed;z-index:50;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(450px,calc(100vw - 30px));padding:18px;border-radius:16px;background:#fff;box-shadow:0 12px 60px #143b3150;border:1px solid #cce1d3;display:flex;gap:12px;flex-direction:column;color:#1c4638}
+.pdf-save-panel strong{font-size:16px}
+.pdf-save-panel p{margin:0;font-size:12px;line-height:1.8}
+.pdf-save-panel .action{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px}
+@media print{.pdf-save-panel{display:none!important}}
