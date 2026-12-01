@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="./style.css">
 <script defer src="./member-detail.js"></script>
 <script defer src="./takeoff-groups.js"></script>
+<script defer src="./rebar-detail.js"></script>
+<script defer src="./wall-materials.js"></script>
 <script defer src="./app.js"></script>
 </head>
 <body>
@@ -34,14 +36,15 @@
    <button type="button" data-tab="concrete" class="active" aria-pressed="true">▦ បេតុង</button>
    <button type="button" data-tab="rebar" aria-pressed="false">╱ ដែក</button>
    <button type="button" data-tab="formwork" aria-pressed="false">▤ ពុម្ព</button>
-   <button type="button" data-tab="mix" aria-pressed="false">◈ ស៊ីម៉ង់ · ខ្សាច់ · ថ្ម</button>
-   <button type="button" data-tab="mortar" aria-pressed="false">◫ បាយអ</button>
-   <button type="button" data-tab="brick" aria-pressed="false">▥ ឥដ្ឋ</button>
+   <button type="button" data-tab="brick" aria-pressed="false">▥ រៀបឥដ្ឋ (10/20/30)</button>
+   <button type="button" data-tab="mortar" aria-pressed="false">◫ បូកជញ្ជាំង</button>
+   <button type="button" data-tab="mix" aria-pressed="false">◈ លាយបេតុង</button>
  </nav>
  <div class="calc-grid">
    <section class="panel inputs-panel" aria-labelledby="calcTitle">
      <div class="panel-heading"><div><span class="step">01 / INPUT</span><h2 id="calcTitle">គិតបរិមាណបេតុង</h2><p id="calcIntro">បញ្ចូលទំហំរបស់ធាតុសំណង់</p></div><button class="reset" id="resetFields" type="button">↺ កំណត់ឡើងវិញ</button></div>
      <div class="field-grid" id="fields"></div>
+     <div class="note-field"><label for="entryNote">កំណត់ចំណាំសម្រាប់ការងារនេះ / Note</label><textarea id="entryNote" rows="3" maxlength="1200" placeholder="ឧ. ជាន់ទី 2, Grid A/1, ទីតាំង, លេខប្លង់ ឬចំណាំបរិមាណ..."></textarea><small>Note នឹងភ្ជាប់ជាមួយជួរបរិមាណក្នុង Takeoff List ហើយអាចកែបានក្នុងតារាងផងដែរ។</small></div>
      <div id="formWarning" class="form-warning" role="alert" hidden></div>
      <p id="calcNote" class="calc-note"></p>
      <div class="buttons"><button type="button" class="action primary" id="addItem">＋ បញ្ចូលក្នុងបញ្ជីបរិមាណ</button><button type="button" class="action secondary" id="copyResult">ចម្លងលទ្ធផល</button></div>
@@ -51,11 +54,12 @@
      <div id="summary" class="summary"></div>
      <div id="breakdown" class="breakdown"></div>
      <div class="formula"><strong>រូបមន្ត / Method</strong><p id="formulaText">—</p></div>
+     <button type="button" id="useForPlaster" class="jump" hidden>យកទំហំជញ្ជាំងនេះទៅគណនាការងារបូក <span aria-hidden="true">→</span></button>
      <button type="button" id="useForMix" class="jump" hidden>គណនាស៊ីម៉ង់ ខ្សាច់ និងថ្មពីបេតុងនេះ <span aria-hidden="true">→</span></button>
    </section>
  </div>
  <section class="panel takeoff" aria-labelledby="takeoffHeading">
-   <div class="takeoff-heading"><div><span class="step">03 / TAKEOFF LIST</span><h2 id="takeoffHeading">តារាងបរិមាណតាមប្រភេទ <span id="entryCount" class="count">0</span></h2><p>ប្រភេទការងារនីមួយៗមានតារាងដាច់ដោយឡែក។ ទិន្នន័យរក្សាទុកក្នុង Browser នៃឧបករណ៍នេះ។</p></div><div class="takeoff-actions"><button id="exportCsv" type="button" class="action secondary">↓ Export CSV (Excel)</button><button id="printTakeoff" type="button" class="action secondary">▤ Print</button><button id="clearItems" type="button" class="action danger">លុបទាំងអស់</button></div></div>
+   <div class="takeoff-heading"><div><span class="step">03 / TAKEOFF LIST</span><h2 id="takeoffHeading">តារាងបរិមាណនៃការងារដែលកំពុងគណនា <span id="entryCount" class="count">0</span></h2><p>បង្ហាញតែតារាងរបស់ប្រភេទដែលអ្នកបានជ្រើសខាងលើ។ ទិន្នន័យប្រភេទផ្សេងរក្សាទុកដដែលក្នុង Browser។</p></div><div class="takeoff-actions"><button id="exportCsv" type="button" class="action secondary">↓ Export តារាងនេះ (CSV)</button><button id="printTakeoff" type="button" class="action secondary">▤ Print</button><button id="clearItems" type="button" class="action danger">លុបតារាងនេះ</button></div></div>
    <div id="takeoffGroups" class="takeoff-groups" aria-label="តារាងបរិមាណដាច់ដោយឡែកតាមប្រភេទ"></div>
  
  </section>
