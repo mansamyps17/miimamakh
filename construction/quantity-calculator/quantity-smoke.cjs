@@ -15,6 +15,7 @@ const sandbox={
 };
 vm.createContext(sandbox);
 vm.runInContext(extSource,sandbox,{filename:"member-detail.js",timeout:3000});
+vm.runInContext(fs.readFileSync(path.join(__dirname,"concrete-mix-design.js"),"utf8"),sandbox,{filename:"concrete-mix-design.js",timeout:3000});
 vm.runInContext(patched,sandbox,{filename:"app.js",timeout:3000});
 const {state,calculateValue,setTab}=sandbox.__quantityTest;
 const D=sandbox.window.MiiMemberDetail;
@@ -61,7 +62,9 @@ assert.throws(()=>member("concrete","column",{number:1.5}),/គត់/);
 reset("concrete","column");
 // Existing estimators remain available.
 near(calc("rebar").amount,(12*12/162.2)*6*20*1.03);
-assert.equal(calc("mix").amount,7);
+assert.equal(calc("mix").amount,8);
+assert.equal(calc("mix").lines.length,4);
+assert(calc("mix").metrics.some(x=>x[0].includes("Water to Add")&&x[1]===180));
 assert.equal(calc("mortar").amount,7);
 assert.equal(calc("brick").amount,1470);
 console.log("PASS: 25+ member-specific quantity checks (units, isolation, formulas, invalid inputs, legacy tools).");
