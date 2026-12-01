@@ -103,17 +103,31 @@ function fieldSet(){
 }
 function renderFields(){
  const v=state[active], fields=fieldSet();
+ // Keep calculations unchanged; present only everyday dimensions and quantities.
+ // Technical coefficients remain editable when explicitly requested.
+ const technical={
+  concrete:new Set(["waste","overlap","slabThickness","topDeduct"]),
+  formwork:new Set(["waste","slabOverlap","slabThickness"]),
+  rebar:new Set(["waste","cover","mainExtra","tieHook","extraMain","extraDist","vertExtra","horizExtra","helixExtra","helixHook","extra"]),
+  brick:new Set(["dry","density","bag","cement","sand","joint","brickWaste","mortarWaste","brickL","brickH","brickT","wallT"]),
+  mortar:new Set(["dry","density","bag","cement","sand","waste"]),
+  mix:new Set(["wc","waterPerM3","bag","waste","sandShare","airPercent","sandMoisture","stoneMoisture","cementSg","sandSg","stoneSg","sandBulk","stoneBulk"])
+ };
+ const complex=technical[active]||new Set();
+ const simplified=fields.map(f=>({
+  ...f,advanced:!!f.advanced||complex.has(f.id)&&!(active==="brick"&&state.brick?.type==="custom"&&["brickL","brickH","brickT","wallT"].includes(f.id))
+ }));
  const member=(active==="concrete"||active==="formwork")&&window.MiiMemberDetail;
  const rebar=active==="rebar"&&window.MiiRebarDetail;
  const masonry=(active==="brick"||active==="mortar")&&window.MiiWallMaterials;
  $("fields").replaceChildren();
- const advancedPanel=active==="mix"?document.createElement("details"):null;
+ const advancedPanel=simplified.some(f=>f.advanced)?document.createElement("details"):null;
  const advancedGrid=advancedPanel?document.createElement("div"):null;
  if(advancedPanel){
   advancedPanel.className="advanced-parameters";
   advancedGrid.className="advanced-grid";
  }
- fields.forEach(f=>{
+ simplified.forEach(f=>{
   const model=member&&f.id!=="type"?window.MiiMemberDetail.memberStore(v,active):
     rebar&&f.id!=="type"?window.MiiRebarDetail.current(v):
     masonry?window.MiiWallMaterials.model(state,active,f.id):v;
@@ -145,7 +159,7 @@ function renderFields(){
  });
  if(advancedPanel){
   const toggle=document.createElement("summary");
-  toggle.textContent="ការកំណត់បន្ថែមសម្រាប់អ្នកជំនាញ / Advanced Settings";
+  toggle.textContent="⚙ ការកំណត់បច្ចេកទេស (សម្រាប់អ្នកជំនាញប៉ុណ្ណោះ)";
   advancedPanel.append(toggle,advancedGrid);
   $("fields").appendChild(advancedPanel);
  }
@@ -256,7 +270,7 @@ function calculate(){
    const row=document.createElement("div");row.className="metric";const a=document.createElement("div");a.className="name";a.textContent=name;const b=document.createElement("div");b.className="value";b.textContent=fmt(value);
    const units=document.createElement("small");units.textContent=" "+unitText;b.appendChild(units);row.append(a,b);metrics.appendChild(row);
   }
-  $("formulaText").textContent=result.formula;
+  $("formulaText").textContent="";
   $("addItem").disabled=false;$("copyResult").disabled=false;$("useForMix").hidden=!(active==="concrete");
   $("useForPlaster").hidden=active!=="brick";
  }catch(e){
@@ -306,7 +320,7 @@ function resultText(){
  ):current.metrics;
  return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+
  metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+
- (active==="mix"?"":("\n"+current.formula));
+ "";
 }
 $("copyResult").addEventListener("click",async()=>{if(!current)return;const txt=resultText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error("Clipboard unavailable");await navigator.clipboard.writeText(txt);showToast("ចម្លងលទ្ធផលរួចរាល់");}catch(e){window.prompt("ចម្លងអត្ថបទខាងក្រោម",txt);}});
 /* Each calculator has its own takeoff table. Stored legacy entries without
