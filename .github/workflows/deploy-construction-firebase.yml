@@ -1,0 +1,35 @@
+name: Deploy Mii mama Construction to Firebase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "construction/**"
+      - ".github/workflows/deploy-construction-firebase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIIMAMADAILYREPORT }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Deployment disabled until Firebase access is configured
+        if: ${{ env.FIREBASE_ACCOUNT == '' }}
+        run: echo "Firebase service account GitHub secret not configured. GitHub source is ready; Firebase Hosting was not changed."
+
+      - name: Deploy Firebase Hosting
+        if: ${{ env.FIREBASE_ACCOUNT != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIIMAMADAILYREPORT }}
+          projectId: miimamadailyreport
+          channelId: live
+          entryPoint: ./construction
