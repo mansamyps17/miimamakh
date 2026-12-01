@@ -268,6 +268,43 @@
   }else box(-1.75,-1.1,0,3.5,2.2,.4,paint,alpha);
   return s;
  }
+ /* Softly scale visual proportions with edited dimensions, while keeping tiny
+    thicknesses readable. The preview is schematic, never a scaled drawing. */
+ function resizeScene(model,data){
+  const v=data?.values||{},wall=data?.wall||{};
+  const t=data?.type,tab=data?.tab;
+  const safe=(x,f)=>{const n=Number(x);return Number.isFinite(n)&&n>0?n:f;};
+  const factor=(x,base)=>Math.max(.55,Math.min(1.65,Math.sqrt(safe(x,base)/base)));
+  let x=1,y=1,z=1;
+  if(tab==="mix"){
+   const f=factor(v.volume,1);x=f;y=f;z=f;
+  }else if(tab==="brick"||tab==="mortar"){
+   x=factor(wall.length,10);z=factor(wall.height,3);
+  }else if(t==="column"){
+   x=factor(v.shape==="round"?v.diameter:v.width,v.shape==="round"?400:300);
+   y=factor(v.shape==="round"?v.diameter:v.depth,v.shape==="round"?400:300);
+   z=factor(v.height,3);
+  }else if(t==="beam"){
+   x=factor(v.length,6);y=factor(v.width,250);z=factor(v.depth,500);
+  }else if(t==="slab"){
+   x=factor(v.length,6);y=factor(v.width,4);
+   z=factor(v.thickness,120);
+  }else if(t==="footing"){
+   x=factor(v.length,2);y=factor(v.width,2);z=factor(v.thickness,500);
+   if(v.shape==="round"){x=factor(v.diameter,1600);y=x;}
+  }else if(t==="wall"){
+   x=factor(v.length,10);z=factor(v.height,3);
+   y=factor(v.thickness,200);
+  }else if(t==="pile"){
+   x=factor(v.diameter,400);y=x;z=factor(v.depth??v.height,12);
+  }else if(t==="stair"){
+   x=factor(v.treads,12);z=factor(v.riser,170);
+   y=factor(v.width,1.2);
+  }
+  const all=new Set(model.points);
+  for(const point of all){point[0]*=x;point[1]*=y;point[2]*=z;}
+  return model;
+ }
  function projection(scene,yaw,elevation,viewportW,viewportH,zoom){
   const pts=scene.points.length?scene.points:[[0,0,0],[1,1,1]];
   const xmin=Math.min(...pts.map(p=>p[0])),xmax=Math.max(...pts.map(p=>p[0]));
@@ -348,7 +385,7 @@
   const paint=()=>draw(canvas,model,yaw,elevation,scale);
   function update(next){
    data=next||data;
-   model=scene(data.tab,data.type,data.values,data.wall);
+   model=resizeScene(scene(data.tab,data.type,data.values,data.wall),data);
    if(title)title.textContent=model.name;
    if(detail)detail.textContent=model.dimensions+" · រូបភាព 3D គំរូ (មិនមែនប្លង់តាមខ្នាតពិត)";
    if(legend&&root.document){
