@@ -189,31 +189,140 @@ $("resetFields").addEventListener("click",()=>{
 $("useForMix").addEventListener("click",()=>{if(!current||!Number.isFinite(current.mixVolume))return;state.mix.volume=round(current.mixVolume,5);saveForms();switchTab("mix");$("fields").scrollIntoView({behavior:"smooth",block:"nearest"});});
 function resultText(){if(!current)return "";return cfg[active].title+"\n"+current.title+": "+fmt(current.amount)+" "+current.unit+"\n"+current.metrics.map(m=>m[0]+": "+fmt(m[1])+" "+m[2]).join("\n")+"\n"+current.formula;}
 $("copyResult").addEventListener("click",async()=>{if(!current)return;const txt=resultText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error("Clipboard unavailable");await navigator.clipboard.writeText(txt);showToast("ចម្លងលទ្ធផលរួចរាល់");}catch(e){window.prompt("ចម្លងអត្ថបទខាងក្រោម",txt);}});
-function renderTable(){
- const tbody=$("items");tbody.replaceChildren();$("entryCount").textContent=String(items.length);
- if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="មិនទាន់មានបរិមាណក្នុងបញ្ជីទេ។";tr.appendChild(td);tbody.appendChild(tr);return;}
- items.forEach((item,i)=>{
-  const tr=document.createElement("tr");
-  for(const [value,cls] of [[i+1,""],[item.title,""],[item.detail,"detail"],[fmt(item.qty),"right"],[item.unit,""]]){
-   const td=document.createElement("td");td.textContent=String(value);if(cls)td.className=cls;tr.appendChild(td);
+/* Each calculator has its own takeoff table. Stored legacy entries without
+ * a category are assigned by their saved title at display/export time,
+ * without deleting or rewriting existing browser records. */
+const GROUPS=window.MiiTakeoffGroups;
+function takeoffRows(category){
+ return GROUPS.partition(items)[category]||[];
+}
+function makeTextNode(tag,text,className){
+ const el=document.createElement(tag);
+ el.textContent=String(text);
+ if(className)el.className=className;
+ return el;
+}
+function renderTable(focusCategory=""){
+ const container=$("takeoffGroups");
+ const expanded=new Map([...container.querySelectorAll("details[data-category]")].map(el=>[el.dataset.category,el.open]));
+ const categories=GROUPS.partition(items);
+ container.replaceChildren();
+ $("entryCount").textContent=String(items.length);
+ for(const c of GROUPS.categories){
+  const entries=categories[c.key];
+  const section=document.createElement("details");
+  section.className="takeoff-group";
+  section.dataset.category=c.key;
+  section.open=focusCategory===c.key?true:(expanded.has(c.key)?expanded.get(c.key):(entries.length>0||c.key===active));
+  const heading=document.createElement("summary");
+  heading.className="takeoff-group-heading";
+  const left=document.createElement("span");left.className="group-name";
+  left.append(makeTextNode("span",c.name,"group-label"),makeTextNode("span",c.english,"group-english"));
+  const count=makeTextNode("span",entries.length+" ជួរ / rows","group-count");
+  const right=document.createElement("span");right.className="group-summary";
+  const totalCategory=["concrete","rebar","formwork"].includes(c.key);
+  if(entries.length&&totalCategory){
+   const totals=GROUPS.totals(entries);
+   right.textContent=totals.map(x=>fmt(x.quantity)+" "+x.unit).join(" · ");
+  }else if(entries.length){
+   right.textContent="សម្ភារៈ "+entries.length+" មុខ";
+  }else{
+   right.textContent="មិនទាន់មានទិន្នន័យ";
   }
-  const td=document.createElement("td");td.className="no-print";const del=document.createElement("button");del.className="del";del.type="button";del.textContent="×";del.title="លុបចេញពីបញ្ជី";del.setAttribute("aria-label","លុប "+item.title);del.addEventListener("click",()=>{items.splice(i,1);saveItems();renderTable();});td.appendChild(del);tr.appendChild(td);tbody.appendChild(tr);
- });
+  heading.append(left,count,right,makeTextNode("span","⌄","group-chevron"));
+  section.appendChild(heading);
+  const body=document.createElement("div");body.className="takeoff-group-body";
+  if(!entries.length){
+   body.appendChild(makeTextNode("p","មិនទាន់មានបរិមាណសម្រាប់ "+c.name+" ទេ។ បញ្ចូលទិន្នន័យពីការគណនាខាងលើ ដើម្បីបន្ថែម។","group-empty"));
+  }else{
+   const actions=document.createElement("div");actions.className="group-actions no-print";
+   const exportButton=document.createElement("button");exportButton.type="button";exportButton.className="group-export";
+   exportButton.textContent="↓ Export "+c.english+" CSV";
+   exportButton.addEventListener("click",()=>exportRows(c.key));
+   actions.appendChild(exportButton);body.appendChild(actions);
+   const scroll=document.createElement("div");scroll.className="table-scroll";
+   const table=document.createElement("table");table.className="group-table";
+   const thead=document.createElement("thead"),hr=document.createElement("tr");
+   for(const [title,css] of [["#",""],["មុខការងារ / Item",""],["ពណ៌នា / Detail",""],["បរិមាណ / Quantity","right"],["ឯកតា / Unit",""],["លុប","no-print"]]){
+    const th=makeTextNode("th",title,css);hr.appendChild(th);
+   }
+   thead.appendChild(hr);table.appendChild(thead);
+   const tbody=document.createElement("tbody");
+   entries.forEach((item,i)=>{
+    const tr=document.createElement("tr");
+    for(const [value,cls] of [[i+1,""],[item.title,""],[item.detail,"detail"],[fmt(item.qty),"right"],[item.unit,""]]){
+     tr.appendChild(makeTextNode("td",value??"",cls));
+    }
+    const cell=document.createElement("td");cell.className="no-print";
+    const del=document.createElement("button");del.className="del";del.type="button";
+    del.textContent="×";del.title="លុបចេញពីតារាង "+c.name;del.setAttribute("aria-label","លុប "+item.title);
+    del.addEventListener("click",()=>{
+      const index=items.indexOf(item);
+      if(index<0)return;
+      items.splice(index,1);saveItems();renderTable(c.key);
+      showToast("បានលុបទិន្នន័យចេញពីតារាង "+c.name);
+    });
+    cell.appendChild(del);tr.appendChild(cell);tbody.appendChild(tr);
+   });
+   table.appendChild(tbody);
+   if(totalCategory){
+    const sums=GROUPS.totals(entries);
+    if(sums.length){
+     const foot=document.createElement("tfoot"),fr=document.createElement("tr");
+     const name=makeTextNode("td","សរុប / Subtotal","subtotal-label");name.colSpan=3;fr.appendChild(name);
+     fr.appendChild(makeTextNode("td",sums.map(x=>fmt(x.quantity)).join(" / "),"right subtotal-value"));
+     fr.appendChild(makeTextNode("td",sums.map(x=>x.unit).join(" / "),"subtotal-unit"));
+     const last=makeTextNode("td","","no-print");fr.appendChild(last);foot.appendChild(fr);table.appendChild(foot);
+    }
+   }
+   scroll.appendChild(table);body.appendChild(scroll);
+  }
+  section.appendChild(body);container.appendChild(section);
+ }
 }
 $("addItem").addEventListener("click",()=>{
  if(!current)return;if(items.length+current.lines.length>1000){showToast("បញ្ជីបរិមាណពេញហើយ");return;}
  const stamp=Date.now();
- const added=current.lines.map((x,i)=>({id:stamp+"-"+i,title:x.title,detail:x.detail,qty:x.qty,unit:x.unit}));
- items.push(...added);saveItems();renderTable();showToast("បានបន្ថែម "+added.length+" ជួរទៅបញ្ជីបរិមាណ");
+ const added=current.lines.map((x,i)=>({id:stamp+"-"+i,category:active,title:x.title,detail:x.detail,qty:x.qty,unit:x.unit}));
+ items.push(...added);saveItems();renderTable(active);showToast("បានបន្ថែម "+added.length+" ជួរទៅតារាង "+cfg[active].title);
 });
-$("clearItems").addEventListener("click",()=>{if(!items.length)return;if(!confirm("លុបបញ្ជីបរិមាណទាំងអស់មែនទេ? ការលុបនេះមិនអាចត្រឡប់វិញបានទេ។"))return;items=[];saveItems();renderTable();showToast("បញ្ជីត្រូវបានលុប");});
-function csvSafe(value){let s=String(value??"");if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
-$("exportCsv").addEventListener("click",()=>{
+$("clearItems").addEventListener("click",()=>{
+ if(!items.length)return;
+ if(!confirm("លុបបញ្ជីបរិមាណគ្រប់ប្រភេទទាំងអស់មែនទេ? ទិន្នន័យដែលបានរក្សាទុកក្នុង Browser នឹងត្រូវលុបចោល។"))return;
+ items=[];saveItems();renderTable();showToast("បានលុបទិន្នន័យក្នុងតារាងទាំងអស់");
+});
+function csvSafe(value){
+ let s=String(value??"");
+ if(/^[\\s]*[=+@-]/.test(s))s="'"+s;
+ return '"'+s.replace(/"/g,'""')+'"';
+}
+function exportRows(onlyCategory=""){
+ const groups=GROUPS.partition(items);
+ const rows=[["Category / ប្រភេទ","No.","Item / មុខការងារ","Detail / ពណ៌នា","Quantity / បរិមាណ","Unit / ឯកតា"]];
+ for(const category of GROUPS.categories){
+  if(onlyCategory&&category.key!==onlyCategory)continue;
+  const records=groups[category.key];
+  for(let i=0;i<records.length;i++){
+   const x=records[i];
+   rows.push([category.name+" / "+category.english,i+1,x.title,x.detail,x.qty,x.unit]);
+  }
+ }
+ if(rows.length===1){showToast("មិនមានទិន្នន័យសម្រាប់ Export");return;}
+ const csv="\\uFEFF"+rows.map(row=>row.map(csvSafe).join(",")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="MiiMama-Quantity-Takeoff"+(onlyCategory?"-"+onlyCategory:"-All")+".csv";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ showToast("បានទាញយក CSV ដែលរៀបចំតាមប្រភេទការងារ");
+}
+$("exportCsv").addEventListener("click",()=>exportRows());
+$("printTakeoff").addEventListener("click",()=>{
  if(!items.length){showToast("សូមបញ្ចូលបរិមាណក្នុងបញ្ជីជាមុន");return;}
- const rows=[["No.","Item / មុខការងារ","Detail / ពណ៌នា","Quantity / បរិមាណ","Unit / ឯកតា"],...items.map((x,i)=>[i+1,x.title,x.detail,x.qty,x.unit])];
- const csv="\uFEFF"+rows.map(r=>r.map(csvSafe).join(",")).join("\r\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="MiiMama-Quantity-Takeoff.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);showToast("បានទាញយក CSV សម្រាប់បើកក្នុង Excel");
+ const panels=[...document.querySelectorAll("#takeoffGroups details")];
+ const openState=panels.map(x=>x.open);
+ panels.forEach(x=>x.open=true);
+ window.addEventListener("afterprint",()=>panels.forEach((x,i)=>{x.open=openState[i];}),{once:true});
+ requestAnimationFrame(()=>window.print());
 });
-$("printTakeoff").addEventListener("click",()=>{if(!items.length){showToast("សូមបញ្ចូលបរិមាណក្នុងបញ្ជីជាមុន");return;}window.print();});
 renderTable();switchTab(active);
 })();
