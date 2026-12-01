@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const path = require("node:path");
 const extSource=fs.readFileSync(path.join(__dirname,"member-detail.js"),"utf8");
 const source=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");
-const patched=source.replace("renderTable();switchTab(active);","globalThis.__quantityTest={cfg,state,calculateValue,setTab:(v)=>{active=v}};");
+const patched=source.replace("\nswitchTab(active);\n})();","\nglobalThis.__quantityTest={cfg,state,calculateValue,setTab:(v)=>{active=v}};\n})();");
 assert.notEqual(patched,source,"Calculator test hook not available");
 const stub={addEventListener(){}};
 const sandbox={
