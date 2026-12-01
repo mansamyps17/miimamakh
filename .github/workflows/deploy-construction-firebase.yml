@@ -41,6 +41,7 @@ jobs:
           node construction/quantity-calculator/quantity-smoke.cjs
           node construction/quantity-calculator/takeoff-grouping-smoke.cjs
           node construction/quantity-calculator/quantity-advanced-smoke.cjs
+          node construction/quantity-calculator/quantity-ui-smoke.cjs
 
       - name: Deploy Firebase Hosting
         if: ${{ env.FIREBASE_ACCOUNT != '' }}
