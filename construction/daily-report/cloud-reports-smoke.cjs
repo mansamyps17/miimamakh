@@ -51,10 +51,10 @@ assert(source.includes('addFolderPdf(projectSummary')&&source.includes('addFolde
 assert(source.includes('actions.append(view,pdf,del)'),"Individual PDF download button");
 assert(html.includes('window.miiMamaDownloadSavedReportsPdf=downloadSavedReportsPdf'),"Combined PDF generator registered");
 assert(html.includes('async function renderA4PageToPdf'),"Single and bulk export share exact A4 capture");
-assert(html.includes('function pdfCaptureScale(page,compact=false)'),"Adaptive HD resolution function exists");
+assert(html.includes("backgroundColor:'#ffffff', scale:3.3"),"Restored original 3.3x PDF capture density");
 assert(html.includes("const imageData=reportTextPage?canvas.toDataURL('image/png')"),"Khmer text remains lossless PNG");
-assert(html.includes("const w=Math.min(2000,Math.round(box.width*photoSampling))"),"Sharper photo pre-processing avoids old 1200px limit");
-assert(html.includes("img.src=fit.toDataURL('image/jpeg',.995)"),"Photo intermediate image quality increased");
+assert(html.includes("const w=Math.min(1200,Math.round(box.width*2.2))"),"Restored original 1200px photo preprocessing limit");
+assert(html.includes("img.src=fit.toDataURL('image/jpeg',.98)"),"Restored original compact intermediate photo quality");
 assert(html.includes('await renderA4PageToPdf(pdf,sourcePages[i],stage,i===0)'),"Existing editor PDF uses the same capture");
 assert(html.includes('id="cloudEditBack"'),"Editor Back action exists");
 assert(html.includes('renderReadOnlyA4(data)')&&html.includes("print.querySelectorAll('.paper')"),"Viewer reuses actual PDF A4 page renderer");
@@ -322,7 +322,7 @@ async function testRealPdfMerger(){
  const window={
   jspdf:{jsPDF:MockPdf},
   html2canvas:async(paper,opts)=>{
-   assert(opts.scale>=3.2&&opts.scale<=4.25,"A4 HD output uses safe adaptive scale");
+   assert.equal(opts.scale,3.3,"Restored pre-HD PDF raster scale for every A4 page");
    captureScales.push(opts.scale);
    return {width:794,height:1123,toDataURL:type=>"data:"+type};
   },
@@ -356,7 +356,7 @@ async function testRealPdfMerger(){
  const finalPdf=pdfDocs.at(-1);
  assert.equal(finalPdf.pages,3,"Combined file has exactly 3 A4 pages");
  assert.deepEqual(finalPdf.images,["PNG","JPEG","PNG"],"Individual pages retain appropriate print/image encoding");
- assert.deepEqual(captureScales.slice(-3),[4.25,3.75,4.25],"Desktop uses 4.25x for text and 3.75x for photos");
+ assert.deepEqual(captureScales.slice(-3),[3.3,3.3,3.3],"Restored original identical 3.3x for all report page types");
  assert.deepEqual(progress.map(x=>x.i),[1,2]);
  assert.equal(downloads.length,1,"A single downloaded PDF for two reports");
  assert.equal(downloads[0].filename,"Gold Residence_2026-12.pdf");
@@ -365,15 +365,15 @@ async function testRealPdfMerger(){
   count:9,filename:"LargeProject.pdf",readAt:async()=>({pages:1})
  });
  assert.equal(large.reports,9);
- assert.deepEqual(captureScales.slice(-9),Array(9).fill(3.7),"Large merged PDF uses memory-safe HD text resolution");
+ assert.deepEqual(captureScales.slice(-9),Array(9).fill(3.3),"Combined annual exports retain original standard raster density");
  assert.equal(downloads.at(-1).filename,"LargeProject.pdf");
  sandbox.navigator.userAgent="iPhone";
  const mobile=await window.miiMamaDownloadSavedReportsPdf({
   count:1,filename:"Mobile.pdf",readAt:async()=>({pages:2})
  });
  assert.equal(mobile.pages,2);
- assert.deepEqual(captureScales.slice(-2),[3.7,3.45],"iPhone uses safe improved text/photo scales");
+ assert.deepEqual(captureScales.slice(-2),[3.3,3.3],"iPhone also uses original PDF raster density");
  assert.equal(doc.getElementById('pdfDownloadHelp')?.hidden,false,"iPhone offers native save/share workflow");
- console.log("PASS: HD 4.25x Khmer pages, 3.75x photo pages, compact 9-report mode and iPhone memory-safe HD");
+ console.log("PASS: restored original standard-size PDF settings, 3.3x across desktop, merged folders and iPhone");
 }
 testCloudLibrary().then(testRealPdfMerger).catch(err=>{console.error(err);process.exitCode=1});
