@@ -78,9 +78,8 @@ Do not use a global allow-all rule. The Drive JSON file is the **editable source
 - Mobile **View Report** uses the **same 794x1123 A4 page geometry** as the desktop/PDF HTML renderer; entire pages are visually scaled proportionally to fit the dialog without changing text layout, page breaks or photo proportions. Buttons **Fit A4 / − / +** and a percentage allow zooming and horizontal scrolling when magnified. Screen rotation resizes fit mode.
 - Source Drive JSON, local Browser archives, Save/Delete behavior, and PDF page contents are unchanged by these display-only changes.
 
-## Higher clarity HD PDF exports
-- All existing PDF entry points (editor PDF, one report, month, year and project combines) share one **adaptive HD** A4 rasterizer. This improves small Khmer glyphs, thin table grid lines and print/zoom detail without changing the report layout or its saved JSON.
-- Text/table pages continue using lossless PNG. On desktop, they now render at **4.25x** source pixel density (previously 3.3x); photo pages render at **3.75x** with near-lossless JPEG quality 0.995. The intermediate photo letterbox resolution now samples up to 2000x1900 pixels instead of the prior ~1200x1100 limit. This cannot restore detail already lost when the original photos were compressed.
-- On iOS devices, the app uses **3.70x text and 3.45x photos** to limit out-of-memory errors. Combined PDFs with more than eight reports automatically switch to the memory-safe HD setting (desktop: 3.70x text, 3.35x photos; iOS: 3.45x text, 3.20x photos).
-- A higher-quality PDF may have a larger file size and take more time to generate, especially with many photographs. Generation still processes only one A4 page at a time and the normal iPhone Share/Save process remains unchanged.
-- The user may need to export again after deployment to obtain the HD version. Previously downloaded PDFs are unaffected. No existing Drive file is overwritten or deleted by changing PDF export quality.
+## Restored original compact PDF quality (2026-12-03)
+- On owner request, PDF export has been **reverted to the exact original standard-size renderer settings before PR #9**: html2canvas scale **3.3x**, photo letterboxing **2.2x** capped at **1200 × 1100**, intermediate photo JPEG quality **0.98**, and final photo page JPEG quality **0.99**. Text/table page images remain **lossless PNG**, just as before the HD enhancement.
+- Applies consistently to single PDF, project/month/year merged PDFs and iOS. The same A4 layout, Khmer typeface, chronological combined PDF ordering and Drive/Browser source content remain unchanged.
+- This reverts only the HD quality change; it does **not** delete/modify saved reports. Existing HD PDF files that users previously downloaded on their device remain there unchanged.
+- File size depends on the number of pages and photos, so files may still be large for long combined projects.
