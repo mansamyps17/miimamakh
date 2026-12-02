@@ -10,7 +10,7 @@ const MIME="application/json";
 const FORMAT="mii-mama-daily-report-v1";
 const FOLDER="Mii mama Daily Reports";
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
-const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,docKey:null,folderId:null,busy:false,reports:[],localReports:[],previewItem:null,previewData:null,activeEdit:null};
+const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,docKey:null,folderId:null,busy:false,reports:[],localReports:[],previewItem:null,previewData:null,activeEdit:null,editingSession:null,editBaseline:null};
 const notices={};
 function status(text,kind="info"){
  const el=$("cloudStatus");
@@ -169,6 +169,7 @@ async function save(){
  if(config.busy)return;
  if(!authReady()){message("សូម Login Google ជាមុន");return;}
  config.busy=true;updateUI();
+ let completedEdit=null;
  try{
   // On refresh the Firebase account persists; the Drive permission is
   // re-requested here, on the first explicit Save click if needed.
@@ -194,10 +195,22 @@ async function save(){
    }catch(e){console.warn("Firestore index not saved; Drive copy is intact",e);}
   }
   window.MiiReportBridge?.markSaved?.();
+  if(config.activeEdit&&config.editingSession){
+   // Update only the confirmed saved item, leaving every other Drive record intact.
+   const file={id,name:snapshot.name,source:"drive",modifiedTime:new Date().toISOString()};
+   config.reports=[file,...config.reports.filter(x=>x.id!==id)];
+   completedEdit=file;
+  }
   status("✓ បានរក្សាទុកទៅ Google Drive — "+snapshot.name,"success");
   message("បានរក្សាទុក Report រួចទៅ Google Drive");
  }catch(e){status("រក្សាទុកមិនបាន៖ "+(e.message||e),"error");}
- finally{config.busy=false;updateUI();}
+ finally{
+  config.busy=false;updateUI();
+  if(completedEdit){
+   finishEditing();
+   status("✓ រក្សាទុកបានជោគជ័យ — ត្រឡប់មក Folder រួចហើយ","success");
+  }
+ }
 }
 
 function updateEditingBar(){
@@ -207,53 +220,36 @@ function updateEditingBar(){
 }
 function closePreview(){
  $("cloudPreview").hidden=true;config.previewItem=null;config.previewData=null;
-}
-function previewField(container,label,value){
- if(value===undefined||value===null||String(value).trim()==="")return;
- const row=document.createElement("div");row.className="cloud-preview-field";
- const b=document.createElement("b");b.textContent=label;
- const val=document.createElement("span");val.textContent=String(value);
- row.append(b,val);container.appendChild(row);
-}
-function previewSection(root,title,fields){
- const section=document.createElement("section");section.className="cloud-preview-section";
- const h=document.createElement("h3");h.textContent=title;
- const content=document.createElement("div");content.className="cloud-preview-fields";
- for(const [label,value] of fields)previewField(content,label,value);
- if(!content.children.length)return;
- section.append(h,content);root.appendChild(section);
+ $("cloudPreviewBody").replaceChildren();
 }
 function showReadOnlyReport(data,item){
  const root=$("cloudPreviewBody");root.replaceChildren();
  $("cloudPreviewTitle").textContent=(data.project||item.project||"Daily Report")+" • "+(data.date||reportDate(item)||"");
- $("cloudPreviewOrigin").textContent=item.source==="browser"?"Browser ចាស់ • មើលប៉ុណ្ណោះ":"Google Drive • មើលប៉ុណ្ណោះ";
- previewSection(root,"ព័ត៌មានគម្រោង",[
-  ["ឈ្មោះគម្រោង",data.project],["ទីតាំង",data.address],["កាលបរិច្ឆេទ",data.date],
-  ["ម្ចាស់គម្រោង",data.owner],["អ្នកម៉ៅការ",data.contractor],
-  ["ម៉ោងព្រឹក",data.morningTime],["ម៉ោងរសៀល",data.afternoonTime]
- ]);
- previewSection(root,"សកម្មភាព និងសុវត្ថិភាព",[
-  ["ការងារសំខាន់",data.majorWork],["បញ្ហា",data.issues],["សុវត្ថិភាព",data.safety],
-  ["អាកាសធាតុព្រឹក",data.weatherAM],["អាកាសធាតុរសៀល",data.weatherPM]
- ]);
- for(const [key,label] of [["manpower","កម្លាំងពលកម្ម"],["equipment","គ្រឿងចក្រ"],["materials","សម្ភារៈ"]]){
-  if(!Array.isArray(data[key])||!data[key].length)continue;
-  const fields=data[key].slice(0,80).map(x=>[String(x.name||"សម្ភារៈ"),key==="manpower"?"ថ្ងៃ "+(x.day??0)+" • យប់ "+(x.night??0):"ចំនួន "+(x.qty??"")+" "+(x.unit||"")]);
-  previewSection(root,label,fields);
+ $("cloudPreviewOrigin").textContent=item.source==="browser"?"Browser ចាស់ • មើលទម្រង់ PDF A4":"Google Drive • មើលទម្រង់ PDF A4";
+ if(!window.MiiReportBridge?.renderReadOnlyA4)throw Error("មិនអាចបង្ហាញទំព័រ A4 បាន");
+ // Use the *same* printable page renderer as PDF export; don't load report into editor.
+ root.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data);
+}
+function finishEditing(){
+ const session=config.editingSession;
+ if(session&&window.MiiReportBridge?.restoreEditorSession){
+  window.MiiReportBridge.restoreEditorSession(session.data,session.dirty);
  }
- previewSection(root,"ហត្ថលេខា",[["រៀបចំដោយ",data.prepared],["ត្រួតពិនិត្យ",data.checked],["អនុម័ត",data.approved]]);
- if(Array.isArray(data.photos)&&data.photos.length){
-  const section=document.createElement("section");section.className="cloud-preview-section";
-  const h=document.createElement("h3");h.textContent="រូបថត ("+data.photos.length+")";
-  const grid=document.createElement("div");grid.className="cloud-preview-photos";
-  for(const photo of data.photos.slice(0,30)){
-   if(typeof photo.src!=="string"||!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo.src))continue;
-   const fig=document.createElement("figure"),img=document.createElement("img"),cap=document.createElement("figcaption");
-   img.src=photo.src;img.alt=String(photo.caption||"រូបភាពការដ្ឋាន");cap.textContent=String(photo.caption||"");
-   fig.append(img,cap);grid.appendChild(fig);
-  }
-  section.append(h,grid);root.appendChild(section);
- }
+ config.docId=session?.docId||null;
+ config.docKey=session?.docKey||null;
+ config.activeEdit=null;config.editingSession=null;config.editBaseline=null;
+ updateEditingBar();
+ $("cloudReportsPanel").hidden=false;
+ renderReportFolders();
+ $("cloudReportsPanel").scrollIntoView?.({behavior:"smooth",block:"start"});
+}
+function backFromEditing(){
+ if(!config.activeEdit||!config.editingSession)return;
+ const current=window.MiiReportBridge?.getState?.();
+ const changed=!!current&&JSON.stringify(current)!==config.editBaseline;
+ if(changed&&!confirm("ការកែប្រែមិនទាន់ Save នឹងមិនត្រូវបានរក្សាទុក។ តើចង់ថយទៅ Folder វិញមែនទេ?"))return;
+ finishEditing();
+ status("✓ បានត្រឡប់ទៅ Folder ដោយមិន Save ការកែថ្មី","success");
 }
 async function readReport(item){
  if(item.source==="browser"){
@@ -285,6 +281,14 @@ async function editPreview(){
  if(window.MiiReportBridge?.isDirty?.()&&!confirm("Report បច្ចុប្បន្នមិនទាន់ Save។ ចង់បើក Report នេះដើម្បីកែឬទេ?"))return;
  config.busy=true;updateUI();
  try{
+  // Preserve the working editor, including unsaved values and original Drive association.
+  if(!config.editingSession){
+   config.editingSession={
+    data:window.MiiReportBridge.getState(),
+    dirty:!!window.MiiReportBridge.isDirty?.(),
+    docId:config.docId,docKey:config.docKey
+   };
+  }
   if(item.source==="browser"){
    await window.MiiReportBridge.openLegacyArchive(item.archiveId);
    config.docId=null;config.docKey=null;
@@ -292,6 +296,7 @@ async function editPreview(){
    window.MiiReportBridge.loadState(data);
    config.docId=item.id;config.docKey=reportName(data);
   }
+  config.editBaseline=JSON.stringify(window.MiiReportBridge.getState());
   config.activeEdit=item;updateEditingBar();closePreview();
   $("cloudReportsPanel").hidden=true;
   status("✓ អាចកែក្នុង Form ខាងក្រោម រួចចុច Save ទៅ Google Drive","success");
@@ -319,7 +324,8 @@ async function deleteReport(item){
    config.reports=config.reports.filter(x=>x.id!==item.id);
   }
   if(config.activeEdit?.source===item.source&&(browser?config.activeEdit.archiveId===item.archiveId:config.activeEdit.id===item.id)){
-   config.activeEdit=null;config.docId=null;config.docKey=null;updateEditingBar();
+   if(config.editingSession)finishEditing();
+   else{config.activeEdit=null;config.docId=null;config.docKey=null;updateEditingBar();}
   }
   if(config.previewItem?.id===item.id)closePreview();
   renderReportFolders();
@@ -452,7 +458,7 @@ async function showReports(){
 }
 async function logout(){
  if(config.auth)await config.auth.signOut();
- config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;config.docKey=null;config.reports=[];config.localReports=[];config.activeEdit=null;closePreview();updateEditingBar();
+ config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;config.docKey=null;config.reports=[];config.localReports=[];config.activeEdit=null;config.editingSession=null;config.editBaseline=null;closePreview();updateEditingBar();
  $("cloudReportsPanel").hidden=true;
  updateUI();status("បានចេញពី Google Account — Report មិនទាន់រក្សាទុកនឹងនៅតែក្នុង Editor");
 }
@@ -465,7 +471,7 @@ async function init(){
   config.auth=firebase.auth();config.db=firebase.firestore();
   await config.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   config.auth.onAuthStateChanged(user=>{
-   if(config.user?.uid!==user?.uid){config.docId=null;config.docKey=null;config.folderId=null;config.reports=[];config.localReports=[];config.token=null;config.tokenUntil=0;config.activeEdit=null;closePreview();updateEditingBar();}
+   if(config.user?.uid!==user?.uid){config.docId=null;config.docKey=null;config.folderId=null;config.reports=[];config.localReports=[];config.token=null;config.tokenUntil=0;config.activeEdit=null;config.editingSession=null;config.editBaseline=null;closePreview();updateEditingBar();}
    config.user=user;updateUI();
    status(user?"✓ បានចូល Google — ចុច Save ឬ My Reports បាន (Drive សុំសិទ្ធិតែពេលចាំបាច់)":"សូម Login ដើម្បីរក្សាទុក Report ទៅ Google Drive");
   });
@@ -482,7 +488,8 @@ $("cloudPreviewEdit").addEventListener("click",editPreview);
 $("cloudPreviewDelete").addEventListener("click",()=>deleteReport(config.previewItem));
 $("cloudPreview").addEventListener("click",e=>{if(e.target===$("cloudPreview"))closePreview();});
 $("cloudEditSave").addEventListener("click",save);
+$("cloudEditBack").addEventListener("click",backFromEditing);
 $("cloudEditDelete").addEventListener("click",()=>deleteReport(config.activeEdit));
-window.MiiCloudReports={newReport(){config.docId=null;config.docKey=null;config.activeEdit=null;updateEditingBar();}};
+window.MiiCloudReports={newReport(){config.docId=null;config.docKey=null;config.activeEdit=null;config.editingSession=null;config.editBaseline=null;updateEditingBar();}};
 init();
 })();
