@@ -20,7 +20,8 @@ function message(text){if(typeof window.notify==="function")window.notify(text);
 function authReady(){return config.auth&&config.user;}
 function updateUI(){
  const user=config.user;
- $("googleLogin").hidden=!!user;
+ $("googleLogin").hidden=false;
+ $("googleLogin").textContent=user?"↻ ភ្ជាប់សិទ្ធិ Drive ឡើងវិញ":"ចូលប្រើជាមួយ Google";
  $("googleLogout").hidden=!user;
  $("driveSave").disabled=!user||config.busy;
  $("driveReports").disabled=!user||config.busy;
