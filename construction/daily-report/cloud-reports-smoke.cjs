@@ -103,6 +103,6 @@ async function testCloudLibrary(){
  search.value="2025";search.listeners.input();
  assert.equal(root.children.length,1,"Search narrows year folders");
  assert(meta.textContent.includes("2 / 4"),"Search counts match");
- assert(calls.filter(u=>new URL(u).searchParams.get("q")?.includes("'folder' in parents")).length===2,"Fetches all Drive pages");
+ assert(calls.filter(u=>new URL(u,"https://miimamadailyreport.web.app").searchParams.get("q")?.includes("'folder' in parents")).length===2,"Fetches all Drive pages");
 }
 testCloudLibrary().then(()=>console.log("PASS: all-pages Drive list, year/month groups, chronological sort, search, connected UI")).catch(err=>{console.error(err);process.exitCode=1});
