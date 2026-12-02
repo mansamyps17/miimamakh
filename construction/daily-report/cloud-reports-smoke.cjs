@@ -44,6 +44,12 @@ assert(source.includes('config.db.collection("users").doc(config.user.uid)'),"Fi
 assert(source.includes('config.docId=id'),"Subsequent Save must update same Drive report");
 assert(source.includes('window.MiiReportBridge.loadState(data)'),"Only explicit Edit loads Drive report into editor");
 assert(source.includes('createDriveFile')&&source.includes('updateDriveFile'),"Manual save should create and update Drive documents");
+assert(html.includes('id="cloudEditBack"'),"Editor Back action exists");
+assert(html.includes('renderReadOnlyA4(data)')&&html.includes("print.querySelectorAll('.paper')"),"Viewer reuses actual PDF A4 page renderer");
+assert(source.includes('root.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data)'),"Preview receives the original A4 layout");
+assert(source.includes('function backFromEditing()')&&source.includes('function finishEditing()'),"Back restores original draft");
+assert(source.includes('if(completedEdit)')&&source.includes('finishEditing()'),"Only successful edit Save returns to folders");
+
 const all=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(Boolean);
 for(let i=0;i<all.length;i++)new vm.Script(all[i],{filename:"index-inline-"+i+".js"});
 console.log("PASS: Google sign-in, per-user Drive save/reopen, no automatic persistence, legacy draft preserved, valid inline JS.");
@@ -53,7 +59,7 @@ console.log("PASS: Google sign-in, per-user Drive save/reopen, no automatic pers
 
 async function testCloudLibrary(){
  const nodes=new Map(),calls=[],driveTrash=[],localTrash=[],newUploads=[],authCalls=[];
- let allowDelete=true;
+ let allowDelete=true,failNextSave=false;
  function el(tag="div"){return {tag,children:[],listeners:{},hidden:false,disabled:false,open:false,value:"",textContent:"",title:"",dataset:{},
   append(...items){this.children.push(...items)},appendChild(item){this.children.push(item);return item},replaceChildren(...items){this.children=items},
   addEventListener(event,fn){this.listeners[event]=fn},setAttribute(){}};
@@ -84,12 +90,14 @@ async function testCloudLibrary(){
   {id:"report:old",project:"Old Local",date:"2025-04-01",updatedAt:1731000000000}
  ];
  const state={project:"Untouched Draft",date:"2026-12-04",photos:[],manpower:[],equipment:[]};
- let dirty=false,loaded=0;
+ let dirty=true,loaded=0,restored=0,a4Calls=0;
  const window={firebase,MiiReportBridge:{
   isDirty:()=>dirty,
   getState:()=>JSON.parse(JSON.stringify(state)),
   markSaved:()=>{dirty=false},
   loadState:data=>{Object.assign(state,data);loaded++;dirty=false},
+  renderReadOnlyA4:data=>{a4Calls++;return '<section class="paper report-page">A4 '+data.project+'</section>';},
+  restoreEditorSession:(data,wasDirty)=>{for(const key of Object.keys(state))delete state[key];Object.assign(state,JSON.parse(JSON.stringify(data)));dirty=wasDirty;restored++;},
   listLegacyArchives:async()=>browserReports,
   getLegacyArchiveData:async id=>{const r=browserReports.find(x=>x.id===id);if(!r)throw Error("Archive missing");return {...r,photos:[],manpower:[],equipment:[]}},
   openLegacyArchive:async id=>{const r=browserReports.find(x=>x.id===id);Object.assign(state,r)},
@@ -110,7 +118,10 @@ async function testCloudLibrary(){
    const body=JSON.parse(options.body);assert.equal(body.trashed,true);driveTrash.push(url.pathname.split("/").pop());data={id:driveTrash.at(-1),trashed:true};
   }
   else if(uri.includes("/upload/drive/v3/files")&&options.method==="POST"){newUploads.push("create");data={id:"new-1"};}
-  else if(uri.includes("/upload/drive/v3/files/")&&options.method==="PATCH")data={id:"dec"};
+  else if(uri.includes("/upload/drive/v3/files/")&&options.method==="PATCH"){
+   if(failNextSave){failNextSave=false;throw Error("simulated save failure");}
+   data={id:"dec"};
+  }
   else if(options.method==="PATCH")data={id:"dec"};
   else throw Error("Unexpected URL "+uri);
   return {ok:true,status:200,json:async()=>data};
@@ -144,34 +155,61 @@ async function testCloudLibrary(){
  const row=rowByName("2026-12-02 - Building Project A");
  assert(row,"Target Report exists");
  await row.children[1].children[0].listeners.click(); // View
- assert.equal(document.getElementById("cloudPreview").hidden,false,"Read-only overlay shown");
+ assert.equal(document.getElementById("cloudPreview").hidden,false,"Read-only A4 overlay shown");
  assert.equal(state.project,"Untouched Draft","View must not replace draft");
  assert.equal(loaded,0,"View must not open editor");
+ assert.equal(a4Calls,1,"A4 printer renderer invoked");
+ assert(document.getElementById("cloudPreviewBody").innerHTML.includes('class="paper report-page"'),"Uses PDF-like A4 page");
  assert.equal(document.getElementById("cloudPreviewTitle").textContent,"Building Project A • 2026-12-02");
  await document.getElementById("cloudPreviewEdit").listeners.click();
  assert.equal(document.getElementById("cloudPreview").hidden,true);
  assert.equal(document.getElementById("cloudEditingBar").hidden,false);
  assert.equal(state.project,"Building Project A","Edit loads data only on click");
  assert.equal(loaded,1);
- await document.getElementById("cloudEditSave").listeners.click();
- assert.equal(newUploads.length,0,"Unchanged report Save updates existing Drive file");
+ state.majorWork="Unsaved edits";
  allowDelete=false;
- await document.getElementById("cloudEditDelete").listeners.click();
+ await document.getElementById("cloudEditBack").listeners.click();
+ assert.equal(document.getElementById("cloudEditingBar").hidden,false,"Cancelled Back leaves editor active");
+ assert.equal(state.majorWork,"Unsaved edits","Cancelled Back leaves edits intact");
+ allowDelete=true;
+ await document.getElementById("cloudEditBack").listeners.click();
+ assert.equal(document.getElementById("cloudEditingBar").hidden,true,"Back closes edit mode");
+ assert.equal(document.getElementById("cloudReportsPanel").hidden,false,"Back opens folder browser");
+ assert.equal(state.project,"Untouched Draft","Back restores original draft");
+ assert.equal(state.date,"2026-12-04","Back preserves original draft date");
+ assert.equal(dirty,true,"Back preserves original unsaved indicator");
+ assert.equal(restored,1,"Back restores editor exactly once");
+ await rowByName("2026-12-02 - Building Project A").children[1].children[0].listeners.click();
+ await document.getElementById("cloudPreviewEdit").listeners.click();
+ state.majorWork="Edited and saved";
+ failNextSave=true;
+ await document.getElementById("cloudEditSave").listeners.click();
+ assert.equal(document.getElementById("cloudEditingBar").hidden,false,"Failed Save keeps editor open");
+ assert.equal(state.majorWork,"Edited and saved","Failed Save keeps unsaved edits");
+ await document.getElementById("cloudEditSave").listeners.click();
+ assert.equal(newUploads.length,0,"Same date/project updates existing Drive file");
+ assert.equal(document.getElementById("cloudEditingBar").hidden,true,"Successful Save closes edit toolbar");
+ assert.equal(document.getElementById("cloudReportsPanel").hidden,false,"Successful Save returns to folders");
+ assert.equal(state.project,"Untouched Draft","Successful Save restores earlier draft");
+ assert.equal(dirty,true,"Successful Save preserves earlier unsaved draft state");
+ assert.equal(restored,2,"Successful Save restores editor once");
+ assert(meta.textContent.includes("5 / 5"),"List still contains all reports");
+ allowDelete=false;
+ await rowByName("2026-12-02 - Building Project A").children[1].children[1].listeners.click();
  assert.equal(driveTrash.length,0,"Cancel means no Drive deletion");
  allowDelete=true;
- await document.getElementById("cloudEditDelete").listeners.click();
+ await rowByName("2026-12-02 - Building Project A").children[1].children[1].listeners.click();
  assert.deepEqual(driveTrash,["dec"],"Deletion only moves selected report to Drive Trash");
- assert.equal(document.getElementById("cloudEditingBar").hidden,true);
  assert(meta.textContent.includes("4 / 4"),"Deleted Drive item removed from display");
  const localRow=rowByName("2026-11-17 - Building Project A");
  assert(localRow,"Local Browser report remains available");
  await localRow.children[1].children[0].listeners.click();
- assert.equal(state.date,"2026-12-02","Viewing local archive must not replace draft");
+ assert.equal(state.date,"2026-12-04","Viewing local archive must preserve the previously restored working draft");
  await document.getElementById("cloudPreviewDelete").listeners.click();
  assert.deepEqual(localTrash,["report:nov"],"Browser archive moved to Browser Trash after confirmation");
  assert(meta.textContent.includes("3 / 3"));
  const search=document.getElementById("cloudReportsSearch");search.value="Bridge";search.listeners.input();
  assert.equal(root.children.length,1,"Search by project name");
- console.log("PASS: project/year/month folders, view-only, explicit edit/save, confirmed Drive+Browser trash, cancellation, data safety");
+ console.log("PASS: A4 PDF-style view, Back restores draft, failed Save stays in editor, successful Save returns folders, safe Drive/Browser trash");
 }
 testCloudLibrary().catch(err=>{console.error(err);process.exitCode=1});

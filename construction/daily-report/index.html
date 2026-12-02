@@ -383,7 +383,8 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 .cloud-editing-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#edf5fa;border-bottom:1px solid #cadfe9}
 .cloud-editing-bar strong{font-size:12px;color:#244c61;margin-right:auto}
 .cloud-editing-bar button{border:1px solid #b9cad4;background:#fff;color:#244c61;border-radius:8px;padding:9px 12px;font-weight:750;cursor:pointer}
-.cloud-editing-bar button:first-of-type{background:#265369;color:#fff}
+.cloud-editing-bar #cloudEditSave{background:#265369;color:#fff}
+.cloud-editing-bar .cloud-back-btn{background:#fff;color:#234c63;border-color:#aac4d1}
 .cloud-preview-overlay{position:fixed;inset:0;z-index:5000;background:rgba(16,33,46,.62);padding:20px;display:flex;justify-content:center;align-items:center}
 .cloud-preview-dialog{background:#fff;width:min(900px,100%);max-height:92vh;overflow:auto;border-radius:15px;box-shadow:0 15px 65px #06182355;display:flex;flex-direction:column}
 .cloud-preview-top{position:sticky;top:0;z-index:1;background:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 19px;border-bottom:1px solid #dce5ec}
@@ -414,6 +415,20 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
  .cloud-report-actions{margin-left:auto}
 }
 
+
+/* PDF-faithful report viewer: the same A4 HTML as the export preview. */
+#cloudPreviewBody.cloud-preview-body{display:block;background:#e7edf0;overflow:auto;padding:20px 12px}
+#cloudPreviewBody .paper{zoom:.90!important;transform:none!important;margin:0 auto 20px!important;box-shadow:0 6px 28px rgba(26,43,57,.16)!important;break-after:auto!important;page-break-after:auto!important}
+#cloudPreviewBody .mobile-page-wrap{display:contents!important}
+@media(max-width:920px){#cloudPreviewBody .paper{zoom:.72!important}}
+@media(max-width:680px){
+ #cloudPreviewBody.cloud-preview-body{padding:12px 4px}
+ #cloudPreviewBody .paper{zoom:.39!important;margin:0 auto 12px!important}
+ .cloud-editing-bar{gap:8px}
+ .cloud-editing-bar #cloudEditingName{flex:1 1 100%;order:-1}
+}
+@media print{#cloudPreview,#cloudEditingBar{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -421,7 +436,7 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 <header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Google Drive • Manual Save</small></div></div><div class="toolbar"><a class="btn home-link" href="../" aria-label="ត្រឡប់ទៅទំព័រដើម">⌂ ទំព័រដើម</a><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">មិនទាន់រក្សាទុកទៅ Drive</span><button type="button" class="btn" id="googleLogin">ចូលប្រើជាមួយ Google</button><span id="cloudAccount" class="cloud-account">មិនទាន់ភ្ជាប់ Google Account</span><button type="button" class="btn" id="googleLogout" hidden>ចេញពី Account</button><button type="button" class="btn btn-primary" id="driveSave" disabled>☁ រក្សាទុកទៅ Google Drive</button><button type="button" class="btn" id="driveReports" disabled>របាយការណ៍របស់ខ្ញុំ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn">ទាញយក PDF</button></div></header>
 <section class="cloud-status-bar"><span id="cloudStatus" role="status" aria-live="polite">Google Drive — ចូលប្រើ ដើម្បីរក្សាទុកដោយដៃ</span><small>មិនមាន Auto Save ទៅ Cloud ឬ Browser ទេ។ សូមចុច «រក្សាទុកទៅ Google Drive» ពេលចង់រក្សាទុក។</small></section>
 <section class="cloud-editing-bar" id="cloudEditingBar" hidden aria-label="កំពុងកែរបាយការណ៍">
-  <strong id="cloudEditingName">កំពុងកែ Report</strong><button type="button" id="cloudEditSave">☁ រក្សាទុកទៅ Drive</button><button type="button" id="cloudEditDelete" class="cloud-danger-btn">លុប Report</button>
+  <button type="button" id="cloudEditBack" class="cloud-back-btn">← ថយក្រោយ</button><strong id="cloudEditingName">កំពុងកែ Report</strong><button type="button" id="cloudEditSave">☁ រក្សាទុកទៅ Drive</button><button type="button" id="cloudEditDelete" class="cloud-danger-btn">លុប Report</button>
 </section>
 <section class="cloud-reports-panel" id="cloudReportsPanel" hidden>
   <div class="cloud-reports-head"><strong>របាយការណ៍របស់ខ្ញុំ / My Reports</strong><button type="button" class="btn" id="cloudReportsClose">បិទ</button></div>
@@ -966,6 +981,25 @@ restoreDraft();
 // Manual saving only: do not flush data when tab closes or phone sleeps.
 window.MiiReportBridge={
  getState(){return JSON.parse(JSON.stringify(state));},
+ renderReadOnlyA4(data){
+  // Generate exactly the printable A4 pages, then synchronously restore the editor.
+  // Do not change form fields, dirty status or Drive metadata.
+  const previousState=state,print=E('printDocument'),previousMarkup=print.innerHTML;
+  try{
+   state=safeArchiveData(data);
+   renderPreview();
+   return [...print.querySelectorAll('.paper')].map(page=>page.outerHTML).join('');
+  }finally{
+   state=previousState;
+   print.innerHTML=previousMarkup;
+  }
+ },
+ restoreEditorSession(data,wasDirty){
+  resetTo(safeArchiveData(data));
+  reportDirty=!!wasDirty;
+  setSaveStatus(wasDirty?'● Report បច្ចុប្បន្នមិនទាន់ Save':'✓ បានត្រឡប់ទៅ Report មុន');
+ },
+
  async listLegacyArchives(){
   try{return (await archiveList()).map(x=>({id:x.id,date:x.data?.date||'',project:x.data?.project||'Daily Report',updatedAt:x.updatedAt}));}
   catch(e){console.warn('Legacy archive unavailable',e);return [];}
@@ -1307,5 +1341,5 @@ E('exportExcel').addEventListener('click',exportExcel);
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./cloud-reports.js?v=project-library-20261202"></script>
+<script src="./cloud-reports.js?v=back-a4-return-20261202"></script>
 </body></html>
