@@ -452,7 +452,7 @@ async function showReports(){
 }
 async function logout(){
  if(config.auth)await config.auth.signOut();
- config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;config.docKey=null;config.reports=[];config.localReports=[];
+ config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;config.docKey=null;config.reports=[];config.localReports=[];config.activeEdit=null;closePreview();updateEditingBar();
  $("cloudReportsPanel").hidden=true;
  updateUI();status("បានចេញពី Google Account — Report មិនទាន់រក្សាទុកនឹងនៅតែក្នុង Editor");
 }
@@ -465,7 +465,7 @@ async function init(){
   config.auth=firebase.auth();config.db=firebase.firestore();
   await config.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   config.auth.onAuthStateChanged(user=>{
-   if(config.user?.uid!==user?.uid){config.docId=null;config.docKey=null;config.folderId=null;config.reports=[];config.localReports=[];config.token=null;config.tokenUntil=0;}
+   if(config.user?.uid!==user?.uid){config.docId=null;config.docKey=null;config.folderId=null;config.reports=[];config.localReports=[];config.token=null;config.tokenUntil=0;config.activeEdit=null;closePreview();updateEditingBar();}
    config.user=user;updateUI();
    status(user?"✓ បានចូល Google — ចុច Save ឬ My Reports បាន (Drive សុំសិទ្ធិតែពេលចាំបាច់)":"សូម Login ដើម្បីរក្សាទុក Report ទៅ Google Drive");
   });
@@ -477,6 +477,12 @@ $("driveSave").addEventListener("click",save);
 $("driveReports").addEventListener("click",showReports);
 $("cloudReportsClose").addEventListener("click",()=>$("cloudReportsPanel").hidden=true);
 $("cloudReportsSearch").addEventListener("input",renderReportFolders);
-window.MiiCloudReports={newReport(){config.docId=null;config.docKey=null;}};
+$("cloudPreviewClose").addEventListener("click",closePreview);
+$("cloudPreviewEdit").addEventListener("click",editPreview);
+$("cloudPreviewDelete").addEventListener("click",()=>deleteReport(config.previewItem));
+$("cloudPreview").addEventListener("click",e=>{if(e.target===$("cloudPreview"))closePreview();});
+$("cloudEditSave").addEventListener("click",save);
+$("cloudEditDelete").addEventListener("click",()=>deleteReport(config.activeEdit));
+window.MiiCloudReports={newReport(){config.docId=null;config.docKey=null;config.activeEdit=null;updateEditingBar();}};
 init();
 })();
