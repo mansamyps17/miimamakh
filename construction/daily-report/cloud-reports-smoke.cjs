@@ -71,7 +71,7 @@ console.log("PASS: Google sign-in, per-user Drive save/reopen, no automatic pers
 
 async function testCloudLibrary(){
  const nodes=new Map(),calls=[],driveTrash=[],localTrash=[],newUploads=[],authCalls=[],pdfExports=[];
- let allowDelete=true,failNextSave=false;
+ let allowDelete=true,failNextSave=false,quotaMode="limited";
  function el(tag="div"){return {tag,children:[],listeners:{},hidden:false,disabled:false,open:false,value:"",textContent:"",title:"",dataset:{},
   append(...items){this.children.push(...items)},appendChild(item){this.children.push(item);return item},replaceChildren(...items){this.children=items},
   addEventListener(event,fn){this.listeners[event]=fn},setAttribute(){}};
@@ -125,7 +125,10 @@ async function testCloudLibrary(){
   if(uri.includes("/__/firebase/init.json"))data={apiKey:"key",authDomain:"test",projectId:"test"};
   else if(uri.includes("/drive/v3/about")){
    assert.equal(url.searchParams.get("fields"),"storageQuota(limit,usage,usageInDrive,usageInDriveTrash)");
-   data={storageQuota:{limit:String(15*1024**3),usage:String(9*1024**3),usageInDrive:String(4*1024**3),usageInDriveTrash:String(1024**3)}};
+   if(quotaMode==="error")return {ok:false,status:503,json:async()=>({error:{message:"Temporary quota error"}})};
+   data=quotaMode==="unlimited"?
+    {storageQuota:{usage:String(9*1024**3),usageInDrive:String(4*1024**3)}}:
+    {storageQuota:{limit:String(15*1024**3),usage:String(9*1024**3),usageInDrive:String(4*1024**3),usageInDriveTrash:String(1024**3)}};
   }
   else if(url.searchParams.get("pageSize")==="1")data={files:[]};
   else if(q==="trashed = false")data=url.searchParams.get("pageToken")==="next"?{files:driveFiles.slice(2)}:{files:driveFiles.slice(0,2),nextPageToken:"next"};
@@ -156,6 +159,16 @@ async function testCloudLibrary(){
  assert.equal(document.getElementById("cloudQuotaProgress").hidden,false);
  await document.getElementById("cloudQuotaRefresh").listeners.click();
  assert(calls.filter(x=>x.uri.includes("/drive/v3/about")).length>=2,"Storage quota can be refreshed explicitly");
+ quotaMode="unlimited";
+ await document.getElementById("cloudQuotaRefresh").listeners.click();
+ assert(document.getElementById("cloudQuotaText").textContent.includes("គ្មានកំណត់ទំហំ"),"Unlimited Google account never displays fabricated remaining space");
+ assert.equal(document.getElementById("cloudQuotaProgress").hidden,true);
+ quotaMode="error";
+ await document.getElementById("cloudQuotaRefresh").listeners.click();
+ assert(document.getElementById("cloudQuotaText").textContent.includes("មិនអាចទទួលព័ត៌មាន"),"Missing API quota gets explicit graceful fallback");
+ quotaMode="limited";
+ await document.getElementById("cloudQuotaRefresh").listeners.click();
+ assert(document.getElementById("cloudQuotaText").textContent.includes("នៅសល់ 6.0 GB"),"Refreshed quota is restored after transient error");
  assert.equal(authCalls.length,1,"One OAuth consent triggered by user click");
  const root=document.getElementById("cloudReportsList"),meta=document.getElementById("cloudReportsMeta");
  assert.equal(root.children.length,3,"Project folders: Building A, Bridge and Old Local");
