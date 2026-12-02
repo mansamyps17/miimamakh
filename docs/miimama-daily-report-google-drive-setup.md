@@ -83,3 +83,10 @@ Do not use a global allow-all rule. The Drive JSON file is the **editable source
 - Applies consistently to single PDF, project/month/year merged PDFs and iOS. The same A4 layout, Khmer typeface, chronological combined PDF ordering and Drive/Browser source content remain unchanged.
 - This reverts only the HD quality change; it does **not** delete/modify saved reports. Existing HD PDF files that users previously downloaded on their device remain there unchanged.
 - File size depends on the number of pages and photos, so files may still be large for long combined projects.
+
+## High-quality printable A4 PDFs (December 2026)
+- On the owner's latest request, PDF output is now tuned for **sharp A4 printing**. This only changes the **downloaded PDF**. It does not change, re-upload or overwrite the saved JSON reports or any files on Google Drive.
+- Desktop: text/table A4 pages capture at **4.25x** with lossless PNG; photo pages capture at **3.75x** using high-quality JPEG (0.995). Photo letterboxing samples up to **2000×1900** pixels to reduce blur.
+- iOS: uses **3.70x** text / **3.45x** photo pages to reduce risk of Safari canvas memory errors. Large combined exports (more than eight reports) use memory-conscious print-quality scaling (desktop 3.70x text/3.35x photos; iOS 3.45x text/3.20x photos).
+- The existing **Download PDF** action (now labeled for printing), individual report downloads and merged project/year/month PDFs all use the same A4 renderer. Preserve date ordering, Khmer fonts, page layout, photo aspect ratio, and image attachments.
+- The **Google Account Storage** widget shows account storage consumption, not the size of PDFs merely downloaded to the user's computer/phone. Downloaded PDFs **do not use Drive space** unless the user subsequently uploads them to Drive. Source photos already saved inside report JSON do count toward Drive storage. HD PDF files can consume substantially more **local device storage** and take longer to produce. Increasing export resolution cannot restore detail absent from the original photos.

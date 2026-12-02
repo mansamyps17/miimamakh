@@ -467,7 +467,7 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 </head>
 <body>
 <div id="appRoot">
-<header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Google Drive • Manual Save</small></div></div><div class="toolbar"><a class="btn home-link" href="../" aria-label="ត្រឡប់ទៅទំព័រដើម">⌂ ទំព័រដើម</a><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">មិនទាន់រក្សាទុកទៅ Drive</span><button type="button" class="btn" id="googleLogin">ចូលប្រើជាមួយ Google</button><span id="cloudAccount" class="cloud-account">មិនទាន់ភ្ជាប់ Google Account</span><button type="button" class="btn" id="googleLogout" hidden>ចេញពី Account</button><button type="button" class="btn btn-primary" id="driveSave" disabled>☁ រក្សាទុកទៅ Google Drive</button><button type="button" class="btn" id="driveReports" disabled>របាយការណ៍របស់ខ្ញុំ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn">ទាញយក PDF</button></div></header>
+<header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Google Drive • Manual Save</small></div></div><div class="toolbar"><a class="btn home-link" href="../" aria-label="ត្រឡប់ទៅទំព័រដើម">⌂ ទំព័រដើម</a><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">មិនទាន់រក្សាទុកទៅ Drive</span><button type="button" class="btn" id="googleLogin">ចូលប្រើជាមួយ Google</button><span id="cloudAccount" class="cloud-account">មិនទាន់ភ្ជាប់ Google Account</span><button type="button" class="btn" id="googleLogout" hidden>ចេញពី Account</button><button type="button" class="btn btn-primary" id="driveSave" disabled>☁ រក្សាទុកទៅ Google Drive</button><button type="button" class="btn" id="driveReports" disabled>របាយការណ៍របស់ខ្ញុំ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn" title="PDF គុណភាពខ្ពស់សម្រាប់ព្រីន A4">ទាញយក PDF សម្រាប់ព្រីន</button></div></header>
 <section class="cloud-status-bar"><span id="cloudStatus" role="status" aria-live="polite">Google Drive — ចូលប្រើ ដើម្បីរក្សាទុកដោយដៃ</span><small>មិនមាន Auto Save ទៅ Cloud ឬ Browser ទេ។ សូមចុច «រក្សាទុកទៅ Google Drive» ពេលចង់រក្សាទុក។</small></section>
 <section class="cloud-editing-bar" id="cloudEditingBar" hidden aria-label="កំពុងកែរបាយការណ៍">
   <button type="button" id="cloudEditBack" class="cloud-back-btn">← ថយក្រោយ</button><strong id="cloudEditingName">កំពុងកែ Report</strong><button type="button" id="cloudEditSave">☁ រក្សាទុកទៅ Drive</button><button type="button" id="cloudEditDelete" class="cloud-danger-btn">លុប Report</button>
@@ -561,7 +561,16 @@ async function ensurePdfLibraries(){
 }
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 function isMobileSafari(){return /iP(hone|ad|od)/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)}
-async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
+// Print-focused PDF. A4 text/table pages are lossless PNG; photo pages use
+// high-quality JPEG. Each A4 page is processed alone to limit peak memory.
+// On iOS and long reports, use a still-printable but safer density.
+function pdfCaptureScale(page,compact=false){
+ const photo=page.classList.contains('photo-page');
+ const ios=isMobileSafari();
+ if(compact)return ios?(photo?3.20:3.45):(photo?3.35:3.70);
+ return ios?(photo?3.45:3.70):(photo?3.75:4.25);
+}
+async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage,compact=false){
    const copy=sourcePage.cloneNode(true);
    copy.style.setProperty('zoom','1','important');
    copy.style.setProperty('transform','none','important');
@@ -578,14 +587,16 @@ async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
       const naturalW=img.naturalWidth, naturalH=img.naturalHeight;
       const box=img.closest('.photo-image').getBoundingClientRect();
       if (!naturalW || !naturalH || box.width<5 || box.height<5) continue;
-      const w=Math.min(1200,Math.round(box.width*2.2));
-      const h=Math.min(1100,Math.round(box.height*2.2));
+      // Avoid downsampling photo inserts to the previous 1200px bottleneck.
+      const photoSampling=isMobileSafari()?3.0:3.7;
+      const w=Math.min(2000,Math.round(box.width*photoSampling));
+      const h=Math.min(1900,Math.round(box.height*photoSampling));
       const fit=document.createElement('canvas');fit.width=w;fit.height=h;
       const ctx=fit.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
       const r=Math.min(w/naturalW,h/naturalH);
       const iw=naturalW*r,ih=naturalH*r;
       ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);
-      img.src=fit.toDataURL('image/jpeg',.98);
+      img.src=fit.toDataURL('image/jpeg',.995);
       img.style.setProperty('object-fit','fill','important');
       img.style.setProperty('width','100%','important');
       img.style.setProperty('height','100%','important');
@@ -593,7 +604,7 @@ async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
    }
    await Promise.all([...copy.querySelectorAll('.photo-image img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
    const canvas=await window.html2canvas(copy,{
-    backgroundColor:'#ffffff', scale:3.3, useCORS:true,allowTaint:false,
+    backgroundColor:'#ffffff', scale:pdfCaptureScale(copy,compact), useCORS:true,allowTaint:false,
     logging:false,scrollX:0,scrollY:0,
     windowWidth:1200,windowHeight:1350,
     onclone:doc=>{
@@ -604,7 +615,8 @@ async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
    if(canvas.width<700||canvas.height<1000)throw new Error('មិនអាចយកទំហំទំព័រ A4 ត្រឹមត្រូវ។');
    if(!firstPage)pdf.addPage('a4','portrait');
    const reportTextPage=copy.classList.contains('report-page')||copy.classList.contains('continuation-page');
-   const imageData=reportTextPage?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',0.99);
+   // Text has lossless edges; photo pages preserve more detail for printing.
+   const imageData=reportTextPage?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',0.995);
    pdf.addImage(imageData,reportTextPage?'PNG':'JPEG',0,0,210,297,undefined,reportTextPage?'FAST':'NONE');
    canvas.width=1;canvas.height=1;
 }
@@ -684,7 +696,8 @@ async function createDirectPdf(){
     holder.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data);
     const pages=[...holder.querySelectorAll('.paper')];
     if(!pages.length)throw Error('Report ទី '+(i+1)+' គ្មានទំព័រ A4');
-    for(const page of pages){await renderA4PageToPdf(pdf,page,stage,produced===0);produced++;}
+    const compact=count>8;
+    for(const page of pages){await renderA4PageToPdf(pdf,page,stage,produced===0,compact);produced++;}
     holder.replaceChildren();
    }
    if(!produced)throw Error('គ្មានទំព័រសម្រាប់បង្កើត PDF');
