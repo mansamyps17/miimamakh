@@ -49,6 +49,11 @@ jobs:
           node construction/quantity-calculator/visual-3d-smoke.cjs
           node construction/quantity-calculator/takeoff-pdf-smoke.cjs
 
+      - name: Validate Daily Report Google Drive manual save
+        run: |
+          node --check construction/daily-report/cloud-reports.js
+          node construction/daily-report/cloud-reports-smoke.cjs
+
       - name: Deploy Firebase Hosting
         if: ${{ env.FIREBASE_ACCOUNT != '' }}
         uses: FirebaseExtended/action-hosting-deploy@v0
