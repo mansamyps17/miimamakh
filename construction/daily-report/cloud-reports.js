@@ -1,0 +1,228 @@
+/* Mii mama Daily Report | explicit Google Drive save.
+ * No background upload, no auto-save and no stored Google tokens.
+ * Google OAuth is requested solely on user click. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const API="https://www.googleapis.com/drive/v3/files";
+const UPLOAD="https://www.googleapis.com/upload/drive/v3/files";
+const MIME="application/json";
+const FORMAT="mii-mama-daily-report-v1";
+const FOLDER="Mii mama Daily Reports";
+const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
+const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,folderId:null,busy:false};
+const notices={};
+function status(text,kind="info"){
+ const el=$("cloudStatus");
+ if(el){el.textContent=text;el.dataset.state=kind;}
+}
+function message(text){if(typeof window.notify==="function")window.notify(text);else status(text,"error");}
+function authReady(){return config.auth&&config.user;}
+function updateUI(){
+ const user=config.user;
+ $("googleLogin").hidden=!!user;
+ $("googleLogout").hidden=!user;
+ $("driveSave").disabled=!user||config.busy;
+ $("driveReports").disabled=!user||config.busy;
+ $("cloudAccount").textContent=user?(user.displayName||user.email||"Google Account"):"មិនទាន់ភ្ជាប់ Google Account";
+ $("cloudAccount").title=user?.email||"";
+}
+async function firebaseConfig(){
+ const response=await fetch("/__/firebase/init.json",{cache:"no-store"});
+ if(!response.ok)throw new Error("មិនអាចអាន Firebase Config បាន។ ត្រូវបើក Website លើ Firebase Hosting។");
+ const o=await response.json();
+ if(!o.apiKey||!o.authDomain||!o.projectId)throw Error("Firebase Config មិនគ្រប់គ្រាន់");
+ return o;
+}
+function provider(){
+ const p=new firebase.auth.GoogleAuthProvider();
+ p.addScope(DRIVE_SCOPE);
+ p.setCustomParameters({prompt:"select_account"});
+ return p;
+}
+function setCredential(result){
+ const cred=firebase.auth.GoogleAuthProvider.credentialFromResult(result);
+ if(cred?.accessToken){config.token=cred.accessToken;config.tokenUntil=Date.now()+50*60*1000;}
+}
+async function googleLogin(){
+ if(!config.auth){message("Firebase Login មិនទាន់បានរៀបចំរួច");return;}
+ try{
+  config.busy=true;updateUI();status("កំពុងភ្ជាប់ Google...");
+  const result=await config.auth.signInWithPopup(provider());
+  setCredential(result);
+  config.user=result.user;
+  updateUI();
+  status("✓ បាន Login — រក្សាទុកតែពេលអ្នកចុចប៊ូតុង","success");
+ }catch(e){
+  status("Google Login មិនជោគជ័យ៖ "+(e.message||"សូមពិនិត្យ Firebase Google Provider"),"error");
+ }finally{config.busy=false;updateUI();}
+}
+async function getToken(){
+ if(!authReady())throw Error("សូម Login Google ជាមុន");
+ if(config.token&&Date.now()<config.tokenUntil)return config.token;
+ // Refresh Drive scope deliberately via a user-visible Login action.
+ throw Error("សិទ្ធិ Google Drive ផុតកំណត់។ សូមចុច «ចូល Google ម្ដងទៀត» រួចរក្សាទុក។");
+}
+async function request(url,options={}){
+ const token=await getToken();
+ const response=await fetch(url,{...options,headers:{Authorization:"Bearer "+token,...(options.headers||{})}});
+ if(!response.ok){
+  let reason="Google Drive API "+response.status;
+  try{const err=await response.json();reason=err.error?.message||reason;}catch(e){}
+  if(response.status===401||response.status===403)config.tokenUntil=0;
+  throw Error(reason);
+ }
+ if(response.status===204)return null;
+ return response.json();
+}
+function folderQuery(q){
+ return API+"?"+new URLSearchParams({q,fields:"nextPageToken,files(id,name,mimeType,modifiedTime,size)",page_size:"100",spaces:"drive"});
+}
+async function findFolder(){
+ if(config.folderId)return config.folderId;
+ const q="name = '"+FOLDER.replace(/'/g,"\\'")+"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+ const folders=(await request(folderQuery(q))).files||[];
+ if(folders.length){config.folderId=folders[0].id;return config.folderId;}
+ const folder=await request(API+"?fields=id,name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:FOLDER,mimeType:"application/vnd.google-apps.folder"})});
+ config.folderId=folder.id;return config.folderId;
+}
+async function listReports(){
+ const folder=await findFolder();
+ const q="'"+folder+"' in parents and trashed = false and mimeType = 'application/json'";
+ const all=[];let next="";
+ do{
+  const params=new URLSearchParams({q,fields:"nextPageToken,files(id,name,mimeType,modifiedTime,size)",page_size:"100",orderBy:"modifiedTime desc"});
+  if(next)params.set("pageToken",next);
+  const result=await request(API+"?"+params.toString());
+  all.push(...(result.files||[]));
+  next=result.nextPageToken||"";
+ }while(next&&all.length<500);
+ return all.filter(x=>x.name.endsWith(".json"));
+}
+function reportName(data){
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(data.date||"")?data.date:new Date().toISOString().slice(0,10);
+ const project=String(data.project||"Daily Report").replace(/[\\/:*?"<>|]/g,"-").slice(0,65);
+ return date+" - "+project+".json";
+}
+function takeSnapshot(){
+ if(!window.MiiReportBridge?.getState)throw Error("Report Editor មិនទាន់រួចរាល់");
+ const state=window.MiiReportBridge.getState();
+ const payload={format:FORMAT,version:1,updatedAt:new Date().toISOString(),data:state};
+ const text=JSON.stringify(payload);
+ if(text.length>22*1024*1024)throw Error("Report មានទំហំធំជាង 22 MB។ សូមបង្រួមរូបភាពមុនរក្សាទុក");
+ return {payload,text,name:reportName(state)};
+}
+async function createDriveFile(folder,filename,contents){
+ const boundary="miimama"+Math.random().toString(36).slice(2);
+ const body=new Blob([
+  "--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
+  JSON.stringify({name:filename,mimeType:MIME,parents:[folder]}),
+  "\r\n--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
+  contents,"\r\n--"+boundary+"--"
+ ],{type:"multipart/related; boundary="+boundary});
+ return request(UPLOAD+"?uploadType=multipart&fields=id,name,webViewLink",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+boundary},body});
+}
+async function updateDriveFile(id,filename,contents){
+ // Existing app-created file update, without creating duplicates.
+ const blob=new Blob([contents],{type:MIME});
+ await request(UPLOAD+"/"+encodeURIComponent(id)+"?uploadType=media&fields=id,name",{method:"PATCH",headers:{"Content-Type":MIME},body:blob});
+ await request(API+"/"+encodeURIComponent(id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:filename})});
+ return id;
+}
+async function save(){
+ if(config.busy)return;
+ if(!authReady()){message("សូម Login Google ជាមុន");return;}
+ config.busy=true;updateUI();
+ try{
+  status("កំពុងរក្សាទុកទៅ Google Drive...","info");
+  const snapshot=takeSnapshot(),folder=await findFolder();
+  let id=config.docId;
+  if(id)await updateDriveFile(id,snapshot.name,snapshot.text);
+  else{const created=await createDriveFile(folder,snapshot.name,snapshot.text);id=created.id;}
+  if(!id)throw Error("Google Drive មិនបានផ្ដល់ File ID");
+  config.docId=id;
+  // Firestore stores SMALL searchable metadata only; photo payload stays in the user's Drive.
+  if(config.db&&config.user){
+   try{
+    await config.db.collection("users").doc(config.user.uid).collection("dailyReports").doc(id).set({
+     driveFileId:id,project:snapshot.payload.data.project||"",date:snapshot.payload.data.date||"",
+     filename:snapshot.name,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
+     ownerUid:config.user.uid
+    },{merge:true});
+   }catch(e){console.warn("Firestore index not saved; Drive copy is intact",e);}
+  }
+  window.MiiReportBridge?.markSaved?.();
+  status("✓ បានរក្សាទុកទៅ Google Drive — "+snapshot.name,"success");
+  message("បានរក្សាទុក Report រួចទៅ Google Drive");
+ }catch(e){status("រក្សាទុកមិនបាន៖ "+(e.message||e),"error");}
+ finally{config.busy=false;updateUI();}
+}
+async function openReport(id){
+ if(config.busy)return;
+ if(window.MiiReportBridge?.isDirty?.()&&!confirm("Report បច្ចុប្បន្នមិនទាន់រក្សាទុក។ ចង់បើក Report ផ្សេងដោយមិន Save មែនទេ?"))return;
+ config.busy=true;updateUI();
+ try{
+  status("កំពុងទាញយក Report ពី Drive...");
+  const obj=await request(API+"/"+encodeURIComponent(id)+"?alt=media");
+  if(obj.format!==FORMAT||!obj.data||typeof obj.data!=="object"||!Array.isArray(obj.data.photos))throw Error("ឯកសារមិនមែនជា Mii mama Daily Report");
+  const size=JSON.stringify(obj.data).length;if(size>22*1024*1024)throw Error("ឯកសារធំពេក");
+  window.MiiReportBridge.loadState(obj.data);
+  config.docId=id;
+  $("cloudReportsPanel").hidden=true;
+  status("✓ បានបើក Report — អាចកែ ហើយចុចរក្សាទុកម្ដងទៀត","success");
+ }catch(e){status("មិនអាចបើក Report៖ "+e.message,"error");}
+ finally{config.busy=false;updateUI();}
+}
+async function showReports(){
+ if(config.busy)return;
+ config.busy=true;updateUI();
+ try{
+  const reports=await listReports(),list=$("cloudReportsList");
+  list.replaceChildren();
+  if(!reports.length){list.textContent="មិនទាន់មាន Report ដែលបានរក្សាទុកក្នុង Drive";return;}
+  for(const r of reports){
+   const line=document.createElement("div");line.className="cloud-report-row";
+   const name=document.createElement("div");name.textContent=r.name;
+   const sub=document.createElement("small");sub.textContent=r.modifiedTime?new Date(r.modifiedTime).toLocaleString("en-GB"):"";
+   const b=document.createElement("button");b.type="button";b.textContent="បើក / កែ";b.addEventListener("click",()=>openReport(r.id));
+   line.append(name,sub,b);list.appendChild(line);
+  }
+  $("cloudReportsPanel").hidden=false;
+  status("✓ រកឃើញ "+reports.length+" Reports ក្នុង Google Drive","success");
+ }catch(e){status("មិនអាចបង្ហាញ Report៖ "+e.message,"error");}
+ finally{config.busy=false;updateUI();}
+}
+async function logout(){
+ if(config.auth)await config.auth.signOut();
+ config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;
+ $("cloudReportsPanel").hidden=true;
+ updateUI();status("បានចេញពី Google Account — Report មិនទាន់រក្សាទុកនឹងនៅតែក្នុង Editor");
+}
+async function init(){
+ updateUI();status("កំពុងភ្ជាប់ Google Login...");
+ try{
+  if(!window.firebase?.initializeApp||!window.firebase?.auth||!window.firebase?.firestore)throw Error("Google/Firebase SDK មិនទាន់ផ្ទុកបាន");
+  const options=await firebaseConfig();
+  if(!firebase.apps.length)firebase.initializeApp(options);
+  config.auth=firebase.auth();config.db=firebase.firestore();
+  config.auth.onAuthStateChanged(user=>{
+   if(config.user?.uid!==user?.uid){config.docId=null;config.folderId=null;config.token=null;config.tokenUntil=0;}
+   config.user=user;updateUI();
+   status(user?"✓ បាន Login — សូមចុច រក្សាទុកទៅ Drive ពេលរៀបចំរួច":"សូម Login ដើម្បីរក្សាទុក Report ទៅ Google Drive");
+  });
+ }catch(e){status("Google Login មិនទាន់ដំណើរការ៖ "+e.message,"error");}
+}
+$("googleLogin").addEventListener("click",googleLogin);
+$("googleLogout").addEventListener("click",logout);
+$("driveSave").addEventListener("click",save);
+$("driveReports").addEventListener("click",showReports);
+$("cloudReportsClose").addEventListener("click",()=>$("cloudReportsPanel").hidden=true);
+$("cloudNewReport").addEventListener("click",()=>{
+ if(window.MiiReportBridge?.isDirty?.()&&!confirm("Report បច្ចុប្បន្នមិនទាន់ Save។ ចង់ចាប់ផ្ដើម Report ថ្មីមែនទេ?"))return;
+ config.docId=null;
+ window.MiiReportBridge?.newReport?.();
+ status("Report ថ្មី — មិនទាន់បានរក្សាទុកក្នុង Drive");
+});
+window.MiiCloudReports={newReport(){config.docId=null;}};
+init();
+})();
