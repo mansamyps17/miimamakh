@@ -38,31 +38,40 @@ async function firebaseConfig(){
 function provider(){
  const p=new firebase.auth.GoogleAuthProvider();
  p.addScope(DRIVE_SCOPE);
- p.setCustomParameters({prompt:"select_account"});
+ p.setCustomParameters({prompt:"consent select_account"});
  return p;
 }
 function setCredential(result){
  const cred=firebase.auth.GoogleAuthProvider.credentialFromResult(result);
- if(cred?.accessToken){config.token=cred.accessToken;config.tokenUntil=Date.now()+50*60*1000;}
+ if(!cred?.accessToken){
+  config.token=null;config.tokenUntil=0;
+  throw Error("Google Login បានជោគជ័យ ប៉ុន្តែមិនទទួលបាន Google Drive Access Token។ សូមពិនិត្យ OAuth permissions។");
+ }
+ config.token=cred.accessToken;
+ config.tokenUntil=Date.now()+50*60*1000;
 }
 async function googleLogin(){
  if(!config.auth){message("Firebase Login មិនទាន់បានរៀបចំរួច");return;}
  try{
   config.busy=true;updateUI();status("កំពុងភ្ជាប់ Google...");
   const result=await config.auth.signInWithPopup(provider());
-  setCredential(result);
+  // Bind the account first; an auth-state notification must not clear the new Drive token.
   config.user=result.user;
+  setCredential(result);
   updateUI();
-  status("✓ បាន Login — រក្សាទុកតែពេលអ្នកចុចប៊ូតុង","success");
+  // Google login and Google Drive authorization are separate. Verify both.
+  await request(API+"?"+new URLSearchParams({pageSize:"1",fields:"files(id)"}));
+  status("✓ Google Drive បានភ្ជាប់ — អាចចុចរក្សាទុកបាន","success");
  }catch(e){
-  status("Google Login មិនជោគជ័យ៖ "+(e.message||"សូមពិនិត្យ Firebase Google Provider"),"error");
+  status("Google Drive មិនទាន់ភ្ជាប់បាន៖ "+(e.message||"សូមពិនិត្យ Google permissions"),"error");
  }finally{config.busy=false;updateUI();}
 }
 async function getToken(){
  if(!authReady())throw Error("សូម Login Google ជាមុន");
- if(config.token&&Date.now()<config.tokenUntil)return config.token;
+ if(!config.token)throw Error("Google Login បានរួច ប៉ុន្តែមិនមាន Google Drive Access Token។ សូមចុច «ភ្ជាប់សិទ្ធិ Drive ឡើងវិញ»។");
+ if(Date.now()<config.tokenUntil)return config.token;
  // Refresh Drive scope deliberately via a user-visible Login action.
- throw Error("សិទ្ធិ Google Drive ផុតកំណត់។ សូមចុច «ចូល Google ម្ដងទៀត» រួចរក្សាទុក។");
+ throw Error("សិទ្ធិ Google Drive ផុតកំណត់។ សូមចុច «ភ្ជាប់សិទ្ធិ Drive ឡើងវិញ» រួចរក្សាទុក។");
 }
 async function request(url,options={}){
  const token=await getToken();
@@ -77,7 +86,7 @@ async function request(url,options={}){
  return response.json();
 }
 function folderQuery(q){
- return API+"?"+new URLSearchParams({q,fields:"nextPageToken,files(id,name,mimeType,modifiedTime,size)",page_size:"100",spaces:"drive"});
+ return API+"?"+new URLSearchParams({q,fields:"nextPageToken,files(id,name,mimeType,modifiedTime,size)",pageSize:"100",spaces:"drive"});
 }
 async function findFolder(){
  if(config.folderId)return config.folderId;
@@ -92,7 +101,7 @@ async function listReports(){
  const q="'"+folder+"' in parents and trashed = false and mimeType = 'application/json'";
  const all=[];let next="";
  do{
-  const params=new URLSearchParams({q,fields:"nextPageToken,files(id,name,mimeType,modifiedTime,size)",page_size:"100",orderBy:"modifiedTime desc"});
+  const params=new URLSearchParams({q,fields:"nextPageToken,files(id,name,mimeType,modifiedTime,size)",pageSize:"100",orderBy:"modifiedTime desc"});
   if(next)params.set("pageToken",next);
   const result=await request(API+"?"+params.toString());
   all.push(...(result.files||[]));
