@@ -52,8 +52,9 @@ async function testCloudLibrary(){
  }
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,el(id));return nodes.get(id)},createElement:el};
  const user={uid:"uid1",email:"test@example.com",displayName:"Test User"};
+ let authStateReady;const authStateRestored=new Promise(resolve=>authStateReady=resolve);
  const signedIn={signInWithPopup:async provider=>{authCalls.push("popup");return {user,credential:{accessToken:"drive-token"}};},
-  setPersistence:async p=>{assert.equal(p,"local")},onAuthStateChanged(fn){setImmediate(()=>fn(user))},signOut:async()=>{}};
+  setPersistence:async p=>{assert.equal(p,"local")},onAuthStateChanged(fn){setImmediate(()=>{fn(user);authStateReady()})},signOut:async()=>{}};
  function auth(){return signedIn;}
  auth.Auth={Persistence:{LOCAL:"local"}};
  auth.GoogleAuthProvider=class{addScope(s){assert.equal(s,"https://www.googleapis.com/auth/drive.file")}setCustomParameters(){}
@@ -92,7 +93,7 @@ async function testCloudLibrary(){
   return {ok:true,status:200,json:async()=>data};
  };
  vm.runInNewContext(source,{document,window,firebase,fetch,Date,URL,URLSearchParams,Blob,console,confirm:()=>true});
- await new Promise(resolve=>setImmediate(resolve));
+ await authStateRestored;
  assert.equal(document.getElementById("googleLogin").hidden,true,"Firebase account remains signed in after refresh");
  assert.equal(document.getElementById("driveSave").disabled,false,"Save usable after refresh");
  assert.equal(authCalls.length,0,"No popup on refresh");
