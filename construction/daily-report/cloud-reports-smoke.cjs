@@ -64,8 +64,8 @@ async function testCloudLibrary(){
  const firebase={apps:[],initializeApp(cfg){this.apps.push(cfg)},auth,firestore:()=>({})};
  const reports=[
   {id:"dec",name:"2026-12-02 - Building Project A.json",modifiedTime:"2026-12-02T10:00:00Z"},
-  {id:"oct",name:"2026-10-05 - Bridge.json",modifiedTime:"2026-10-07T10:00:00Z"},
-  {id:"jan7",name:"2025-01-07 - Old Project.json",modifiedTime:"2025-01-08T10:00:00Z"},
+  {id:"oct",name:"2026-10-05 - Bridge.json",modifiedTime:"2026-12-07T10:00:00Z"},
+  {id:"jan7",name:"2025-01-07 - Old Project.json",modifiedTime:"2026-12-08T10:00:00Z"},
   {id:"jan3",name:"2025-01-03 - Older Project.json",modifiedTime:"2025-01-04T10:00:00Z"}
  ];
  const fetch=async (uri,options={})=>{
@@ -96,7 +96,7 @@ async function testCloudLibrary(){
  const months=root.children[0].children[1].children;
  assert.equal(months.length,2,"Distinct months displayed");
  assert.equal(months[0].children[0].children[0].textContent,"📁 ខែធ្នូ (12/2026)");
- assert.equal(months[1].children[0].children[0].textContent,"📁 ខែតុលា (10/2026)");
+ assert.equal(months[1].children[0].children[0].textContent,"📁 ខែតុលា (10/2026)","Sort by report date in filename, not Drive modification time");
  assert.equal(months[0].children[1].children[0].children[0].children[0].textContent,"2026-12-02 - Building Project A");
  assert(meta.textContent.includes("4 / 4"),"Pagination preserves all 4 reports");
  const search=document.getElementById("cloudReportsSearch");
