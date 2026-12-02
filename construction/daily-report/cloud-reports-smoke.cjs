@@ -44,6 +44,12 @@ assert(source.includes('config.db.collection("users").doc(config.user.uid)'),"Fi
 assert(source.includes('config.docId=id'),"Subsequent Save must update same Drive report");
 assert(source.includes('window.MiiReportBridge.loadState(data)'),"Only explicit Edit loads Drive report into editor");
 assert(source.includes('createDriveFile')&&source.includes('updateDriveFile'),"Manual save should create and update Drive documents");
+assert(source.includes('async function exportReportsPdf(entries,filename,button)'),"Unified single and grouped export");
+assert(source.includes('addFolderPdf(projectSummary')&&source.includes('addFolderPdf(yearSummary')&&source.includes('addFolderPdf(monthSummary'),"Project/year/month combined PDF buttons");
+assert(source.includes('actions.append(view,pdf,del)'),"Individual PDF download button");
+assert(html.includes('window.miiMamaDownloadSavedReportsPdf=downloadSavedReportsPdf'),"Combined PDF generator registered");
+assert(html.includes('async function renderA4PageToPdf'),"Single and bulk export share exact A4 capture");
+assert(html.includes('await renderA4PageToPdf(pdf,sourcePages[i],stage,i===0)'),"Existing editor PDF uses the same capture");
 assert(html.includes('id="cloudEditBack"'),"Editor Back action exists");
 assert(html.includes('renderReadOnlyA4(data)')&&html.includes("print.querySelectorAll('.paper')"),"Viewer reuses actual PDF A4 page renderer");
 assert(source.includes('root.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data)'),"Preview receives the original A4 layout");
@@ -58,7 +64,7 @@ console.log("PASS: Google sign-in, per-user Drive save/reopen, no automatic pers
 
 
 async function testCloudLibrary(){
- const nodes=new Map(),calls=[],driveTrash=[],localTrash=[],newUploads=[],authCalls=[];
+ const nodes=new Map(),calls=[],driveTrash=[],localTrash=[],newUploads=[],authCalls=[],pdfExports=[];
  let allowDelete=true,failNextSave=false;
  function el(tag="div"){return {tag,children:[],listeners:{},hidden:false,disabled:false,open:false,value:"",textContent:"",title:"",dataset:{},
   append(...items){this.children.push(...items)},appendChild(item){this.children.push(item);return item},replaceChildren(...items){this.children=items},
@@ -91,7 +97,10 @@ async function testCloudLibrary(){
  ];
  const state={project:"Untouched Draft",date:"2026-12-04",photos:[],manpower:[],equipment:[]};
  let dirty=true,loaded=0,restored=0,a4Calls=0;
- const window={firebase,MiiReportBridge:{
+ const window={firebase,miiMamaDownloadSavedReportsPdf:async({count,filename,readAt,onProgress})=>{
+  const snapshots=[];for(let i=0;i<count;i++){onProgress?.(i+1,count,i);snapshots.push(await readAt(i));}
+  pdfExports.push({filename,count,snapshots});return {reports:count,pages:count+1};
+ },MiiReportBridge:{
   isDirty:()=>dirty,
   getState:()=>JSON.parse(JSON.stringify(state)),
   markSaved:()=>{dirty=false},
@@ -152,8 +161,32 @@ async function testCloudLibrary(){
   return out;
  }
  function rowByName(name){return collectRows(root).find(r=>r.children[0].children[0].textContent===name);}
+
+ const stopEvent={preventDefault(){},stopPropagation(){}};
+ const project=root.children[0],projectPdf=project.children[0].children[2];
+ await projectPdf.listeners.click(stopEvent);
+ assert.equal(pdfExports.at(-1).count,3,"Project A PDF combines all three saved reports");
+ assert.deepEqual(pdfExports.at(-1).snapshots.map(x=>x.date),["2026-12-02","2026-11-18","2026-11-17"],"PDF orders dates newest first");
+ assert(pdfExports.at(-1).filename.includes("Building Project A_All-Reports.pdf"));
+ const yearPdf=project.children[1].children[0].children[0].children[2];
+ await yearPdf.listeners.click(stopEvent);
+ assert.equal(pdfExports.at(-1).count,3,"Project year download includes three reports");
+ assert(pdfExports.at(-1).filename.includes("2026.pdf"),"Year filename includes its year");
+ const decPdf=project.children[1].children[0].children[1].children[0].children[0].children[2];
+ await decPdf.listeners.click(stopEvent);
+ assert.equal(pdfExports.at(-1).count,1,"Month December contains only the December report");
+ assert(pdfExports.at(-1).filename.includes("2026-12.pdf"));
+ const novPdf=project.children[1].children[0].children[1].children[1].children[0].children[2];
+ await novPdf.listeners.click(stopEvent);
+ assert.equal(pdfExports.at(-1).count,2,"Month November includes both Drive and Browser archives");
+ assert.deepEqual(pdfExports.at(-1).snapshots.map(x=>x.date),["2026-11-18","2026-11-17"]);
  const row=rowByName("2026-12-02 - Building Project A");
  assert(row,"Target Report exists");
+ await row.children[1].children[1].listeners.click();
+ assert.equal(pdfExports.at(-1).count,1,"Report PDF contains only selected report");
+ assert(pdfExports.at(-1).filename.includes("2026-12-02 - Building Project A.pdf"));
+ assert.equal(state.project,"Untouched Draft","PDF download never alters the editor");
+
  await row.children[1].children[0].listeners.click(); // View
  assert.equal(document.getElementById("cloudPreview").hidden,false,"Read-only A4 overlay shown");
  assert.equal(state.project,"Untouched Draft","View must not replace draft");
@@ -195,10 +228,10 @@ async function testCloudLibrary(){
  assert.equal(restored,2,"Successful Save restores editor once");
  assert(meta.textContent.includes("5 / 5"),"List still contains all reports");
  allowDelete=false;
- await rowByName("2026-12-02 - Building Project A").children[1].children[1].listeners.click();
+ await rowByName("2026-12-02 - Building Project A").children[1].children[2].listeners.click();
  assert.equal(driveTrash.length,0,"Cancel means no Drive deletion");
  allowDelete=true;
- await rowByName("2026-12-02 - Building Project A").children[1].children[1].listeners.click();
+ await rowByName("2026-12-02 - Building Project A").children[1].children[2].listeners.click();
  assert.deepEqual(driveTrash,["dec"],"Deletion only moves selected report to Drive Trash");
  assert(meta.textContent.includes("4 / 4"),"Deleted Drive item removed from display");
  const localRow=rowByName("2026-11-17 - Building Project A");
@@ -210,6 +243,81 @@ async function testCloudLibrary(){
  assert(meta.textContent.includes("3 / 3"));
  const search=document.getElementById("cloudReportsSearch");search.value="Bridge";search.listeners.input();
  assert.equal(root.children.length,1,"Search by project name");
- console.log("PASS: A4 PDF-style view, Back restores draft, failed Save stays in editor, successful Save returns folders, safe Drive/Browser trash");
+ console.log("PASS: individual, monthly, yearly and project merged PDFs; A4 View, Back/Save and Trash");
 }
-testCloudLibrary().catch(err=>{console.error(err);process.exitCode=1});
+
+async function testRealPdfMerger(){
+ const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(Boolean);
+ const pdfScript=scripts.find(x=>x.includes("async function renderA4PageToPdf"));
+ assert(pdfScript,"PDF script with shared renderer present");
+ const downloads=[],pdfDocs=[],messages=[];
+ class MockPaper{
+  constructor(type){this.kind=type;this.style={setProperty(){}};
+   this.classList={contains:name=>name===type};
+  }
+  cloneNode(){return new MockPaper(this.kind);}
+  querySelectorAll(){return [];}
+ }
+ const doc={
+  fonts:{ready:Promise.resolve(),load:async()=>{}},
+  body:{appendChild(){}},
+  head:{appendChild(){}},
+  createElement(tag){
+   if(tag==="a")return {style:{},click(){downloads.push({filename:this.download,href:this.href})},remove(){}};
+   return {style:{},setAttribute(){},replaceChildren(){},
+    remove(){},querySelectorAll(selector){return selector===".paper"?(this.papers||[]):[]},
+    set innerHTML(value){this.papers=[...value.matchAll(/class="paper (report-page|photo-page|continuation-page)"/g)].map(x=>new MockPaper(x[1]));},
+    get innerHTML(){return ""}};
+  },
+  getElementById(){return {textContent:"",hidden:false}},
+  addEventListener(){}
+ };
+ class MockPdf{
+  constructor(){this.pages=1;this.images=[];pdfDocs.push(this);}
+  addPage(){this.pages++;}
+  addImage(image,type,x,y,w,h){assert.equal(x,0);assert.equal(y,0);assert.equal(w,210);assert.equal(h,297);this.images.push(type);}
+  output(kind){assert.equal(kind,"blob");return {size:42};}
+ }
+ const window={
+  jspdf:{jsPDF:MockPdf},
+  html2canvas:async(paper,opts)=>{
+   assert.equal(opts.scale,3.3,"A4 sharp raster scale retained");
+   return {width:794,height:1123,toDataURL:type=>"data:"+type};
+  },
+  MiiReportBridge:{
+   renderReadOnlyA4:data=>data.pages===2?
+    '<section class="paper report-page"></section><section class="paper photo-page"></section>':
+    '<section class="paper report-page"></section>'
+  }
+ };
+ const sandbox={
+  window,document:doc,console,navigator:{userAgent:"Windows",maxTouchPoints:0},
+  File:class{constructor(parts,name){this.name=name;this.parts=parts}},
+  URL:{createObjectURL:()=>"blob:test",revokeObjectURL(){}},
+  requestAnimationFrame:cb=>Promise.resolve().then(cb),
+  notify:message=>messages.push(message)
+ };
+ vm.runInNewContext(pdfScript,sandbox,{filename:"pdf-export-inline.js"});
+ assert.equal(typeof window.miiMamaDownloadPdf,"function","Existing PDF export still exposed");
+ assert.equal(typeof window.miiMamaDownloadSavedReportsPdf,"function","Merged PDF export exposed");
+ await assert.rejects(()=>window.miiMamaDownloadSavedReportsPdf({
+  count:2,filename:"broken.pdf",readAt:async i=>{if(i===1)throw Error("Missing report");return {pages:2};}
+ }),/Missing report/,"All-or-nothing: fail without output when any report cannot load");
+ assert.equal(downloads.length,0,"Never download incomplete merged PDF");
+ const progress=[];
+ const result=await window.miiMamaDownloadSavedReportsPdf({
+  count:2,filename:"Gold Residence_2026-12.pdf",readAt:async i=>({pages:i===0?2:1}),
+  onProgress:(i,total,pages)=>progress.push({i,total,pages})
+ });
+ assert.equal(result.reports,2);
+ assert.equal(result.pages,3,"All report sheets and photo pages included");
+ const finalPdf=pdfDocs.at(-1);
+ assert.equal(finalPdf.pages,3,"Combined file has exactly 3 A4 pages");
+ assert.deepEqual(finalPdf.images,["PNG","JPEG","PNG"],"Individual pages retain appropriate print/image encoding");
+ assert.deepEqual(progress.map(x=>x.i),[1,2]);
+ assert.equal(downloads.length,1,"A single downloaded PDF for two reports");
+ assert.equal(downloads[0].filename,"Gold Residence_2026-12.pdf");
+ assert(messages.at(-1).includes("3 ទំព័រ"));
+ console.log("PASS: merged PDF actual 3 A4 pages, retained photo sheet, one download, no partial output on error");
+}
+testCloudLibrary().then(testRealPdfMerger).catch(err=>{console.error(err);process.exitCode=1});

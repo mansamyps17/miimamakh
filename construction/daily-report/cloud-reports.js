@@ -357,11 +357,59 @@ function projectName(r){
  const name=String(r.name||"").replace(/\.json$/i,"").replace(/^\d{4}-\d{2}-\d{2}\s*-\s*/,"").trim();
  return name||"គម្រោងមិនមានឈ្មោះ";
 }
+function sortedExports(items){
+ return [...items].sort((a,b)=>reportDate(b).localeCompare(reportDate(a))||
+  String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true,sensitivity:"base"})||
+  String(a.id||"").localeCompare(String(b.id||"")));
+}
+function safePdfFilename(name){
+ const clean=String(name||"Daily-Reports").replace(/[\/\\:*?"<>|\x00-\x1f]/g,"-").replace(/\s+/g," ").trim().slice(0,110);
+ return (clean||"Daily-Reports")+".pdf";
+}
+function filenameForReports(project,year,month){
+ return safePdfFilename(project+(year?"_"+year:"_All-Reports")+(month?"-"+month:""));
+}
+async function exportReportsPdf(entries,filename,button){
+ if(config.busy||!entries.length)return;
+ const items=sortedExports(entries),oldLabel=button?.textContent||"PDF";
+ try{
+  // Popup for a renewed Drive token must be initiated by this user click.
+  if(items.some(x=>x.source==="drive"))await authorizeDrive();
+  if(typeof window.miiMamaDownloadSavedReportsPdf!=="function")throw Error("PDF Export មិនទាន់ដំណើរការ");
+  config.busy=true;updateUI();if(button){button.disabled=true;button.textContent="កំពុងបង្កើត PDF...";}
+  status("កំពុងបង្កើត PDF រួមចំនួន "+items.length+" Reports...");
+  const outcome=await window.miiMamaDownloadSavedReportsPdf({
+   count:items.length,filename,
+   readAt:index=>readReport(items[index]),
+   onProgress:(i,total,pages)=>{
+    status("កំពុងបង្កើត PDF: Report "+i+"/"+total+" • ទំព័រ "+pages);
+    if(button)button.textContent=i+"/"+total+" Reports...";
+   }
+  });
+  status("✓ PDF "+filename+" ត្រៀមរួច • "+outcome.reports+" Reports / "+outcome.pages+" ទំព័រ","success");
+ }catch(e){
+  status("មិនអាចទាញយក PDF៖ "+(e?.message||e),"error");
+  message("PDF Error: "+(e?.message||e));
+ }finally{
+  config.busy=false;updateUI();
+  if(button){button.disabled=false;button.textContent=oldLabel;}
+ }
+}
+function addFolderPdf(summary,entries,filename,label){
+ const button=document.createElement("button");
+ button.type="button";button.className="cloud-folder-pdf";
+ button.textContent="⬇ PDF រួម";button.title="ទាញយក PDF មួយដែលរួមបញ្ចូល Report ទាំងអស់ក្នុង "+label;
+ button.setAttribute("aria-label","ទាញយក PDF រួម "+label);
+ button.addEventListener("click",event=>{
+  event.preventDefault();event.stopPropagation();
+  return exportReportsPdf(entries,filename,button);
+ });
+ summary.appendChild(button);
+}
 function renderReportFolders(){
  const list=$("cloudReportsList"),query=$("cloudReportsSearch").value.trim().toLowerCase();
- const rows=[...config.reports,...config.localReports].map(r=>({...r,reportDate:reportDate(r),projectName:projectName(r)}))
-  .filter(r=>!query||(r.name+" "+r.reportDate+" "+r.projectName).toLowerCase().includes(query))
-  .sort((a,b)=>b.reportDate.localeCompare(a.reportDate)||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}));
+ const allRows=[...config.reports,...config.localReports].map(r=>({...r,reportDate:reportDate(r),projectName:projectName(r)}));
+ const rows=sortedExports(allRows.filter(r=>!query||(r.name+" "+r.reportDate+" "+r.projectName).toLowerCase().includes(query)));
  list.replaceChildren();
  const total=config.reports.length+config.localReports.length;
  $("cloudReportsMeta").textContent="បង្ហាញ "+rows.length+" / "+total+" Reports • Drive "+config.reports.length+" • Browser ចាស់ "+config.localReports.length;
@@ -387,21 +435,28 @@ function renderReportFolders(){
   const group=document.createElement("details");group.className="cloud-project-folder";
   group.open=!!query||pi===0;
   const count=[...years.values()].reduce((a,months)=>a+[...months.values()].reduce((n,items)=>n+items.length,0),0);
-  group.appendChild(folderSummary(project,count));
+  const projectSummary=folderSummary(project,count);
+  addFolderPdf(projectSummary,allRows.filter(r=>r.projectName===project),filenameForReports(project),"Project "+project);
+  group.appendChild(projectSummary);
   const projectBody=document.createElement("div");projectBody.className="cloud-project-years";
   let yi=0;
   for(const [year,months] of years){
    const yearDetails=document.createElement("details");yearDetails.className="cloud-year-folder";
    yearDetails.open=!!query||(pi===0&&yi===0);
    const yc=[...months.values()].reduce((a,items)=>a+items.length,0);
-   yearDetails.appendChild(folderSummary(year==="ផ្សេងទៀត"?"មិនមានឆ្នាំ":"ឆ្នាំ "+year,yc));
+   const yearSummary=folderSummary(year==="ផ្សេងទៀត"?"មិនមានឆ្នាំ":"ឆ្នាំ "+year,yc);
+   addFolderPdf(yearSummary,allRows.filter(r=>r.projectName===project&&(r.reportDate?r.reportDate.slice(0,4):"ផ្សេងទៀត")===year),filenameForReports(project,year==="ផ្សេងទៀត"?"Undated":year),"ឆ្នាំ "+year+" / "+project);
+   yearDetails.appendChild(yearSummary);
    const monthWrap=document.createElement("div");monthWrap.className="cloud-months";
    let mi=0;
    for(const [month,items] of months){
     const monthDetails=document.createElement("details");monthDetails.className="cloud-month-folder";
     monthDetails.open=!!query||(pi===0&&yi===0&&mi===0);
     const title=month==="00"?"មិនមានខែ":"ខែ"+MONTHS_KM[Number(month)-1]+" ("+month+"/"+year+")";
-    monthDetails.appendChild(folderSummary(title,items.length));
+    const monthSummary=folderSummary(title,items.length);
+    addFolderPdf(monthSummary,allRows.filter(r=>r.projectName===project&&(r.reportDate?r.reportDate.slice(0,4):"ផ្សេងទៀត")===year&&(r.reportDate?r.reportDate.slice(5,7):"00")===month),
+      filenameForReports(project,year==="ផ្សេងទៀត"?"Undated":year,month==="00"?"Unknown":month),title+" / "+project);
+    monthDetails.appendChild(monthSummary);
     const reportWrap=document.createElement("div");reportWrap.className="cloud-month-reports";
     for(const r of items){
      const line=document.createElement("div");line.className="cloud-report-row";
@@ -414,9 +469,12 @@ function renderReportFolders(){
      const actions=document.createElement("div");actions.className="cloud-report-actions";
      const view=document.createElement("button");view.type="button";view.textContent="មើល";
      view.addEventListener("click",()=>previewReport(r));
+     const pdf=document.createElement("button");pdf.type="button";pdf.className="cloud-report-pdf";pdf.textContent="⬇ PDF";
+     pdf.title="ទាញយក Report នេះជា PDF";
+     pdf.addEventListener("click",()=>exportReportsPdf([r],safePdfFilename(r.name.replace(/.json$/i,"")),pdf));
      const del=document.createElement("button");del.type="button";del.className="cloud-danger-btn";del.textContent="លុប";
      del.addEventListener("click",()=>deleteReport(r));
-     actions.append(view,del);info.append(name,sub);line.append(info,actions);reportWrap.appendChild(line);
+     actions.append(view,pdf,del);info.append(name,sub);line.append(info,actions);reportWrap.appendChild(line);
     }
     monthDetails.appendChild(reportWrap);monthWrap.appendChild(monthDetails);mi++;
    }
