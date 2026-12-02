@@ -55,6 +55,12 @@ assert(html.includes('renderReadOnlyA4(data)')&&html.includes("print.querySelect
 assert(source.includes('root.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data)'),"Preview receives the original A4 layout");
 assert(source.includes('function backFromEditing()')&&source.includes('function finishEditing()'),"Back restores original draft");
 assert(source.includes('if(completedEdit)')&&source.includes('finishEditing()'),"Only successful edit Save returns to folders");
+assert(source.includes("chronologicalPdfReports(entries)"),"Combined PDF dates sorted oldest to newest");
+assert(source.includes('storageQuota(limit,usage,usageInDrive,usageInDriveTrash)'),"Google Drive storageQuota through existing drive.file OAuth");
+assert(source.includes('async function refreshDriveQuota()')&&html.includes('id="cloudQuotaProgress"'),"Drive account usage and free space UI");
+assert(html.includes('id="cloudA4Fit"')&&html.includes('id="cloudA4ZoomIn"')&&html.includes('id="cloudA4ZoomOut"'),"Phone A4 fit and zoom controls");
+assert(source.includes('function updateA4Scale(fit=false)')&&source.includes('wrap.style.height='),"Phone preview scales original A4 page geometry");
+assert(html.includes('transform:scale(var(--a4-preview-scale,1))'),"A4 scale preserves printable page proportions");
 
 const all=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(Boolean);
 for(let i=0;i<all.length;i++)new vm.Script(all[i],{filename:"index-inline-"+i+".js"});
@@ -117,6 +123,10 @@ async function testCloudLibrary(){
   calls.push({uri,method:options.method||"GET"});
   let data;
   if(uri.includes("/__/firebase/init.json"))data={apiKey:"key",authDomain:"test",projectId:"test"};
+  else if(uri.includes("/drive/v3/about")){
+   assert.equal(url.searchParams.get("fields"),"storageQuota(limit,usage,usageInDrive,usageInDriveTrash)");
+   data={storageQuota:{limit:String(15*1024**3),usage:String(9*1024**3),usageInDrive:String(4*1024**3),usageInDriveTrash:String(1024**3)}};
+  }
   else if(url.searchParams.get("pageSize")==="1")data={files:[]};
   else if(q==="trashed = false")data=url.searchParams.get("pageToken")==="next"?{files:driveFiles.slice(2)}:{files:driveFiles.slice(0,2),nextPageToken:"next"};
   else if(q.includes("mimeType = 'application/vnd.google-apps.folder'"))data={files:[{id:"folder"}]};
@@ -140,6 +150,12 @@ async function testCloudLibrary(){
  await readyPromise;
  assert.equal(document.getElementById("googleLogin").hidden,true);
  await document.getElementById("driveReports").listeners.click();
+ assert(document.getElementById("cloudQuotaText").textContent.includes("នៅសល់ 6.0 GB"),"Google Account 15GB - 9GB = 6GB left");
+ assert(document.getElementById("cloudQuotaDriveUsage").textContent.includes("4.0 GB"),"Drive-only usage also shown");
+ assert.equal(document.getElementById("cloudQuotaProgress").value,60,"Storage progress correct");
+ assert.equal(document.getElementById("cloudQuotaProgress").hidden,false);
+ await document.getElementById("cloudQuotaRefresh").listeners.click();
+ assert(calls.filter(x=>x.uri.includes("/drive/v3/about")).length>=2,"Storage quota can be refreshed explicitly");
  assert.equal(authCalls.length,1,"One OAuth consent triggered by user click");
  const root=document.getElementById("cloudReportsList"),meta=document.getElementById("cloudReportsMeta");
  assert.equal(root.children.length,3,"Project folders: Building A, Bridge and Old Local");
@@ -166,7 +182,7 @@ async function testCloudLibrary(){
  const project=root.children[0],projectPdf=project.children[0].children[2];
  await projectPdf.listeners.click(stopEvent);
  assert.equal(pdfExports.at(-1).count,3,"Project A PDF combines all three saved reports");
- assert.deepEqual(pdfExports.at(-1).snapshots.map(x=>x.date),["2026-12-02","2026-11-18","2026-11-17"],"PDF orders dates newest first");
+ assert.deepEqual(pdfExports.at(-1).snapshots.map(x=>x.date),["2026-11-17","2026-11-18","2026-12-02"],"Combined PDF dates ascending oldest to newest");
  assert(pdfExports.at(-1).filename.includes("Building Project A_All-Reports.pdf"));
  const yearPdf=project.children[1].children[0].children[0].children[2];
  await yearPdf.listeners.click(stopEvent);
@@ -179,7 +195,7 @@ async function testCloudLibrary(){
  const novPdf=project.children[1].children[0].children[1].children[1].children[0].children[2];
  await novPdf.listeners.click(stopEvent);
  assert.equal(pdfExports.at(-1).count,2,"Month November includes both Drive and Browser archives");
- assert.deepEqual(pdfExports.at(-1).snapshots.map(x=>x.date),["2026-11-18","2026-11-17"]);
+ assert.deepEqual(pdfExports.at(-1).snapshots.map(x=>x.date),["2026-11-17","2026-11-18"]);
  const row=rowByName("2026-12-02 - Building Project A");
  assert(row,"Target Report exists");
  await row.children[1].children[1].listeners.click();
@@ -194,6 +210,12 @@ async function testCloudLibrary(){
  assert.equal(a4Calls,1,"A4 printer renderer invoked");
  assert(document.getElementById("cloudPreviewBody").innerHTML.includes('class="paper report-page"'),"Uses PDF-like A4 page");
  assert.equal(document.getElementById("cloudPreviewTitle").textContent,"Building Project A • 2026-12-02");
+ assert(document.getElementById("cloudA4ZoomLabel").textContent.includes("%"),"Preview auto-fit scale shown");
+ const initialScale=document.getElementById("cloudA4ZoomLabel").textContent;
+ await document.getElementById("cloudA4ZoomIn").listeners.click();
+ assert.notEqual(document.getElementById("cloudA4ZoomLabel").textContent,initialScale,"Zoom in makes A4 larger");
+ await document.getElementById("cloudA4Fit").listeners.click();
+ assert.equal(document.getElementById("cloudA4ZoomLabel").textContent,initialScale,"Fit resets A4 to viewport width");
  await document.getElementById("cloudPreviewEdit").listeners.click();
  assert.equal(document.getElementById("cloudPreview").hidden,true);
  assert.equal(document.getElementById("cloudEditingBar").hidden,false);
@@ -243,7 +265,7 @@ async function testCloudLibrary(){
  assert(meta.textContent.includes("3 / 3"));
  const search=document.getElementById("cloudReportsSearch");search.value="Bridge";search.listeners.input();
  assert.equal(root.children.length,1,"Search by project name");
- console.log("PASS: individual, monthly, yearly and project merged PDFs; A4 View, Back/Save and Trash");
+ console.log("PASS: chronological merged PDFs, Google Drive 15GB quota, responsive A4 fit/zoom, Back/Save and Trash");
 }
 
 async function testRealPdfMerger(){
