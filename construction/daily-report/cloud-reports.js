@@ -5,12 +5,13 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const API="https://www.googleapis.com/drive/v3/files";
+const ABOUT_API="https://www.googleapis.com/drive/v3/about";
 const UPLOAD="https://www.googleapis.com/upload/drive/v3/files";
 const MIME="application/json";
 const FORMAT="mii-mama-daily-report-v1";
 const FOLDER="Mii mama Daily Reports";
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
-const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,docKey:null,folderId:null,busy:false,reports:[],localReports:[],previewItem:null,previewData:null,activeEdit:null,editingSession:null,editBaseline:null};
+const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,docKey:null,folderId:null,busy:false,reports:[],localReports:[],previewItem:null,previewData:null,activeEdit:null,editingSession:null,editBaseline:null,previewScale:null,previewAutoFit:true,previewFitScale:1};
 const notices={};
 function status(text,kind="info"){
  const el=$("cloudStatus");
@@ -135,6 +136,49 @@ async function listReports(){
   ids.add(x.id);return true;
  });
 }
+function formatStorage(bytes){
+ const n=Number(bytes);
+ if(!Number.isFinite(n)||n<0)return "—";
+ if(n===0)return "0 GB";
+ const gib=n/(1024**3);
+ if(gib>=1)return gib.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:2})+" GB";
+ const mib=n/(1024**2);
+ return mib.toLocaleString("en-US",{maximumFractionDigits:mib<10?1:0})+" MB";
+}
+function showQuota(quota){
+ const text=$("cloudQuotaText"),detail=$("cloudQuotaDriveUsage"),meter=$("cloudQuotaProgress");
+ if(!quota){
+  text.textContent="មិនអាចទទួលព័ត៌មានទំហំ Drive បាននៅពេលនេះ";
+  detail.textContent="សូមចុច ធ្វើបច្ចុប្បន្នភាព ឬពិនិត្យគណនី Google";
+  meter.hidden=true;
+  return;
+ }
+ const usage=Number(quota.usage),limit=quota.limit===undefined?NaN:Number(quota.limit),drive=Number(quota.usageInDrive);
+ if(Number.isFinite(usage)&&Number.isFinite(limit)&&limit>0){
+  const free=Math.max(0,limit-usage);
+  text.textContent="ប្រើអស់ "+formatStorage(usage)+" / "+formatStorage(limit)+" • នៅសល់ "+formatStorage(free);
+  meter.hidden=false;meter.value=Math.min(100,Math.max(0,usage/limit*100));
+ }else if(Number.isFinite(usage)){
+  text.textContent="ប្រើអស់ "+formatStorage(usage)+" • គ្មានកំណត់ទំហំដែលអាចបង្ហាញបាន";
+  meter.hidden=true;
+ }else{
+  text.textContent="Google មិនបានផ្ដល់ទំហំប្រើប្រាស់";
+  meter.hidden=true;
+ }
+ detail.textContent=Number.isFinite(drive)?"ក្នុង Google Drive "+formatStorage(drive)+" • ទំហំរួមគិតទាំង Gmail និង Google Photos":"ទំហំរួមគិតទាំង Drive, Gmail និង Google Photos";
+}
+async function refreshDriveQuota(){
+ const text=$("cloudQuotaText");
+ text.textContent="កំពុងទាញយកព័ត៌មានទំហំ Google Account...";
+ try{
+  const fields="storageQuota(limit,usage,usageInDrive,usageInDriveTrash)";
+  const data=await request(ABOUT_API+"?"+new URLSearchParams({fields}).toString());
+  showQuota(data?.storageQuota||null);
+ }catch(e){
+  showQuota(null);
+  console.warn("Drive account quota unavailable",e);
+ }
+}
 function reportName(data){
  const date=/^\d{4}-\d{2}-\d{2}$/.test(data.date||"")?data.date:new Date().toISOString().slice(0,10);
  const project=String(data.project||"Daily Report").replace(/[\\/:*?"<>|]/g,"-").slice(0,65);
@@ -220,15 +264,51 @@ function updateEditingBar(){
 }
 function closePreview(){
  $("cloudPreview").hidden=true;config.previewItem=null;config.previewData=null;
+ config.previewScale=null;config.previewAutoFit=true;
  $("cloudPreviewBody").replaceChildren();
+}
+const A4_PX_WIDTH=794,A4_PX_HEIGHT=1123;
+function updateA4Scale(fit=false){
+ const root=$("cloudPreviewBody");
+ const available=Math.max(190,(Number(root.clientWidth)||Number(window.innerWidth)||420)-24);
+ const fitScale=Math.min(1,available/A4_PX_WIDTH);
+ config.previewFitScale=fitScale;
+ if(fit||config.previewAutoFit||config.previewScale===null){
+  config.previewScale=fitScale;
+  config.previewAutoFit=true;
+ }
+ const scale=config.previewScale;
+ const wrappers=typeof root.querySelectorAll==="function"?root.querySelectorAll(".cloud-a4-page-wrap"):[];
+ for(const wrap of wrappers){
+  wrap.style.width=Math.round(A4_PX_WIDTH*scale)+"px";
+  wrap.style.height=Math.round(A4_PX_HEIGHT*scale)+"px";
+  wrap.style.setProperty("--a4-preview-scale",String(scale));
+ }
+ $("cloudA4ZoomLabel").textContent=Math.round(scale*100)+"%";
+}
+function zoomA4(direction){
+ if(!config.previewItem)return;
+ config.previewAutoFit=false;
+ const factor=direction>0?1.25:0.8;
+ config.previewScale=Math.max(.2,Math.min(1.6,(config.previewScale||config.previewFitScale)*factor));
+ updateA4Scale();
 }
 function showReadOnlyReport(data,item){
  const root=$("cloudPreviewBody");root.replaceChildren();
  $("cloudPreviewTitle").textContent=(data.project||item.project||"Daily Report")+" • "+(data.date||reportDate(item)||"");
  $("cloudPreviewOrigin").textContent=item.source==="browser"?"Browser ចាស់ • មើលទម្រង់ PDF A4":"Google Drive • មើលទម្រង់ PDF A4";
  if(!window.MiiReportBridge?.renderReadOnlyA4)throw Error("មិនអាចបង្ហាញទំព័រ A4 បាន");
- // Use the *same* printable page renderer as PDF export; don't load report into editor.
+ // Render the same PDF pages in a fixed 794x1123 layout, then scale whole
+ // pages (not font metrics) to fit phones exactly as on desktop.
  root.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data);
+ if(typeof root.querySelectorAll==="function"){
+  for(const page of [...root.querySelectorAll(".paper")]){
+   const wrap=document.createElement("div");wrap.className="cloud-a4-page-wrap";
+   page.parentNode?.insertBefore(wrap,page);
+   wrap.appendChild(page);
+  }
+ }
+ config.previewAutoFit=true;config.previewScale=null;
 }
 function finishEditing(){
  const session=config.editingSession;
@@ -271,6 +351,7 @@ async function previewReport(item){
   const data=await readReport(item);
   config.previewItem=item;config.previewData=data;
   showReadOnlyReport(data,item);$("cloudPreview").hidden=false;
+  updateA4Scale(true);
   status("✓ កំពុងមើល Report • ចុច «កែ» ប្រសិនបើចង់កែប្រែ","success");
  }catch(e){status("មើល Report មិនបាន៖ "+(e.message||e),"error");}
  finally{config.busy=false;updateUI();}
@@ -358,7 +439,14 @@ function projectName(r){
  return name||"គម្រោងមិនមានឈ្មោះ";
 }
 function sortedExports(items){
+ // Keep the folder browser newest first, independently from merged PDF ordering.
  return [...items].sort((a,b)=>reportDate(b).localeCompare(reportDate(a))||
+  String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true,sensitivity:"base"})||
+  String(a.id||"").localeCompare(String(b.id||"")));
+}
+function chronologicalPdfReports(items){
+ // A combined report is a chronological bound volume, oldest to newest.
+ return [...items].sort((a,b)=>reportDate(a).localeCompare(reportDate(b))||
   String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true,sensitivity:"base"})||
   String(a.id||"").localeCompare(String(b.id||"")));
 }
@@ -371,7 +459,7 @@ function filenameForReports(project,year,month){
 }
 async function exportReportsPdf(entries,filename,button){
  if(config.busy||!entries.length)return;
- const items=sortedExports(entries),oldLabel=button?.textContent||"PDF";
+ const items=chronologicalPdfReports(entries),oldLabel=button?.textContent||"PDF";
  try{
   // Popup for a renewed Drive token must be initiated by this user click.
   if(items.some(x=>x.source==="drive"))await authorizeDrive();
@@ -506,7 +594,8 @@ async function showReports(){
   status("កំពុងទាញយកបញ្ជី Reports...");
   const local=window.MiiReportBridge?.listLegacyArchives?await window.MiiReportBridge.listLegacyArchives():[];
   config.localReports=local.map(x=>({id:"browser:"+x.id,archiveId:x.id,source:"browser",project:x.project,name:reportName(x),modifiedTime:new Date(x.updatedAt||Date.now()).toISOString()}));
-  config.reports=(await listReports()).map(r=>({...r,source:"drive"}));
+  const [reports]=await Promise.all([listReports(),refreshDriveQuota()]);
+  config.reports=reports.map(r=>({...r,source:"drive"}));
   $("cloudReportsSearch").value="";
   renderReportFolders();
   $("cloudReportsPanel").hidden=false;
@@ -541,6 +630,15 @@ $("driveSave").addEventListener("click",save);
 $("driveReports").addEventListener("click",showReports);
 $("cloudReportsClose").addEventListener("click",()=>$("cloudReportsPanel").hidden=true);
 $("cloudReportsSearch").addEventListener("input",renderReportFolders);
+$("cloudA4Fit").addEventListener("click",()=>updateA4Scale(true));
+$("cloudA4ZoomIn").addEventListener("click",()=>zoomA4(1));
+$("cloudA4ZoomOut").addEventListener("click",()=>zoomA4(-1));
+window.addEventListener?.("resize",()=>{if(config.previewItem&&!$("cloudPreview").hidden)updateA4Scale()});
+$("cloudQuotaRefresh").addEventListener("click",async()=>{
+ if(config.busy||!config.user)return;
+ try{await authorizeDrive();await refreshDriveQuota();}
+ catch(e){showQuota(null);status("មិនអាចធ្វើបច្ចុប្បន្នភាពទំហំ Drive៖ "+(e?.message||e),"error");}
+});
 $("cloudPreviewClose").addEventListener("click",closePreview);
 $("cloudPreviewEdit").addEventListener("click",editPreview);
 $("cloudPreviewDelete").addEventListener("click",()=>deleteReport(config.previewItem));
