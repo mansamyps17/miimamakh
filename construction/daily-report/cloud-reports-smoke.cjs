@@ -39,7 +39,9 @@ assert(!/visibilitychange.*persistDraft\(false\)/.test(html),"No background writ
 assert(!source.includes("setInterval(")&&!source.includes("onbeforeunload"),"No background sync");
 assert(source.includes('p.addScope(DRIVE_SCOPE)'),"Use least privilege Drive file scope");
 assert(source.includes('result?.credential?.accessToken'),"Firebase compat popup access token must come from result.credential");
-assert(source.includes('nav')===false,"Cloud save is not a browser-triggered local download");
+const cloudSaveBody=source.slice(source.indexOf("async function save(){"),source.indexOf("function updateEditingBar()"));
+assert(cloudSaveBody.includes("await updateDriveFile")&&cloudSaveBody.includes("await createDriveFile"),"Manual Save must write to Drive");
+assert(!["createObjectURL","download=","window.open(","location.href","location.assign("].some(x=>cloudSaveBody.includes(x)),"Cloud Save must not trigger a browser file download");
 assert(source.includes('config.db.collection("users").doc(config.user.uid)'),"Firestore metadata path must be per user UID");
 assert(source.includes('config.docId=id'),"Subsequent Save must update same Drive report");
 assert(source.includes('window.MiiReportBridge.loadState(data)'),"Only explicit Edit loads Drive report into editor");
