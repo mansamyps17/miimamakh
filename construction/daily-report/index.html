@@ -853,7 +853,7 @@ E('resetDraft').addEventListener('click',async()=>{if(!confirm('បើករប�
   clearTimeout(saveTimeout);saveTimeout=null;storageReady=false;
   const cleared=initialState();Object.keys(cleared).forEach(k=>{if(typeof cleared[k]==='string')cleared[k]='';else if(Array.isArray(cleared[k]))cleared[k]=[];});
   cleared.weatherAM='បើកថ្ងៃ / Sunny';cleared.weatherPM='បើកថ្ងៃ / Sunny';cleared.photosPerPage=6;const now=new Date();cleared.date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-  resetTo(cleared);try{localStorage.removeItem('constructionDailyDraftV1');}catch(e){}
+  resetTo(cleared); // Preserve all legacy Browser drafts; no automatic deletion.
   await saveQueue.catch(()=>{});storageReady=true;reportDirty=true;window.MiiCloudReports?.newReport?.();setSaveStatus('● Report ថ្មីមិនទាន់រក្សាទុក');
   notify('បានបើករបាយការណ៍ថ្មី (មិនបានលុបបណ្ណសារចាស់)');
 });
