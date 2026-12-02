@@ -515,33 +515,8 @@ async function ensurePdfLibraries(){
 }
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 function isMobileSafari(){return /iP(hone|ad|od)/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)}
-async function createDirectPdf(){
- if(pending)return;
- pending=true;
- const btn=document.getElementById('printBtn');const originalLabel=btn.textContent;
- btn.disabled=true;btn.textContent='កំពុងបង្កើត PDF...';
- let stage=null;
- try{
-  await ensurePdfLibraries();
-  await document.fonts?.ready;
-  // Load identical Khmer glyph metrics on mobile and desktop before any layout work.
-  if(document.fonts?.load){
-   await Promise.all([
-    document.fonts.load('400 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{}),
-    document.fonts.load('700 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{})
-   ]);
-  }
-  // Rebuild the latest report from the form before creating pages.
-  renderPreview();
-  const sourcePages=[...document.querySelectorAll('#printDocument .paper')];
-  if(!sourcePages.length)throw new Error('រកមិនឃើញទំព័ររបាយការណ៍។');
-  const jsPDF=window.jspdf.jsPDF;
-  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-  stage=document.createElement('div');stage.id='pdfExportStage';stage.setAttribute('aria-hidden','true');document.body.appendChild(stage);
-  // Use one page canvas at a time to keep memory predictable on phones.
-  for(let i=0;i<sourcePages.length;i++){
-   btn.textContent=`កំពុងបង្កើត PDF (${i+1}/${sourcePages.length})`;
-   const copy=sourcePages[i].cloneNode(true);
+async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
+   const copy=sourcePage.cloneNode(true);
    copy.style.setProperty('zoom','1','important');
    copy.style.setProperty('transform','none','important');
    copy.style.setProperty('width','794px','important');
@@ -581,13 +556,13 @@ async function createDirectPdf(){
     }
    });
    if(canvas.width<700||canvas.height<1000)throw new Error('មិនអាចយកទំហំទំព័រ A4 ត្រឹមត្រូវ។');
-   if(i)pdf.addPage('a4','portrait');
-   const reportTextPage=(i===0)||copy.classList.contains('report-page')||copy.classList.contains('continuation-page');
+   if(!firstPage)pdf.addPage('a4','portrait');
+   const reportTextPage=copy.classList.contains('report-page')||copy.classList.contains('continuation-page');
    const imageData=reportTextPage?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',0.99);
    pdf.addImage(imageData,reportTextPage?'PNG':'JPEG',0,0,210,297,undefined,reportTextPage?'FAST':'NONE');
    canvas.width=1;canvas.height=1;
-  }
-  const filename=fileDateBase()+'.pdf';
+}
+async function publishPdf(pdf,filename,pageCount){
   const blob=pdf.output('blob');
   if(pdfObjectUrl)URL.revokeObjectURL(pdfObjectUrl);
   pdfObjectUrl=URL.createObjectURL(blob);
@@ -597,17 +572,85 @@ async function createDirectPdf(){
    // of being saved. On iOS, present a second TAP to invoke the native share sheet.
    // navigator.share needs this fresh user gesture, after PDF rendering is finished.
    const link=document.getElementById('pdfDownloadLink');link.href=pdfObjectUrl;link.download=filename;
-   document.getElementById('pdfFileLabel').textContent='ឯកសារ៖ '+filename+' • '+sourcePages.length+' ទំព័រ';
+   document.getElementById('pdfFileLabel').textContent='ឯកសារ៖ '+filename+' • '+pageCount+' ទំព័រ';
    const shareButton=document.getElementById('pdfShareBtn');
    shareButton.hidden=!(navigator.share && navigator.canShare && navigator.canShare({files:[pdfFile]}));
    document.getElementById('pdfDownloadHelp').hidden=false;
   }else{
    const a=document.createElement('a');a.href=pdfObjectUrl;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
   }
-  notify('PDF '+filename+' បានបង្កើតរួច • '+sourcePages.length+' ទំព័រ');
+  notify('PDF '+filename+' បានបង្កើតរួច • '+pageCount+' ទំព័រ');
+}
+async function createDirectPdf(){
+ if(pending)return;
+ pending=true;
+ const btn=document.getElementById('printBtn');const originalLabel=btn.textContent;
+ btn.disabled=true;btn.textContent='កំពុងបង្កើត PDF...';
+ let stage=null;
+ try{
+  await ensurePdfLibraries();
+  await document.fonts?.ready;
+  // Load identical Khmer glyph metrics on mobile and desktop before any layout work.
+  if(document.fonts?.load){
+   await Promise.all([
+    document.fonts.load('400 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{}),
+    document.fonts.load('700 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{})
+   ]);
+  }
+  // Rebuild the latest report from the form before creating pages.
+  renderPreview();
+  const sourcePages=[...document.querySelectorAll('#printDocument .paper')];
+  if(!sourcePages.length)throw new Error('រកមិនឃើញទំព័ររបាយការណ៍។');
+  const jsPDF=window.jspdf.jsPDF;
+  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  stage=document.createElement('div');stage.id='pdfExportStage';stage.setAttribute('aria-hidden','true');document.body.appendChild(stage);
+  // Use one page canvas at a time to keep memory predictable on phones.
+  for(let i=0;i<sourcePages.length;i++){
+   btn.textContent=`កំពុងបង្កើត PDF (${i+1}/${sourcePages.length})`;
+   await renderA4PageToPdf(pdf,sourcePages[i],stage,i===0);
+  }
+  const filename=fileDateBase()+'.pdf';
+  await publishPdf(pdf,filename,sourcePages.length);
  }catch(err){console.error('Direct PDF error',err);notify('PDF Error: '+(err?.message||'មិនអាចបង្កើត PDF'));alert('មិនអាចទាញយក PDF បាន៖ '+(err?.message||'សូមពិនិត្យ Internet និងសាកល្បងម្ដងទៀត។'));}
  finally{if(stage)stage.remove();btn.disabled=false;btn.textContent=originalLabel;pending=false;}
 }
+
+ // Stream app-visible reports into one A4 PDF without changing stored files.
+ async function downloadSavedReportsPdf({count,readAt,filename,onProgress}){
+  if(pending)throw Error('PDF ផ្សេងកំពុងបង្កើត។ សូមបញ្ចប់ការទាញយកមុន។');
+  if(!Number.isInteger(count)||count<1||typeof readAt!=='function')throw Error('គ្មាន Report សម្រាប់ទាញយក PDF');
+  pending=true;let stage=null,produced=0;
+  try{
+   await ensurePdfLibraries();
+   await document.fonts?.ready;
+   if(document.fonts?.load)await Promise.all([
+    document.fonts.load('400 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{}),
+    document.fonts.load('700 10px "Noto Sans Khmer"','របាយការណ៍ប្រចាំថ្ងៃ').catch(()=>{})
+   ]);
+   const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+   stage=document.createElement('div');stage.id='pdfExportStage';stage.setAttribute('aria-hidden','true');document.body.appendChild(stage);
+   for(let i=0;i<count;i++){
+    onProgress?.(i+1,count,produced);
+    const data=await readAt(i);
+    if(!data||typeof data!=='object')throw Error('Report ទី '+(i+1)+' មិនមានទិន្នន័យ');
+    if(!window.MiiReportBridge?.renderReadOnlyA4)throw Error('A4 Report Renderer មិនទាន់រួចរាល់');
+    const holder=document.createElement('div');
+    holder.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data);
+    const pages=[...holder.querySelectorAll('.paper')];
+    if(!pages.length)throw Error('Report ទី '+(i+1)+' គ្មានទំព័រ A4');
+    for(const page of pages){await renderA4PageToPdf(pdf,page,stage,produced===0);produced++;}
+    holder.replaceChildren();
+   }
+   if(!produced)throw Error('គ្មានទំព័រសម្រាប់បង្កើត PDF');
+   await publishPdf(pdf,filename,produced);
+   return {pages:produced,reports:count};
+  }finally{
+   if(stage)stage.remove();
+   pending=false;
+  }
+ }
+ window.miiMamaDownloadSavedReportsPdf=downloadSavedReportsPdf;
+
 window.miiMamaDownloadPdf=createDirectPdf;
 document.addEventListener('DOMContentLoaded',()=>{
  const shareBtn=document.getElementById('pdfShareBtn');
