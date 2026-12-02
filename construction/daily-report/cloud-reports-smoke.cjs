@@ -72,7 +72,7 @@ async function testCloudLibrary(){
   calls.push(uri);
   let data;
   if(uri.includes("/__/firebase/init.json"))data={apiKey:"key",authDomain:"test",projectId:"test"};
-  else if(uri.includes("pageSize=1")){assert.equal(options.headers.Authorization,"Bearer token-ok");data={files:[]};}
+  else if(new URL(uri).searchParams.get("pageSize")==="1"){assert.equal(options.headers.Authorization,"Bearer token-ok");data={files:[]};}
   else if(new URL(uri).searchParams.get("q")?.includes("mimeType = 'application/vnd.google-apps.folder'"))data={files:[{id:"folder"}]};
   else if(new URL(uri).searchParams.get("q")?.includes("'folder' in parents")){
    assert(uri.includes("pageSize=1000"),"Use Drive pagination with 1000 page size");
