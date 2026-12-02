@@ -148,6 +148,7 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 .cloud-reports-panel{max-width:1150px;margin:14px auto;background:#fff;border:1px solid #d8e1e8;border-radius:14px;padding:18px;box-shadow:0 4px 18px #1e35450c}
 .cloud-reports-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .cloud-reports-head strong{font-size:15px}
+.cloud-reports-hint{font-size:11px;color:#617587;margin:0 0 12px;line-height:1.7}
 .cloud-reports-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:13px}
 .cloud-reports-tools input{background:#fff;border:1px solid #cbd7e1;border-radius:9px;padding:10px 12px;min-height:40px;max-width:420px;width:100%;flex:1;font-size:12px}
 .cloud-reports-meta{font-size:11px;color:#6b7887}
@@ -373,6 +374,7 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 <section class="cloud-status-bar"><span id="cloudStatus" role="status" aria-live="polite">Google Drive — ចូលប្រើ ដើម្បីរក្សាទុកដោយដៃ</span><small>មិនមាន Auto Save ទៅ Cloud ឬ Browser ទេ។ សូមចុច «រក្សាទុកទៅ Google Drive» ពេលចង់រក្សាទុក។</small></section>
 <section class="cloud-reports-panel" id="cloudReportsPanel" hidden>
   <div class="cloud-reports-head"><strong>របាយការណ៍របស់ខ្ញុំ / My Reports</strong><button type="button" class="btn" id="cloudReportsClose">បិទ</button></div>
+  <p class="cloud-reports-hint">បង្ហាញ Report ក្នុង Google Drive និងបណ្ណសារ Browser ចាស់លើឧបករណ៍នេះ។ Report ក្នុង Browser អាចបើករួច Save ទៅ Drive ដោយដៃ។</p>
   <div class="cloud-reports-tools"><input id="cloudReportsSearch" type="search" placeholder="ស្វែងរកឈ្មោះគម្រោង ឬកាលបរិច្ឆេទ..." aria-label="ស្វែងរករបាយការណ៍" autocomplete="off"><span id="cloudReportsMeta" class="cloud-reports-meta"></span></div>
   <div id="cloudReportsList" class="cloud-reports-list"></div>
 </section>
@@ -900,6 +902,19 @@ restoreDraft();
 // Manual saving only: do not flush data when tab closes or phone sleeps.
 window.MiiReportBridge={
  getState(){return JSON.parse(JSON.stringify(state));},
+ async listLegacyArchives(){
+  try{return (await archiveList()).map(x=>({id:x.id,date:x.data?.date||'',project:x.data?.project||'Daily Report',updatedAt:x.updatedAt}));}
+  catch(e){console.warn('Legacy archive unavailable',e);return [];}
+ },
+ async openLegacyArchive(id){
+  const item=(await archiveList()).find(x=>x.id===id);
+  if(!item)throw Error('រកមិនឃើញ Report ក្នុង Browser ចាស់');
+  resetTo(safeArchiveData(item.data));
+  window.MiiCloudReports?.newReport?.(); // Saving will CREATE a Drive copy, never overwrite old files.
+  reportDirty=true;
+  setSaveStatus('● Report ចាស់ក្នុង Browser មិនទាន់រក្សាទុកក្នុង Google Drive');
+ },
+
  loadState(data){
   const normalized=safeArchiveData(data);
   resetTo(normalized);
@@ -1207,5 +1222,5 @@ E('exportExcel').addEventListener('click',exportExcel);
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./cloud-reports.js?v=folders-20261202"></script>
+<script src="./cloud-reports.js?v=archive-session-20261202"></script>
 </body></html>
