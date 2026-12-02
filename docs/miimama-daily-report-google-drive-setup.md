@@ -5,6 +5,9 @@
 - No automatic report save to Google Drive, Firestore, IndexedDB, or localStorage.
 - The button **រក្សាទុកទៅ Google Drive** creates or updates the report's own JSON file containing all form fields and embedded image data.
 - **របាយការណ៍របស់ខ្ញុំ** lists the files that the app created in that account's **Mii mama Daily Reports** folder. Clicking **បើក / កែ** restores the original editable form.
+- The My Reports view presents **virtual folders by report year and month** using the date in each report filename. The newest dates appear first, and users can search by name/date. All Drive list pages are read. **No existing Drive file is moved, deleted, or renamed** as part of the view.
+- After an active Drive authorization, the Google reconnect button is hidden. If the session needs fresh Drive authorization, a short Google sign-in action is shown instead.
+- The visible **New Report** and **Demo Data** shortcuts have been removed from the toolbar. Existing report editing and PDF/Excel exports remain.
 - Export PDF and Excel are unchanged; they are still standalone downloads, not automatically uploaded to Drive.
 - Previously saved browser drafts are still read for one-time recovery, and are never silently deleted or auto-uploaded.
 - No Google Drive access token is stored in localStorage/IndexedDB or in Firestore.
