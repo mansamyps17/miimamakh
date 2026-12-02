@@ -220,7 +220,6 @@ $("driveReports").addEventListener("click",showReports);
 $("cloudReportsClose").addEventListener("click",()=>$("cloudReportsPanel").hidden=true);
 $("cloudNewReport").addEventListener("click",()=>{
  if(window.MiiReportBridge?.isDirty?.()&&!confirm("Report បច្ចុប្បន្នមិនទាន់ Save។ ចង់ចាប់ផ្ដើម Report ថ្មីមែនទេ?"))return;
- config.docId=null;
  window.MiiReportBridge?.newReport?.();
  status("Report ថ្មី — មិនទាន់បានរក្សាទុកក្នុង Drive");
 });
