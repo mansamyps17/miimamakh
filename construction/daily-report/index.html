@@ -366,18 +366,82 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 .app-header .toolbar .home-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#234b57!important;color:#fff!important;border:1px solid #234b57!important;font-weight:750;box-shadow:0 2px 7px rgba(19,53,67,.15)}
 .app-header .toolbar .home-link:hover{background:#163746!important;border-color:#163746!important}
 .app-header .toolbar .home-link:focus-visible{outline:3px solid #9dd7cd;outline-offset:2px}
+
+/* Project library: virtual project > year > month hierarchy and safe view/edit/delete. */
+.cloud-project-folder,.cloud-project-years{display:grid;gap:10px}
+.cloud-project-folder{border:1px solid #ccdce6;border-radius:12px;overflow:hidden;background:#fff}
+.cloud-project-folder>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;background:#e6f0f4;padding:15px 16px;font-size:14px;font-weight:800;color:#173e54}
+.cloud-project-folder>summary::-webkit-details-marker{display:none}
+.cloud-project-folder>summary small{margin-left:auto;font-weight:600;color:#5e7687;font-size:11px}
+.cloud-project-folder>summary::after{content:"⌄";font-size:18px}
+.cloud-project-folder:not([open])>summary::after{transform:rotate(-90deg)}
+.cloud-project-years{padding:10px}
+.cloud-report-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.cloud-report-row .cloud-danger-btn,.cloud-danger-btn{border:1px solid #e3c8c8!important;background:#fff6f6!important;color:#a12e32!important}
+.cloud-report-row .cloud-danger-btn:hover,.cloud-danger-btn:hover{background:#fce6e6!important}
+#cloudPreview[hidden],#cloudEditingBar[hidden]{display:none!important}
+.cloud-editing-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#edf5fa;border-bottom:1px solid #cadfe9}
+.cloud-editing-bar strong{font-size:12px;color:#244c61;margin-right:auto}
+.cloud-editing-bar button{border:1px solid #b9cad4;background:#fff;color:#244c61;border-radius:8px;padding:9px 12px;font-weight:750;cursor:pointer}
+.cloud-editing-bar button:first-of-type{background:#265369;color:#fff}
+.cloud-preview-overlay{position:fixed;inset:0;z-index:5000;background:rgba(16,33,46,.62);padding:20px;display:flex;justify-content:center;align-items:center}
+.cloud-preview-dialog{background:#fff;width:min(900px,100%);max-height:92vh;overflow:auto;border-radius:15px;box-shadow:0 15px 65px #06182355;display:flex;flex-direction:column}
+.cloud-preview-top{position:sticky;top:0;z-index:1;background:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 19px;border-bottom:1px solid #dce5ec}
+.cloud-preview-top .cloud-preview-heading{flex:1 1 230px;min-width:0}
+.cloud-preview-top h2{font-size:16px;color:#19394d;margin:0 0 4px;overflow-wrap:anywhere}
+.cloud-preview-top small{font-size:11px;color:#657989}
+.cloud-preview-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cloud-preview-actions button{cursor:pointer;border-radius:8px;padding:9px 13px;border:1px solid #c7d6df;background:#fff;font-weight:700;color:#244c61}
+.cloud-preview-actions .cloud-primary-btn{background:#21576d;color:#fff;border-color:#21576d}
+.cloud-preview-body{padding:18px;display:grid;gap:15px}
+.cloud-preview-section{border:1px solid #dce4ea;border-radius:10px;overflow:hidden}
+.cloud-preview-section h3{background:#eff4f8;color:#244658;margin:0;padding:10px 12px;font-size:13px}
+.cloud-preview-fields{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.cloud-preview-field{display:grid;align-content:start;gap:3px;font-size:12px;min-width:0;overflow-wrap:anywhere}
+.cloud-preview-field b{color:#697c89;font-size:11px}
+.cloud-preview-field span{white-space:pre-wrap;line-height:1.7;color:#273d4d}
+.cloud-preview-photos{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cloud-preview-photos figure{margin:0;border:1px solid #d9e3e8;border-radius:9px;overflow:hidden}
+.cloud-preview-photos img{width:100%;max-height:330px;object-fit:contain;background:#f2f5f7}
+.cloud-preview-photos figcaption{font-size:11px;padding:8px;color:#506271}
+@media(max-width:680px){
+ .cloud-preview-overlay{padding:6px;align-items:stretch}
+ .cloud-preview-dialog{max-height:99vh;border-radius:9px}
+ .cloud-preview-body{padding:10px}
+ .cloud-preview-fields,.cloud-preview-photos{grid-template-columns:1fr}
+ .cloud-preview-top{padding:12px}
+ .cloud-report-row{flex-wrap:wrap}
+ .cloud-report-actions{margin-left:auto}
+}
+
 </style>
 </head>
 <body>
 <div id="appRoot">
 <header class="app-header"><div class="brand"><span class="brand-mark">▤</span><div><b>របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</b><small>Mii Mama Daily Report • Google Drive • Manual Save</small></div></div><div class="toolbar"><a class="btn home-link" href="../" aria-label="ត្រឡប់ទៅទំព័រដើម">⌂ ទំព័រដើម</a><span id="saveStatus" class="autosave-indicator" role="status" aria-live="polite">មិនទាន់រក្សាទុកទៅ Drive</span><button type="button" class="btn" id="googleLogin">ចូលប្រើជាមួយ Google</button><span id="cloudAccount" class="cloud-account">មិនទាន់ភ្ជាប់ Google Account</span><button type="button" class="btn" id="googleLogout" hidden>ចេញពី Account</button><button type="button" class="btn btn-primary" id="driveSave" disabled>☁ រក្សាទុកទៅ Google Drive</button><button type="button" class="btn" id="driveReports" disabled>របាយការណ៍របស់ខ្ញុំ</button><button class="btn" id="saveDraft">រក្សាទុកឥឡូវ</button><button class="btn" id="archiveReport">រក្សាទុកក្នុងបណ្ណសារ</button><button class="btn" id="showArchives">របាយការណ៍ចាស់</button><button class="btn" id="resetDraft">របាយការណ៍ថ្មី</button><button class="btn" id="exportExcel">ទាញយក Excel (.xlsx)</button><button class="btn btn-primary" id="printBtn">ទាញយក PDF</button></div></header>
 <section class="cloud-status-bar"><span id="cloudStatus" role="status" aria-live="polite">Google Drive — ចូលប្រើ ដើម្បីរក្សាទុកដោយដៃ</span><small>មិនមាន Auto Save ទៅ Cloud ឬ Browser ទេ។ សូមចុច «រក្សាទុកទៅ Google Drive» ពេលចង់រក្សាទុក។</small></section>
+<section class="cloud-editing-bar" id="cloudEditingBar" hidden aria-label="កំពុងកែរបាយការណ៍">
+  <strong id="cloudEditingName">កំពុងកែ Report</strong><button type="button" id="cloudEditSave">☁ រក្សាទុកទៅ Drive</button><button type="button" id="cloudEditDelete" class="cloud-danger-btn">លុប Report</button>
+</section>
 <section class="cloud-reports-panel" id="cloudReportsPanel" hidden>
   <div class="cloud-reports-head"><strong>របាយការណ៍របស់ខ្ញុំ / My Reports</strong><button type="button" class="btn" id="cloudReportsClose">បិទ</button></div>
   <p class="cloud-reports-hint">បង្ហាញ Report ក្នុង Google Drive និងបណ្ណសារ Browser ចាស់លើឧបករណ៍នេះ។ Report ក្នុង Browser អាចបើករួច Save ទៅ Drive ដោយដៃ។</p>
   <div class="cloud-reports-tools"><input id="cloudReportsSearch" type="search" placeholder="ស្វែងរកឈ្មោះគម្រោង ឬកាលបរិច្ឆេទ..." aria-label="ស្វែងរករបាយការណ៍" autocomplete="off"><span id="cloudReportsMeta" class="cloud-reports-meta"></span></div>
   <div id="cloudReportsList" class="cloud-reports-list"></div>
 </section>
+<div id="cloudPreview" class="cloud-preview-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cloudPreviewTitle">
+  <div class="cloud-preview-dialog">
+    <div class="cloud-preview-top">
+      <div class="cloud-preview-heading"><h2 id="cloudPreviewTitle">មើលរបាយការណ៍</h2><small id="cloudPreviewOrigin">មើលប៉ុណ្ណោះ • Read only</small></div>
+      <div class="cloud-preview-actions">
+        <button type="button" id="cloudPreviewEdit" class="cloud-primary-btn">✎ កែ</button>
+        <button type="button" id="cloudPreviewDelete" class="cloud-danger-btn">លុប</button>
+        <button type="button" id="cloudPreviewClose">បិទ</button>
+      </div>
+    </div>
+    <div id="cloudPreviewBody" class="cloud-preview-body"></div>
+  </div>
+</div>
 <nav class="mobile-view-switch" aria-label="Mobile report view"><button type="button" class="active" data-mobile-view="edit" aria-pressed="true">✎ បំពេញរបាយការណ៍</button><button type="button" data-mobile-view="preview" aria-pressed="false">▤ មើល PDF</button></nav>
 
 <section class="local-status-panel" aria-label="Local save status">
@@ -906,6 +970,27 @@ window.MiiReportBridge={
   try{return (await archiveList()).map(x=>({id:x.id,date:x.data?.date||'',project:x.data?.project||'Daily Report',updatedAt:x.updatedAt}));}
   catch(e){console.warn('Legacy archive unavailable',e);return [];}
  },
+ async getLegacyArchiveData(id){
+  const item=(await archiveList()).find(x=>x.id===id);
+  if(!item)throw Error('រកមិនឃើញ Report ក្នុង Browser ចាស់');
+  return safeArchiveData(item.data);
+ },
+ async trashLegacyArchive(id){
+  if(!String(id).startsWith(ARCHIVE_PREFIX))throw Error('លេខសម្គាល់ Browser Report មិនត្រឹមត្រូវ');
+  const db=await openDraftDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(DB_STORE,'readwrite'),store=tx.objectStore(DB_STORE);
+   const r=store.get(id);
+   r.onsuccess=()=>{
+    if(!r.result){tx.abort();return;}
+    store.put({...r.result,id:'trash:'+id,trashedAt:Date.now()});
+    store.delete(id);
+   };
+   tx.oncomplete=()=>resolve();
+   tx.onerror=()=>reject(tx.error||new Error('Trash unavailable'));
+   tx.onabort=()=>reject(new Error('រកមិនឃើញ Browser Report ឬមិនអាចលុបបាន'));
+  });
+ },
  async openLegacyArchive(id){
   const item=(await archiveList()).find(x=>x.id===id);
   if(!item)throw Error('រកមិនឃើញ Report ក្នុង Browser ចាស់');
@@ -1222,5 +1307,5 @@ E('exportExcel').addEventListener('click',exportExcel);
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./cloud-reports.js?v=archive-session-20261202"></script>
+<script src="./cloud-reports.js?v=project-library-20261202"></script>
 </body></html>
