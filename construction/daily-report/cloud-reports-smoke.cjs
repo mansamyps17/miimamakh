@@ -245,4 +245,79 @@ async function testCloudLibrary(){
  assert.equal(root.children.length,1,"Search by project name");
  console.log("PASS: individual, monthly, yearly and project merged PDFs; A4 View, Back/Save and Trash");
 }
-testCloudLibrary().catch(err=>{console.error(err);process.exitCode=1});
+
+async function testRealPdfMerger(){
+ const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(Boolean);
+ const pdfScript=scripts.find(x=>x.includes("async function renderA4PageToPdf"));
+ assert(pdfScript,"PDF script with shared renderer present");
+ const downloads=[],pdfDocs=[],messages=[];
+ class MockPaper{
+  constructor(type){this.kind=type;this.style={setProperty(){}};
+   this.classList={contains:name=>name===type};
+  }
+  cloneNode(){return new MockPaper(this.kind);}
+  querySelectorAll(){return [];}
+ }
+ const doc={
+  fonts:{ready:Promise.resolve(),load:async()=>{}},
+  body:{appendChild(){}},
+  head:{appendChild(){}},
+  createElement(tag){
+   if(tag==="a")return {style:{},click(){downloads.push({filename:this.download,href:this.href})},remove(){}};
+   return {style:{},setAttribute(){},replaceChildren(){},
+    remove(){},querySelectorAll(selector){return selector===".paper"?(this.papers||[]):[]},
+    set innerHTML(value){this.papers=[...value.matchAll(/class="paper (report-page|photo-page|continuation-page)"/g)].map(x=>new MockPaper(x[1]));},
+    get innerHTML(){return ""}};
+  },
+  getElementById(){return {textContent:"",hidden:false}},
+  addEventListener(){}
+ };
+ class MockPdf{
+  constructor(){this.pages=1;this.images=[];pdfDocs.push(this);}
+  addPage(){this.pages++;}
+  addImage(image,type,x,y,w,h){assert.equal(x,0);assert.equal(y,0);assert.equal(w,210);assert.equal(h,297);this.images.push(type);}
+  output(kind){assert.equal(kind,"blob");return {size:42};}
+ }
+ const window={
+  jspdf:{jsPDF:MockPdf},
+  html2canvas:async(paper,opts)=>{
+   assert.equal(opts.scale,3.3,"A4 sharp raster scale retained");
+   return {width:794,height:1123,toDataURL:type=>"data:"+type};
+  },
+  MiiReportBridge:{
+   renderReadOnlyA4:data=>data.pages===2?
+    '<section class="paper report-page"></section><section class="paper photo-page"></section>':
+    '<section class="paper report-page"></section>'
+  }
+ };
+ const sandbox={
+  window,document:doc,console,navigator:{userAgent:"Windows",maxTouchPoints:0},
+  File:class{constructor(parts,name){this.name=name;this.parts=parts}},
+  URL:{createObjectURL:()=>"blob:test",revokeObjectURL(){}},
+  requestAnimationFrame:cb=>Promise.resolve().then(cb),
+  notify:message=>messages.push(message)
+ };
+ vm.runInNewContext(pdfScript,sandbox,{filename:"pdf-export-inline.js"});
+ assert.equal(typeof window.miiMamaDownloadPdf,"function","Existing PDF export still exposed");
+ assert.equal(typeof window.miiMamaDownloadSavedReportsPdf,"function","Merged PDF export exposed");
+ await assert.rejects(()=>window.miiMamaDownloadSavedReportsPdf({
+  count:2,filename:"broken.pdf",readAt:async i=>{if(i===1)throw Error("Missing report");return {pages:2};}
+ }),/Missing report/,"All-or-nothing: fail without output when any report cannot load");
+ assert.equal(downloads.length,0,"Never download incomplete merged PDF");
+ const progress=[];
+ const result=await window.miiMamaDownloadSavedReportsPdf({
+  count:2,filename:"Gold Residence_2026-12.pdf",readAt:async i=>({pages:i===0?2:1}),
+  onProgress:(i,total,pages)=>progress.push({i,total,pages})
+ });
+ assert.equal(result.reports,2);
+ assert.equal(result.pages,3,"All report sheets and photo pages included");
+ const finalPdf=pdfDocs.at(-1);
+ assert.equal(finalPdf.pages,3,"Combined file has exactly 3 A4 pages");
+ assert.deepEqual(finalPdf.images,["PNG","JPEG","PNG"],"Individual pages retain appropriate print/image encoding");
+ assert.deepEqual(progress.map(x=>x.i),[1,2]);
+ assert.equal(downloads.length,1,"A single downloaded PDF for two reports");
+ assert.equal(downloads[0].filename,"Gold Residence_2026-12.pdf");
+ assert(messages.at(-1).includes("3 ទំព័រ"));
+ console.log("PASS: merged PDF actual 3 A4 pages, retained photo sheet, one download, no partial output on error");
+}
+testCloudLibrary().then(testRealPdfMerger).catch(err=>{console.error(err);process.exitCode=1});
