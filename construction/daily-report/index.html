@@ -416,14 +416,34 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 }
 
 
-/* PDF-faithful report viewer: the same A4 HTML as the export preview. */
-#cloudPreviewBody.cloud-preview-body{display:block;background:#e7edf0;overflow:auto;padding:20px 12px}
-#cloudPreviewBody .paper{zoom:.90!important;transform:none!important;margin:0 auto 20px!important;box-shadow:0 6px 28px rgba(26,43,57,.16)!important;break-after:auto!important;page-break-after:auto!important}
+/* A4 report viewer: exact desktop PDF layout, scaled proportionally on phones. */
+#cloudPreviewBody.cloud-preview-body{display:block;background:#e7edf0;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 12px;min-height:180px}
 #cloudPreviewBody .mobile-page-wrap{display:contents!important}
-@media(max-width:920px){#cloudPreviewBody .paper{zoom:.72!important}}
+#cloudPreviewBody .cloud-a4-page-wrap{position:relative;flex:none;overflow:visible;margin:0 auto 18px;max-width:none}
+#cloudPreviewBody .cloud-a4-page-wrap>.paper{
+  zoom:1!important;width:210mm!important;height:297mm!important;
+  transform:scale(var(--a4-preview-scale,1))!important;transform-origin:top left!important;
+  position:relative!important;box-shadow:0 5px 22px rgba(26,43,57,.18)!important;
+  margin:0!important;break-after:auto!important;page-break-after:auto!important
+}
+.cloud-a4-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cloud-a4-tools button{border:1px solid #c3d5df;border-radius:7px;background:#f5fafc;color:#244e63;font-size:11px;padding:7px 9px;cursor:pointer;font-weight:700}
+.cloud-a4-tools span{font-size:11px;min-width:36px;text-align:center;color:#345366}
+.cloud-quota-panel{border:1px solid #dae5eb;background:#f8fbfd;border-radius:10px;padding:11px 13px;margin:0 0 13px;color:#294456;display:grid;gap:7px}
+.cloud-quota-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cloud-quota-head strong{font-size:12px}
+.cloud-quota-head small{color:#728391;font-size:10px}
+.cloud-quota-head button{margin-left:auto;border:1px solid #cbdbe4;border-radius:7px;background:#fff;padding:5px 9px;color:#325c71;font-size:11px;cursor:pointer}
+.cloud-quota-total{font-size:12px;font-weight:700}
+.cloud-quota-progress{display:block;width:100%;height:10px;accent-color:#2e6579}
+.cloud-quota-progress[hidden]{display:none!important}
+.cloud-quota-sub{font-size:10px;color:#728391}
 @media(max-width:680px){
- #cloudPreviewBody.cloud-preview-body{padding:12px 4px}
- #cloudPreviewBody .paper{zoom:.39!important;margin:0 auto 12px!important}
+ #cloudPreviewBody.cloud-preview-body{padding:10px 5px;min-height:150px}
+ .cloud-preview-top{padding:9px 10px;gap:7px}
+ .cloud-a4-tools{order:3;width:100%;justify-content:center}
+ .cloud-a4-tools button{flex:1;max-width:130px;min-height:34px}
+ .cloud-quota-head button{margin-left:0}
  .cloud-editing-bar{gap:8px}
  .cloud-editing-bar #cloudEditingName{flex:1 1 100%;order:-1}
 }
@@ -454,13 +474,25 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 <section class="cloud-reports-panel" id="cloudReportsPanel" hidden>
   <div class="cloud-reports-head"><strong>របាយការណ៍របស់ខ្ញុំ / My Reports</strong><button type="button" class="btn" id="cloudReportsClose">បិទ</button></div>
   <p class="cloud-reports-hint">បង្ហាញ Report ក្នុង Google Drive និងបណ្ណសារ Browser ចាស់លើឧបករណ៍នេះ។ Report ក្នុង Browser អាចបើករួច Save ទៅ Drive ដោយដៃ។</p>
-  <div class="cloud-reports-tools"><input id="cloudReportsSearch" type="search" placeholder="ស្វែងរកឈ្មោះគម្រោង ឬកាលបរិច្ឆេទ..." aria-label="ស្វែងរករបាយការណ៍" autocomplete="off"><span id="cloudReportsMeta" class="cloud-reports-meta"></span></div>
+  <div class="cloud-quota-panel" id="cloudQuotaPanel" aria-label="Google Account Storage">
+  <div class="cloud-quota-head"><strong>ទំហំ Google Account</strong><small>Google Drive • Gmail • Photos</small><button id="cloudQuotaRefresh" type="button">↻ ធ្វើបច្ចុប្បន្នភាព</button></div>
+  <div id="cloudQuotaText" class="cloud-quota-total" role="status">កំពុងទាញយកព័ត៌មានទំហំ Google Account...</div>
+  <progress id="cloudQuotaProgress" class="cloud-quota-progress" max="100" value="0" hidden aria-label="ភាគរយទំហំដែលបានប្រើ"></progress>
+  <small id="cloudQuotaDriveUsage" class="cloud-quota-sub">គិតទំហំប្រើសរុបរួមទាំង Drive, Gmail និង Photos</small>
+</div>
+<div class="cloud-reports-tools"><input id="cloudReportsSearch" type="search" placeholder="ស្វែងរកឈ្មោះគម្រោង ឬកាលបរិច្ឆេទ..." aria-label="ស្វែងរករបាយការណ៍" autocomplete="off"><span id="cloudReportsMeta" class="cloud-reports-meta"></span></div>
   <div id="cloudReportsList" class="cloud-reports-list"></div>
 </section>
 <div id="cloudPreview" class="cloud-preview-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cloudPreviewTitle">
   <div class="cloud-preview-dialog">
     <div class="cloud-preview-top">
       <div class="cloud-preview-heading"><h2 id="cloudPreviewTitle">មើលរបាយការណ៍</h2><small id="cloudPreviewOrigin">មើលប៉ុណ្ណោះ • Read only</small></div>
+      <div class="cloud-a4-tools" role="group" aria-label="កែទំហំទំព័រ A4">
+       <button type="button" id="cloudA4Fit">A4 ពេញទំព័រ</button>
+       <button type="button" id="cloudA4ZoomOut" aria-label="បង្រួមទំព័រ">−</button>
+       <span id="cloudA4ZoomLabel" aria-live="polite">Fit</span>
+       <button type="button" id="cloudA4ZoomIn" aria-label="ពង្រីកទំព័រ">+</button>
+      </div>
       <div class="cloud-preview-actions">
         <button type="button" id="cloudPreviewEdit" class="cloud-primary-btn">✎ កែ</button>
         <button type="button" id="cloudPreviewDelete" class="cloud-danger-btn">លុប</button>
@@ -1397,5 +1429,5 @@ E('exportExcel').addEventListener('click',exportExcel);
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./cloud-reports.js?v=merged-pdf-20261203"></script>
+<script src="./cloud-reports.js?v=quota-mobile-a4-20261203"></script>
 </body></html>
