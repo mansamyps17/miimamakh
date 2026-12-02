@@ -21,6 +21,7 @@ assert(!/pagehide.*persistDraft\(false\)/.test(html),"No background writes on cl
 assert(!/visibilitychange.*persistDraft\(false\)/.test(html),"No background writes when phone sleeps");
 assert(!source.includes("setInterval(")&&!source.includes("onbeforeunload"),"No background sync");
 assert(source.includes('p.addScope(DRIVE_SCOPE)'),"Use least privilege Drive file scope");
+assert(source.includes('result?.credential?.accessToken'),"Firebase compat popup access token must come from result.credential");
 assert(source.includes('nav')===false,"Cloud save is not a browser-triggered local download");
 assert(source.includes('config.db.collection("users").doc(config.user.uid)'),"Firestore metadata path must be per user UID");
 assert(source.includes('config.docId=id'),"Subsequent Save must update same Drive report");

@@ -42,12 +42,16 @@ function provider(){
  return p;
 }
 function setCredential(result){
- const cred=firebase.auth.GoogleAuthProvider.credentialFromResult(result);
- if(!cred?.accessToken){
+ // This page loads Firebase compat. Its popup result exposes the Google token
+ // on result.credential; credentialFromResult is for the modular SDK result.
+ const compatToken=result?.credential?.accessToken;
+ const modularToken=compatToken?null:firebase.auth.GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+ const accessToken=compatToken||modularToken;
+ if(!accessToken){
   config.token=null;config.tokenUntil=0;
   throw Error("Google Login បានជោគជ័យ ប៉ុន្តែមិនទទួលបាន Google Drive Access Token។ សូមពិនិត្យ OAuth permissions។");
  }
- config.token=cred.accessToken;
+ config.token=accessToken;
  config.tokenUntil=Date.now()+50*60*1000;
 }
 async function googleLogin(){
