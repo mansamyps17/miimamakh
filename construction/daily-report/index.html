@@ -429,6 +429,19 @@ button,input,textarea,select{font-family:inherit;font-size:13px}button{cursor:po
 }
 @media print{#cloudPreview,#cloudEditingBar{display:none!important}}
 
+
+/* Download buttons for a report or every report within a virtual folder. */
+.cloud-folder-pdf,.cloud-report-pdf{font-size:11px;font-weight:750!important;border-radius:7px!important;border:1px solid #bdd7e2!important;background:#f0f8fb!important;color:#275d71!important;padding:7px 10px!important;cursor:pointer;white-space:nowrap}
+.cloud-folder-pdf{margin-left:10px;flex:none}
+.cloud-folder-pdf:hover,.cloud-report-pdf:hover{background:#d9eff7!important}
+.cloud-folder-pdf:disabled,.cloud-report-pdf:disabled{cursor:wait;opacity:.7}
+.cloud-project-folder>summary,.cloud-year-folder>summary,.cloud-month-folder>summary{flex-wrap:wrap;gap:8px 10px}
+.cloud-project-folder>summary small,.cloud-year-folder>summary small,.cloud-month-folder>summary small{margin-left:auto}
+@media(max-width:680px){
+ .cloud-folder-pdf{margin-left:0;padding:7px 8px!important}
+ .cloud-report-actions{flex-wrap:wrap;justify-content:flex-end}
+ .cloud-report-row{align-items:flex-start}
+}
 </style>
 </head>
 <body>
@@ -1384,5 +1397,5 @@ E('exportExcel').addEventListener('click',exportExcel);
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./cloud-reports.js?v=back-a4-return-20261202"></script>
+<script src="./cloud-reports.js?v=merged-pdf-20261203"></script>
 </body></html>
