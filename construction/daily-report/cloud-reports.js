@@ -10,7 +10,7 @@ const MIME="application/json";
 const FORMAT="mii-mama-daily-report-v1";
 const FOLDER="Mii mama Daily Reports";
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
-const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,docKey:null,folderId:null,busy:false,reports:[],localReports:[]};
+const config={auth:null,db:null,token:null,tokenUntil:0,user:null,docId:null,docKey:null,folderId:null,busy:false,reports:[],localReports:[],previewItem:null,previewData:null,activeEdit:null};
 const notices={};
 function status(text,kind="info"){
  const el=$("cloudStatus");
@@ -182,6 +182,7 @@ async function save(){
   else{const folder=await findFolder(),created=await createDriveFile(folder,snapshot.name,snapshot.text);id=created.id;}
   if(!id)throw Error("Google Drive មិនបានផ្ដល់ File ID");
   config.docId=id;config.docKey=snapshot.name;
+  if(config.activeEdit){config.activeEdit={source:'drive',id,name:snapshot.name};updateEditingBar();}
   // Firestore stores SMALL searchable metadata only; photo payload stays in the user's Drive.
   if(config.db&&config.user){
    try{
@@ -198,20 +199,132 @@ async function save(){
  }catch(e){status("រក្សាទុកមិនបាន៖ "+(e.message||e),"error");}
  finally{config.busy=false;updateUI();}
 }
-async function openReport(id){
+
+function updateEditingBar(){
+ const item=config.activeEdit;
+ $("cloudEditingBar").hidden=!item;
+ if(item)$("cloudEditingName").textContent="កំពុងកែ៖ "+String(item.name||"Daily Report").replace(/\.json$/i,"");
+}
+function closePreview(){
+ $("cloudPreview").hidden=true;config.previewItem=null;config.previewData=null;
+}
+function previewField(container,label,value){
+ if(value===undefined||value===null||String(value).trim()==="")return;
+ const row=document.createElement("div");row.className="cloud-preview-field";
+ const b=document.createElement("b");b.textContent=label;
+ const val=document.createElement("span");val.textContent=String(value);
+ row.append(b,val);container.appendChild(row);
+}
+function previewSection(root,title,fields){
+ const section=document.createElement("section");section.className="cloud-preview-section";
+ const h=document.createElement("h3");h.textContent=title;
+ const content=document.createElement("div");content.className="cloud-preview-fields";
+ for(const [label,value] of fields)previewField(content,label,value);
+ if(!content.children.length)return;
+ section.append(h,content);root.appendChild(section);
+}
+function showReadOnlyReport(data,item){
+ const root=$("cloudPreviewBody");root.replaceChildren();
+ $("cloudPreviewTitle").textContent=(data.project||item.project||"Daily Report")+" • "+(data.date||reportDate(item)||"");
+ $("cloudPreviewOrigin").textContent=item.source==="browser"?"Browser ចាស់ • មើលប៉ុណ្ណោះ":"Google Drive • មើលប៉ុណ្ណោះ";
+ previewSection(root,"ព័ត៌មានគម្រោង",[
+  ["ឈ្មោះគម្រោង",data.project],["ទីតាំង",data.address],["កាលបរិច្ឆេទ",data.date],
+  ["ម្ចាស់គម្រោង",data.owner],["អ្នកម៉ៅការ",data.contractor],
+  ["ម៉ោងព្រឹក",data.morningTime],["ម៉ោងរសៀល",data.afternoonTime]
+ ]);
+ previewSection(root,"សកម្មភាព និងសុវត្ថិភាព",[
+  ["ការងារសំខាន់",data.majorWork],["បញ្ហា",data.issues],["សុវត្ថិភាព",data.safety],
+  ["អាកាសធាតុព្រឹក",data.weatherAM],["អាកាសធាតុរសៀល",data.weatherPM]
+ ]);
+ for(const [key,label] of [["manpower","កម្លាំងពលកម្ម"],["equipment","គ្រឿងចក្រ"],["materials","សម្ភារៈ"]]){
+  if(!Array.isArray(data[key])||!data[key].length)continue;
+  const fields=data[key].slice(0,80).map(x=>[String(x.name||"សម្ភារៈ"),key==="manpower"?"ថ្ងៃ "+(x.day??0)+" • យប់ "+(x.night??0):"ចំនួន "+(x.qty??"")+" "+(x.unit||"")]);
+  previewSection(root,label,fields);
+ }
+ previewSection(root,"ហត្ថលេខា",[["រៀបចំដោយ",data.prepared],["ត្រួតពិនិត្យ",data.checked],["អនុម័ត",data.approved]]);
+ if(Array.isArray(data.photos)&&data.photos.length){
+  const section=document.createElement("section");section.className="cloud-preview-section";
+  const h=document.createElement("h3");h.textContent="រូបថត ("+data.photos.length+")";
+  const grid=document.createElement("div");grid.className="cloud-preview-photos";
+  for(const photo of data.photos.slice(0,30)){
+   if(typeof photo.src!=="string"||!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo.src))continue;
+   const fig=document.createElement("figure"),img=document.createElement("img"),cap=document.createElement("figcaption");
+   img.src=photo.src;img.alt=String(photo.caption||"រូបភាពការដ្ឋាន");cap.textContent=String(photo.caption||"");
+   fig.append(img,cap);grid.appendChild(fig);
+  }
+  section.append(h,grid);root.appendChild(section);
+ }
+}
+async function readReport(item){
+ if(item.source==="browser"){
+  if(!window.MiiReportBridge?.getLegacyArchiveData)throw Error("មិនអាចអាន Browser Archive");
+  return window.MiiReportBridge.getLegacyArchiveData(item.archiveId);
+ }
+ if(!config.reports.some(x=>x.id===item.id))throw Error("Report នេះមិនមានក្នុងបញ្ជី Drive");
+ const obj=await request(API+"/"+encodeURIComponent(item.id)+"?alt=media");
+ if(obj.format!==FORMAT||!obj.data||typeof obj.data!=="object"||!Array.isArray(obj.data.photos))
+  throw Error("ឯកសារមិនមែនជា Mii Mama Daily Report");
+ if(JSON.stringify(obj.data).length>22*1024*1024)throw Error("Report មានទំហំធំពេក");
+ return obj.data;
+}
+async function previewReport(item){
  if(config.busy)return;
- if(window.MiiReportBridge?.isDirty?.()&&!confirm("Report បច្ចុប្បន្នមិនទាន់រក្សាទុក។ ចង់បើក Report ផ្សេងដោយមិន Save មែនទេ?"))return;
+ try{
+  if(item.source==="drive")await authorizeDrive();
+  config.busy=true;updateUI();status("កំពុងបើករបាយការណ៍...");
+  const data=await readReport(item);
+  config.previewItem=item;config.previewData=data;
+  showReadOnlyReport(data,item);$("cloudPreview").hidden=false;
+  status("✓ កំពុងមើល Report • ចុច «កែ» ប្រសិនបើចង់កែប្រែ","success");
+ }catch(e){status("មើល Report មិនបាន៖ "+(e.message||e),"error");}
+ finally{config.busy=false;updateUI();}
+}
+async function editPreview(){
+ const item=config.previewItem,data=config.previewData;
+ if(!item||!data||config.busy)return;
+ if(window.MiiReportBridge?.isDirty?.()&&!confirm("Report បច្ចុប្បន្នមិនទាន់ Save។ ចង់បើក Report នេះដើម្បីកែឬទេ?"))return;
  config.busy=true;updateUI();
  try{
-  status("កំពុងទាញយក Report ពី Drive...");
-  const obj=await request(API+"/"+encodeURIComponent(id)+"?alt=media");
-  if(obj.format!==FORMAT||!obj.data||typeof obj.data!=="object"||!Array.isArray(obj.data.photos))throw Error("ឯកសារមិនមែនជា Mii mama Daily Report");
-  const size=JSON.stringify(obj.data).length;if(size>22*1024*1024)throw Error("ឯកសារធំពេក");
-  window.MiiReportBridge.loadState(obj.data);
-  config.docId=id;config.docKey=reportName(obj.data);
+  if(item.source==="browser"){
+   await window.MiiReportBridge.openLegacyArchive(item.archiveId);
+   config.docId=null;config.docKey=null;
+  }else{
+   window.MiiReportBridge.loadState(data);
+   config.docId=item.id;config.docKey=reportName(data);
+  }
+  config.activeEdit=item;updateEditingBar();closePreview();
   $("cloudReportsPanel").hidden=true;
-  status("✓ បានបើក Report — អាចកែ ហើយចុចរក្សាទុកម្ដងទៀត","success");
- }catch(e){status("មិនអាចបើក Report៖ "+e.message,"error");}
+  status("✓ អាចកែក្នុង Form ខាងក្រោម រួចចុច Save ទៅ Google Drive","success");
+ }catch(e){status("បើកកែ Report មិនបាន៖ "+(e.message||e),"error");}
+ finally{config.busy=false;updateUI();}
+}
+async function deleteReport(item){
+ if(!item||config.busy)return;
+ const browser=item.source==="browser",label=String(item.name||"Report").replace(/\.json$/i,"");
+ const warning=browser?
+  "លុប «"+label+"» ចេញពី Browser Archive មែនទេ?\nរក្សាច្បាប់ចម្លងនៅក្នុង Browser Trash សម្រាប់ស្ដារវិញបាន។":
+  "លុប «"+label+"» មែនទេ?\nឯកសារនឹងផ្លាស់ទៅ Google Drive Trash (អាចស្ដារវិញបាន)។";
+ if(!confirm(warning))return;
+ try{
+  if(!browser)await authorizeDrive();
+  config.busy=true;updateUI();status("កំពុងលុប Report...");
+  if(browser){
+   if(!config.localReports.some(x=>x.archiveId===item.archiveId))throw Error("រកមិនឃើញ Browser Report");
+   await window.MiiReportBridge.trashLegacyArchive(item.archiveId);
+   config.localReports=config.localReports.filter(x=>x.archiveId!==item.archiveId);
+  }else{
+   if(!config.reports.some(x=>x.id===item.id))throw Error("រកមិនឃើញ Google Drive Report");
+   await request(API+"/"+encodeURIComponent(item.id)+"?fields=id,trashed",
+    {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
+   config.reports=config.reports.filter(x=>x.id!==item.id);
+  }
+  if(config.activeEdit?.source===item.source&&(browser?config.activeEdit.archiveId===item.archiveId:config.activeEdit.id===item.id)){
+   config.activeEdit=null;config.docId=null;config.docKey=null;updateEditingBar();
+  }
+  if(config.previewItem?.id===item.id)closePreview();
+  renderReportFolders();
+  status("✓ Report ត្រូវបានផ្លាស់ទៅ Trash — Report ផ្សេងទៀតនៅដដែល","success");
+ }catch(e){status("លុប Report មិនបាន៖ "+(e.message||e),"error");}
  finally{config.busy=false;updateUI();}
 }
 // Virtual year/month folders keep every existing Drive file in its original place.
@@ -231,46 +344,79 @@ function folderSummary(label,count){
  const number=document.createElement("small");number.textContent=count+" Reports";
  s.append(name,number);return s;
 }
+
+function projectName(r){
+ const explicit=String(r.project||"").trim();
+ if(explicit)return explicit;
+ const name=String(r.name||"").replace(/\.json$/i,"").replace(/^\d{4}-\d{2}-\d{2}\s*-\s*/,"").trim();
+ return name||"គម្រោងមិនមានឈ្មោះ";
+}
 function renderReportFolders(){
  const list=$("cloudReportsList"),query=$("cloudReportsSearch").value.trim().toLowerCase();
- const rows=[...config.reports,...config.localReports].map(r=>({...r,reportDate:reportDate(r)}))
-  .filter(r=>!query||(r.name+" "+r.reportDate).toLowerCase().includes(query))
+ const rows=[...config.reports,...config.localReports].map(r=>({...r,reportDate:reportDate(r),projectName:projectName(r)}))
+  .filter(r=>!query||(r.name+" "+r.reportDate+" "+r.projectName).toLowerCase().includes(query))
   .sort((a,b)=>b.reportDate.localeCompare(a.reportDate)||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}));
  list.replaceChildren();
  const total=config.reports.length+config.localReports.length;
  $("cloudReportsMeta").textContent="បង្ហាញ "+rows.length+" / "+total+" Reports • Drive "+config.reports.length+" • Browser ចាស់ "+config.localReports.length;
- if(!rows.length){const empty=document.createElement("p");empty.className="cloud-report-empty";empty.textContent=total?"មិនមាន Report ត្រូវនឹងការស្វែងរកទេ":"មិនទាន់មាន Report ក្នុង Drive ឬបណ្ណសារ Browser ចាស់";list.appendChild(empty);return;}
- const years=new Map();
+ if(!rows.length){
+  const empty=document.createElement("p");empty.className="cloud-report-empty";
+  empty.textContent=total?"មិនមាន Report ត្រូវនឹងការស្វែងរកទេ":"មិនទាន់មាន Report ក្នុង Drive ឬ Browser Archive";
+  list.appendChild(empty);return;
+ }
+ // Virtual folders only: Project -> Year -> Month. The underlying Drive files
+ // remain in their current locations and retain their original file IDs.
+ const projects=new Map();
  for(const r of rows){
-  const y=r.reportDate?r.reportDate.slice(0,4):"ផ្សេងទៀត",m=r.reportDate?r.reportDate.slice(5,7):"00";
+  const project=r.projectName,y=r.reportDate?r.reportDate.slice(0,4):"ផ្សេងទៀត",m=r.reportDate?r.reportDate.slice(5,7):"00";
+  if(!projects.has(project))projects.set(project,new Map());
+  const years=projects.get(project);
   if(!years.has(y))years.set(y,new Map());
   const months=years.get(y);
   if(!months.has(m))months.set(m,[]);
   months.get(m).push(r);
  }
- let yearIndex=0;
- for(const [y,months] of years){
-  const year=document.createElement("details");year.className="cloud-year-folder";year.open=!!query||yearIndex===0;
-  const yearCount=[...months.values()].reduce((sum,items)=>sum+items.length,0);
-  year.appendChild(folderSummary(y==="ផ្សេងទៀត"?"មិនមានឆ្នាំ":"ឆ្នាំ "+y,yearCount));
-  const monthWrap=document.createElement("div");monthWrap.className="cloud-months";
-  let monthIndex=0;
-  for(const [m,items] of months){
-   const month=document.createElement("details");month.className="cloud-month-folder";month.open=!!query||(yearIndex===0&&monthIndex===0);
-   const label=m==="00"?"មិនមានខែ":"ខែ"+MONTHS_KM[Number(m)-1]+" ("+m+"/"+y+")";
-   month.appendChild(folderSummary(label,items.length));
-   const reportWrap=document.createElement("div");reportWrap.className="cloud-month-reports";
-   for(const r of items){
-    const line=document.createElement("div");line.className="cloud-report-row";
-    const info=document.createElement("div");info.className="cloud-report-info";
-    const name=document.createElement("strong");name.textContent=r.name.replace(/\.json$/i,"");
-    const sub=document.createElement("small");sub.textContent=(r.source==="browser"?"ក្នុង Browser ចាស់ • ":"ក្នុង Google Drive • ")+(r.reportDate?"កាលបរិច្ឆេទ៖ "+r.reportDate+" • ":"")+(r.modifiedTime?"កែចុងក្រោយ៖ "+new Date(r.modifiedTime).toLocaleString("en-GB"):"");
-    const b=document.createElement("button");b.type="button";b.textContent=r.source==="browser"?"បើក (Save ទៅ Drive)":"បើក / កែ";b.addEventListener("click",()=>r.source==="browser"?openBrowserReport(r.archiveId):openReport(r.id));
-    info.append(name,sub);line.append(info,b);reportWrap.appendChild(line);
+ let pi=0;
+ for(const [project,years] of projects){
+  const group=document.createElement("details");group.className="cloud-project-folder";
+  group.open=!!query||pi===0;
+  const count=[...years.values()].reduce((a,months)=>a+[...months.values()].reduce((n,items)=>n+items.length,0),0);
+  group.appendChild(folderSummary(project,count));
+  const projectBody=document.createElement("div");projectBody.className="cloud-project-years";
+  let yi=0;
+  for(const [year,months] of years){
+   const yearDetails=document.createElement("details");yearDetails.className="cloud-year-folder";
+   yearDetails.open=!!query||(pi===0&&yi===0);
+   const yc=[...months.values()].reduce((a,items)=>a+items.length,0);
+   yearDetails.appendChild(folderSummary(year==="ផ្សេងទៀត"?"មិនមានឆ្នាំ":"ឆ្នាំ "+year,yc));
+   const monthWrap=document.createElement("div");monthWrap.className="cloud-months";
+   let mi=0;
+   for(const [month,items] of months){
+    const monthDetails=document.createElement("details");monthDetails.className="cloud-month-folder";
+    monthDetails.open=!!query||(pi===0&&yi===0&&mi===0);
+    const title=month==="00"?"មិនមានខែ":"ខែ"+MONTHS_KM[Number(month)-1]+" ("+month+"/"+year+")";
+    monthDetails.appendChild(folderSummary(title,items.length));
+    const reportWrap=document.createElement("div");reportWrap.className="cloud-month-reports";
+    for(const r of items){
+     const line=document.createElement("div");line.className="cloud-report-row";
+     const info=document.createElement("div");info.className="cloud-report-info";
+     const name=document.createElement("strong");name.textContent=r.name.replace(/\.json$/i,"");
+     const sub=document.createElement("small");
+     sub.textContent=(r.source==="browser"?"Browser ចាស់":"Google Drive")+
+      (r.reportDate?" • "+r.reportDate:"")+
+      (r.modifiedTime?" • កែចុងក្រោយ៖ "+new Date(r.modifiedTime).toLocaleString("en-GB"):"");
+     const actions=document.createElement("div");actions.className="cloud-report-actions";
+     const view=document.createElement("button");view.type="button";view.textContent="មើល";
+     view.addEventListener("click",()=>previewReport(r));
+     const del=document.createElement("button");del.type="button";del.className="cloud-danger-btn";del.textContent="លុប";
+     del.addEventListener("click",()=>deleteReport(r));
+     actions.append(view,del);info.append(name,sub);line.append(info,actions);reportWrap.appendChild(line);
+    }
+    monthDetails.appendChild(reportWrap);monthWrap.appendChild(monthDetails);mi++;
    }
-   month.appendChild(reportWrap);monthWrap.appendChild(month);monthIndex++;
+   yearDetails.appendChild(monthWrap);projectBody.appendChild(yearDetails);yi++;
   }
-  year.appendChild(monthWrap);list.appendChild(year);yearIndex++;
+  group.appendChild(projectBody);list.appendChild(group);pi++;
  }
 }
 async function openBrowserReport(id){
@@ -295,7 +441,7 @@ async function showReports(){
   await authorizeDrive();
   status("កំពុងទាញយកបញ្ជី Reports...");
   const local=window.MiiReportBridge?.listLegacyArchives?await window.MiiReportBridge.listLegacyArchives():[];
-  config.localReports=local.map(x=>({id:"browser:"+x.id,archiveId:x.id,source:"browser",name:reportName(x),modifiedTime:new Date(x.updatedAt||Date.now()).toISOString()}));
+  config.localReports=local.map(x=>({id:"browser:"+x.id,archiveId:x.id,source:"browser",project:x.project,name:reportName(x),modifiedTime:new Date(x.updatedAt||Date.now()).toISOString()}));
   config.reports=(await listReports()).map(r=>({...r,source:"drive"}));
   $("cloudReportsSearch").value="";
   renderReportFolders();
@@ -306,7 +452,7 @@ async function showReports(){
 }
 async function logout(){
  if(config.auth)await config.auth.signOut();
- config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;config.docKey=null;config.reports=[];config.localReports=[];
+ config.user=null;config.token=null;config.tokenUntil=0;config.folderId=null;config.docId=null;config.docKey=null;config.reports=[];config.localReports=[];config.activeEdit=null;closePreview();updateEditingBar();
  $("cloudReportsPanel").hidden=true;
  updateUI();status("បានចេញពី Google Account — Report មិនទាន់រក្សាទុកនឹងនៅតែក្នុង Editor");
 }
@@ -319,7 +465,7 @@ async function init(){
   config.auth=firebase.auth();config.db=firebase.firestore();
   await config.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   config.auth.onAuthStateChanged(user=>{
-   if(config.user?.uid!==user?.uid){config.docId=null;config.docKey=null;config.folderId=null;config.reports=[];config.localReports=[];config.token=null;config.tokenUntil=0;}
+   if(config.user?.uid!==user?.uid){config.docId=null;config.docKey=null;config.folderId=null;config.reports=[];config.localReports=[];config.token=null;config.tokenUntil=0;config.activeEdit=null;closePreview();updateEditingBar();}
    config.user=user;updateUI();
    status(user?"✓ បានចូល Google — ចុច Save ឬ My Reports បាន (Drive សុំសិទ្ធិតែពេលចាំបាច់)":"សូម Login ដើម្បីរក្សាទុក Report ទៅ Google Drive");
   });
@@ -331,6 +477,12 @@ $("driveSave").addEventListener("click",save);
 $("driveReports").addEventListener("click",showReports);
 $("cloudReportsClose").addEventListener("click",()=>$("cloudReportsPanel").hidden=true);
 $("cloudReportsSearch").addEventListener("input",renderReportFolders);
-window.MiiCloudReports={newReport(){config.docId=null;config.docKey=null;}};
+$("cloudPreviewClose").addEventListener("click",closePreview);
+$("cloudPreviewEdit").addEventListener("click",editPreview);
+$("cloudPreviewDelete").addEventListener("click",()=>deleteReport(config.previewItem));
+$("cloudPreview").addEventListener("click",e=>{if(e.target===$("cloudPreview"))closePreview();});
+$("cloudEditSave").addEventListener("click",save);
+$("cloudEditDelete").addEventListener("click",()=>deleteReport(config.activeEdit));
+window.MiiCloudReports={newReport(){config.docId=null;config.docKey=null;config.activeEdit=null;updateEditingBar();}};
 init();
 })();

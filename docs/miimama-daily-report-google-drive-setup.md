@@ -34,6 +34,15 @@ match /users/{userId}/dailyReports/{reportId} {
 Do not use a global allow-all rule. The Drive JSON file is the **editable source of truth**; Firestore stores only metadata for per-user indexing and is optional when running solely with Drive listing.
 7. Log in, save a report explicitly, reopen from **My Reports** on a second device with the same Google account, and verify image captions and PDF/Excel export. Test two separate Google accounts and confirm there is no cross-account access.
 
+
+## Report library and confirmed deletion
+- **My Reports** groups entries under **Project → Year → Month** virtual folders, newest report date first. Projects are identified from the Browser archive project field or Drive filename. No Drive file is moved or renamed.
+- Each report has **មើល (View)** and **លុប (Delete)** buttons. **View** opens a read-only display of the report, including resources, activities and photos, without replacing the active editable draft.
+- Only pressing **កែ (Edit)** from the viewer loads the report into the editable form. The form then shows a contextual **Save to Drive / Delete** toolbar. Existing PDF and Excel export flows remain.
+- Every deletion requires a confirmation prompt. Drive files are moved to Google Drive Trash via PATCH with trashed=true (not permanent deletion). Browser archives are moved into recoverable local IndexedDB records prefixed with trash:, not permanently deleted.
+- Deleting a report currently opened for editing clears its document link, so subsequent Save never writes to the trashed file. Viewing or closing a report does not save or delete data.
+- Browser Trash retains a recoverable copy, but a built-in Browser Trash restore interface is not yet provided.
+
 ## Known considerations
 - Firebase Google login alone is not equivalent to Drive permission: a separate Drive OAuth scope is requested on the **user's sign-in click**.
 - The Drive access token is kept in memory and expires; after reload or token expiry, click **Save** or **My Reports**. A Google popup may appear once to renew access; no separate reconnect control or background OAuth is used.
