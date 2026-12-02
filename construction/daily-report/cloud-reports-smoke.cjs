@@ -73,8 +73,8 @@ async function testCloudLibrary(){
   let data;
   if(uri.includes("/__/firebase/init.json"))data={apiKey:"key",authDomain:"test",projectId:"test"};
   else if(uri.includes("pageSize=1")){assert.equal(options.headers.Authorization,"Bearer token-ok");data={files:[]};}
-  else if(decodeURIComponent(uri).includes("mimeType = 'application/vnd.google-apps.folder'"))data={files:[{id:"folder"}]};
-  else if(decodeURIComponent(uri).includes("'folder' in parents")){
+  else if(new URL(uri).searchParams.get("q")?.includes("mimeType = 'application/vnd.google-apps.folder'"))data={files:[{id:"folder"}]};
+  else if(new URL(uri).searchParams.get("q")?.includes("'folder' in parents")){
    assert(uri.includes("pageSize=1000"),"Use Drive pagination with 1000 page size");
    data=uri.includes("pageToken=next")?{files:reports.slice(2)}:{files:reports.slice(0,2),nextPageToken:"next"};
   }else throw Error("Unexpected fetch "+uri);
@@ -103,6 +103,6 @@ async function testCloudLibrary(){
  search.value="2025";search.listeners.input();
  assert.equal(root.children.length,1,"Search narrows year folders");
  assert(meta.textContent.includes("2 / 4"),"Search counts match");
- assert(calls.filter(u=>decodeURIComponent(u).includes("'folder' in parents")).length===2,"Fetches all Drive pages");
+ assert(calls.filter(u=>new URL(u).searchParams.get("q")?.includes("'folder' in parents")).length===2,"Fetches all Drive pages");
 }
 testCloudLibrary().then(()=>console.log("PASS: all-pages Drive list, year/month groups, chronological sort, search, connected UI")).catch(err=>{console.error(err);process.exitCode=1});
