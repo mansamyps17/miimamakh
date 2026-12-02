@@ -561,7 +561,15 @@ async function ensurePdfLibraries(){
 }
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 function isMobileSafari(){return /iP(hone|ad|od)/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)}
-async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
+// Render text and tables as sharp lossless PNG, while leaving photo pages JPEG.
+// For long merged PDFs and iOS, cap resolution to avoid exhausting memory.
+function pdfCaptureScale(page,compact=false){
+ const photo=page.classList.contains('photo-page');
+ const ios=isMobileSafari();
+ if(compact)return ios?(photo?3.20:3.45):(photo?3.35:3.70);
+ return ios?(photo?3.45:3.70):(photo?3.75:4.25);
+}
+async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage,compact=false){
    const copy=sourcePage.cloneNode(true);
    copy.style.setProperty('zoom','1','important');
    copy.style.setProperty('transform','none','important');
@@ -578,14 +586,16 @@ async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
       const naturalW=img.naturalWidth, naturalH=img.naturalHeight;
       const box=img.closest('.photo-image').getBoundingClientRect();
       if (!naturalW || !naturalH || box.width<5 || box.height<5) continue;
-      const w=Math.min(1200,Math.round(box.width*2.2));
-      const h=Math.min(1100,Math.round(box.height*2.2));
+      // Higher-resolution photo letterboxing avoids the former 1200px bottleneck.
+      const photoSampling=isMobileSafari()?3.0:3.7;
+      const w=Math.min(2000,Math.round(box.width*photoSampling));
+      const h=Math.min(1900,Math.round(box.height*photoSampling));
       const fit=document.createElement('canvas');fit.width=w;fit.height=h;
       const ctx=fit.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
       const r=Math.min(w/naturalW,h/naturalH);
       const iw=naturalW*r,ih=naturalH*r;
       ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);
-      img.src=fit.toDataURL('image/jpeg',.98);
+      img.src=fit.toDataURL('image/jpeg',.995);
       img.style.setProperty('object-fit','fill','important');
       img.style.setProperty('width','100%','important');
       img.style.setProperty('height','100%','important');
@@ -593,7 +603,7 @@ async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
    }
    await Promise.all([...copy.querySelectorAll('.photo-image img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
    const canvas=await window.html2canvas(copy,{
-    backgroundColor:'#ffffff', scale:3.3, useCORS:true,allowTaint:false,
+    backgroundColor:'#ffffff', scale:pdfCaptureScale(copy,compact), useCORS:true,allowTaint:false,
     logging:false,scrollX:0,scrollY:0,
     windowWidth:1200,windowHeight:1350,
     onclone:doc=>{
@@ -604,7 +614,8 @@ async function renderA4PageToPdf(pdf,sourcePage,stage,firstPage){
    if(canvas.width<700||canvas.height<1000)throw new Error('មិនអាចយកទំហំទំព័រ A4 ត្រឹមត្រូវ។');
    if(!firstPage)pdf.addPage('a4','portrait');
    const reportTextPage=copy.classList.contains('report-page')||copy.classList.contains('continuation-page');
-   const imageData=reportTextPage?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',0.99);
+   // Preserve Khmer glyph edges losslessly; photographs retain near-lossless quality.
+   const imageData=reportTextPage?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',0.995);
    pdf.addImage(imageData,reportTextPage?'PNG':'JPEG',0,0,210,297,undefined,reportTextPage?'FAST':'NONE');
    canvas.width=1;canvas.height=1;
 }
@@ -684,7 +695,8 @@ async function createDirectPdf(){
     holder.innerHTML=window.MiiReportBridge.renderReadOnlyA4(data);
     const pages=[...holder.querySelectorAll('.paper')];
     if(!pages.length)throw Error('Report ទី '+(i+1)+' គ្មានទំព័រ A4');
-    for(const page of pages){await renderA4PageToPdf(pdf,page,stage,produced===0);produced++;}
+    const compact=count>8;
+    for(const page of pages){await renderA4PageToPdf(pdf,page,stage,produced===0,compact);produced++;}
     holder.replaceChildren();
    }
    if(!produced)throw Error('គ្មានទំព័រសម្រាប់បង្កើត PDF');
