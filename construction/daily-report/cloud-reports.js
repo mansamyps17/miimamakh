@@ -193,7 +193,7 @@ async function openReport(id){
 // Virtual year/month folders keep every existing Drive file in its original place.
 const MONTHS_KM=["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
 function reportDate(r){
- const m=/^(\\d{4})-(\\d{2})-(\\d{2})(?=\\D|$)/.exec(r.name||"");
+ const m=/^(\d{4})-(\d{2})-(\d{2})(?=\D|$)/.exec(r.name||"");
  if(m){
   const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(Date.UTC(y,mo-1,d));
   if(dt.getUTCFullYear()===y&&dt.getUTCMonth()+1===mo&&dt.getUTCDate()===d)return m[1]+"-"+m[2]+"-"+m[3];
@@ -238,7 +238,7 @@ function renderReportFolders(){
    for(const r of items){
     const line=document.createElement("div");line.className="cloud-report-row";
     const info=document.createElement("div");info.className="cloud-report-info";
-    const name=document.createElement("strong");name.textContent=r.name.replace(/\\.json$/i,"");
+    const name=document.createElement("strong");name.textContent=r.name.replace(/\.json$/i,"");
     const sub=document.createElement("small");sub.textContent=(r.reportDate?"កាលបរិច្ឆេទ៖ "+r.reportDate+" • ":"")+(r.modifiedTime?"កែចុងក្រោយ៖ "+new Date(r.modifiedTime).toLocaleString("en-GB"):"");
     const b=document.createElement("button");b.type="button";b.textContent="បើក / កែ";b.addEventListener("click",()=>openReport(r.id));
     info.append(name,sub);line.append(info,b);reportWrap.appendChild(line);
