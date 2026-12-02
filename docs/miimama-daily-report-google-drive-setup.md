@@ -4,9 +4,9 @@
 - Users sign in with their own Google account.
 - No automatic report save to Google Drive, Firestore, IndexedDB, or localStorage.
 - The button **រក្សាទុកទៅ Google Drive** creates or updates the report's own JSON file containing all form fields and embedded image data.
-- **របាយការណ៍របស់ខ្ញុំ** lists the files that the app created in that account's **Mii mama Daily Reports** folder. Clicking **បើក / កែ** restores the original editable form.
+- **របាយការណ៍របស់ខ្ញុំ** lists app-accessible JSON files from the signed-in Google account across Drive folders (not just the original **Mii mama Daily Reports** folder). It also shows legacy IndexedDB archives from this same browser, labelled **Browser ចាស់**. The list does not imply permission to scan all unrelated Drive files: the `drive.file` scope is unchanged.
 - The My Reports view presents **virtual folders by report year and month** using the date in each report filename. The newest dates appear first, and users can search by name/date. All Drive list pages are read. **No existing Drive file is moved, deleted, or renamed** as part of the view.
-- After an active Drive authorization, the Google reconnect button is hidden. If the session needs fresh Drive authorization, a short Google sign-in action is shown instead.
+- Firebase authentication uses LOCAL persistence, so refreshing the page keeps the account signed in. The Google sign-in button is hidden while signed in; **Save** and **My Reports** request Drive permission on a user click only if the in-memory access token is missing or expired. Google may still display a brief OAuth popup after refresh: a frontend-only app cannot silently keep renewing Drive tokens indefinitely.
 - The visible **New Report** and **Demo Data** shortcuts have been removed from the toolbar. Existing report editing and PDF/Excel exports remain.
 - Export PDF and Excel are unchanged; they are still standalone downloads, not automatically uploaded to Drive.
 - Previously saved browser drafts are still read for one-time recovery, and are never silently deleted or auto-uploaded.
@@ -36,7 +36,14 @@ Do not use a global allow-all rule. The Drive JSON file is the **editable source
 
 ## Known considerations
 - Firebase Google login alone is not equivalent to Drive permission: a separate Drive OAuth scope is requested on the **user's sign-in click**.
-- The Drive access token is kept in memory and expires. If saving after a long session, click **ភ្ជាប់សិទ្ធិ Drive ឡើងវិញ**.
+- The Drive access token is kept in memory and expires; after reload or token expiry, click **Save** or **My Reports**. A Google popup may appear once to renew access; no separate reconnect control or background OAuth is used.
 - Google Drive provides each Google account's remaining storage, shared with Gmail and Google Photos.
 - A report may contain photos, so the application currently restricts a single editable snapshot to approximately 22 MB.
 - Do not describe a mere GitHub Actions success as proof that all OAuth providers, Google Cloud APIs, and Firestore security rules are enabled. These external settings require console configuration and real-account tests.
+
+## Avoiding missing or overwritten reports
+- Saving a new report with a **different date or project name** now creates a distinct Drive JSON file. Saving another edit for the **same open report and unchanged date/project** updates that file.
+- The app does not automatically migrate or upload old Browser archives. To migrate, open a **Browser ចាស់** report in **My Reports**, then explicitly click **Save to Google Drive**. The old IndexedDB archive is never deleted.
+- Files saved before Google Drive was introduced may exist only in the original browser, or as downloaded PDF/Excel files. Only app-accessible JSON Drive files and local IndexedDB archives appear in **My Reports**.
+- Versions already overwritten before this update cannot be reconstructed from the new listing alone. Check Google Drive file version history, if still retained, before assuming those old versions were lost.
+- A user who needs a completely silent, indefinitely renewable Google Drive authorization requires a properly secured server-side OAuth authorization-code flow with refresh-token handling; never store Google refresh tokens in browser storage.
