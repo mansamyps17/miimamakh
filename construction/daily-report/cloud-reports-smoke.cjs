@@ -204,7 +204,7 @@ async function testCloudLibrary(){
  const localRow=rowByName("2026-11-17 - Building Project A");
  assert(localRow,"Local Browser report remains available");
  await localRow.children[1].children[0].listeners.click();
- assert.equal(state.date,"2026-12-02","Viewing local archive must not replace draft");
+ assert.equal(state.date,"2026-12-04","Viewing local archive must preserve the previously restored working draft");
  await document.getElementById("cloudPreviewDelete").listeners.click();
  assert.deepEqual(localTrash,["report:nov"],"Browser archive moved to Browser Trash after confirmation");
  assert(meta.textContent.includes("3 / 3"));
