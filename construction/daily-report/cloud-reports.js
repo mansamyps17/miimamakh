@@ -402,7 +402,7 @@ function addFolderPdf(summary,entries,filename,label){
  button.setAttribute("aria-label","ទាញយក PDF រួម "+label);
  button.addEventListener("click",event=>{
   event.preventDefault();event.stopPropagation();
-  exportReportsPdf(entries,filename,button);
+  return exportReportsPdf(entries,filename,button);
  });
  summary.appendChild(button);
 }
