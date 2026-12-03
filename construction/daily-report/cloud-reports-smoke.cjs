@@ -5,6 +5,24 @@ const base=__dirname;
 const html=fs.readFileSync(path.join(base,"index.html"),"utf8");
 const source=fs.readFileSync(path.join(base,"cloud-reports.js"),"utf8");
 new vm.Script(source,{filename:"cloud-reports.js"});
+
+const homeHtml=fs.readFileSync(path.join(base,"../index.html"),"utf8");
+for(const [page,markup,canonical] of [
+ ["Home",homeHtml,"https://miimamadailyreport.web.app/"],
+ ["Daily Report",html,"https://miimamadailyreport.web.app/daily-report/"]
+]){
+ assert(markup.includes('property="og:title"')&&markup.includes('property="og:description"'),page+" supports link cards");
+ assert(markup.includes('property="og:url" content="'+canonical+'"'),page+" social canonical correct");
+ assert(markup.includes('property="og:image" content="https://miimamadailyreport.web.app/social-preview.png"'),page+" preview image URL correct");
+ assert(markup.includes('name="twitter:card" content="summary_large_image"'),page+" rich-preview format");
+ assert.equal((markup.match(/property="og:image"/g)||[]).length,1,"Exactly one main preview image per page");
+}
+const ogImage=fs.readFileSync(path.join(base,"../social-preview.png"));
+assert.equal(ogImage.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Social preview is a real PNG (not SVG)");
+assert.equal(ogImage.readUInt32BE(16),600,"Share image width");
+assert.equal(ogImage.readUInt32BE(20),315,"Share image height");
+console.log("PASS: Telegram/social metadata and valid 600x315 brand image for Home + Daily Report.");
+
 assert(html.includes('id="googleLogin"')&&html.includes('id="driveSave"')&&html.includes('id="driveReports"'));
 assert(html.includes('id="cloudReportsPanel"')&&html.includes('id="cloudAccount"'));
 assert(html.includes('id="cloudReportsSearch"')&&html.includes('id="cloudReportsMeta"'),"Searchable year/month library UI");
