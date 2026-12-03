@@ -13,6 +13,8 @@ assert(source.includes('$("googleLogin").hidden=!!user'),"Keep account signed in
 assert(source.includes("setPersistence(firebase.auth.Auth.Persistence.LOCAL)"),"Persist Firebase sign-in");
 assert(source.includes("await authorizeDrive()"),"Authorize Drive from explicit Save/My Reports click");
 assert(source.includes("editingSameReport"),"Prevent accidental overwrites across changed report dates");
+assert(source.includes("const existing=await listReports()")&&source.includes("findDuplicateFilename(existing,snapshot.name,ownFileId)"),"Refresh all Drive report names and block duplicates before writing");
+assert(source.includes("alert(warning)")&&source.includes("if(conflict)"),"Show filename conflict warning instead of silently saving");
 assert(source.includes('const q="trashed = false"'),"Find app-visible JSON files across folders");
 assert(source.includes("listLegacyArchives"),"Include legacy browser archives without auto-upload");
 assert(html.includes("async listLegacyArchives()")&&html.includes("async openLegacyArchive(id)"),"Preserve local archive access");
@@ -76,7 +78,7 @@ console.log("PASS: Google sign-in, per-user Drive save/reopen, no automatic pers
 
 
 async function testCloudLibrary(){
- const nodes=new Map(),calls=[],driveTrash=[],localTrash=[],newUploads=[],authCalls=[],pdfExports=[];
+ const nodes=new Map(),calls=[],driveTrash=[],localTrash=[],newUploads=[],authCalls=[],pdfExports=[],alerts=[];
  let allowDelete=true,failNextSave=false,quotaMode="limited";
  function el(tag="div"){return {tag,children:[],listeners:{},hidden:false,disabled:false,open:false,value:"",textContent:"",title:"",dataset:{},
   append(...items){this.children.push(...items)},appendChild(item){this.children.push(item);return item},replaceChildren(...items){this.children=items},
@@ -155,7 +157,8 @@ async function testCloudLibrary(){
   return {ok:true,status:200,json:async()=>data};
  };
  const confirm=()=>allowDelete;
- vm.runInNewContext(source,{document,window,firebase,fetch,Date,URL,URLSearchParams,Blob,console,confirm});
+ const alert=text=>alerts.push(text);
+ vm.runInNewContext(source,{document,window,firebase,fetch,Date,URL,URLSearchParams,Blob,console,confirm,alert});
  await readyPromise;
  assert.equal(document.getElementById("googleLogin").hidden,true);
  await document.getElementById("driveReports").listeners.click();
@@ -221,6 +224,18 @@ async function testCloudLibrary(){
  assert.equal(pdfExports.at(-1).count,1,"Report PDF contains only selected report");
  assert(pdfExports.at(-1).filename.includes("2026-12-02 - Building Project A.pdf"));
  assert.equal(state.project,"Untouched Draft","PDF download never alters the editor");
+ // Existing Drive report with same project+date should never be silently duplicated.
+ state.project="Building Project A";state.date="2026-12-02";dirty=true;
+ const beforeDuplicateWrites=calls.filter(x=>x.method==="POST"||x.method==="PATCH").length;
+ await document.getElementById("driveSave").listeners.click();
+ assert.equal(alerts.length,1,"Duplicate filename causes visible popup");
+ assert(alerts[0].includes("2026-12-02 - Building Project A.json"),"Popup names existing file");
+ assert.equal(newUploads.length,0,"No duplicate Drive file created");
+ assert.equal(calls.filter(x=>x.method==="POST"||x.method==="PATCH").length,beforeDuplicateWrites,"Duplicate blocks every write");
+ assert.equal(dirty,true,"Blocked duplicate leaves unsaved editor intact");
+ assert.equal(state.project,"Building Project A");
+ state.project="Untouched Draft";state.date="2026-12-04";
+
 
  await row.children[1].children[0].listeners.click(); // View
  assert.equal(document.getElementById("cloudPreview").hidden,false,"Read-only A4 overlay shown");
