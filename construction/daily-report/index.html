@@ -784,27 +784,50 @@ async function dbClear(){const db=await openDraftDB();return new Promise((resolv
   const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).delete(DRAFT_ID);
   tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);
 });}
-function writeTextFallback(timestamp){
-  try{const {photos,...fields}=state;localStorage.setItem(TEXT_KEY,JSON.stringify({updatedAt:timestamp,fields,photoCaptions:photos.map(p=>p.caption)}));}catch(e){}
-}
+function nextDraftTimestamp(){lastStoredAt=Math.max(Date.now(),lastStoredAt+1);return lastStoredAt;}
 let reportDirty=false;
+function writeTextFallback(timestamp){
+ try{
+  const {photos,...fields}=state;
+  localStorage.setItem(TEXT_KEY,JSON.stringify({updatedAt:timestamp,fields,dirty:reportDirty,photoCaptions:photos.map(p=>p.caption)}));
+  return true;
+ }catch(e){console.warn('Cannot write local text draft',e);return false;}
+}
 function scheduleAutoSave(immediate=false){
- // Manual-save policy: never schedule local writes or cloud uploads.
- // Retain older IndexedDB/localStorage records for migration and recovery.
+ // Save working draft ONLY in Browser, independent from manual Google Drive Save.
  reportDirty=true;
- if(!storageReady)editedBeforeRestore=true;
- clearTimeout(saveTimeout);saveTimeout=null;
- setSaveStatus('● មានការកែប្រែមិនទាន់រក្សាទុកទៅ Drive');
+ if(!storageReady){editedBeforeRestore=true;return;}
+ const textSafe=writeTextFallback(nextDraftTimestamp());
+ setSaveStatus(textSafe?'● Draft បានរក្សាទុកក្នុង Browser • មិនទាន់ Save ទៅ Drive':'⚠ មិនអាចរក្សាទុក Draft',!textSafe);
+ clearTimeout(saveTimeout);
+ if(immediate){saveTimeout=null;void persistDraft(false);}
+ else saveTimeout=setTimeout(()=>{saveTimeout=null;void persistDraft(false);},500);
 }
 async function persistDraft(manual=false){
-  if(!storageReady)return;
-  clearTimeout(saveTimeout);saveTimeout=null;
-  const timestamp=Math.max(Date.now(),lastStoredAt+1);lastStoredAt=timestamp;
-  const payload={id:DRAFT_ID,updatedAt:timestamp,data:JSON.parse(JSON.stringify(state))};
-  writeTextFallback(timestamp);
-  saveQueue=saveQueue.catch(()=>{}).then(()=>dbWrite(payload));
-  try{await saveQueue;setSaveStatus('✓ បានរក្សាទុកស្វ័យប្រវត្តិ');if(manual)notify('បានរក្សាទុកអត្ថបទ និងរូបថតលើ Browser នេះ');}
-  catch(e){console.warn('Offline autosave failed:',e);setSaveStatus('⚠ រូបថតមិនទាន់បានរក្សាទុក',true);if(manual)notify('រក្សាទុកអត្ថបទបាន ប៉ុន្តែរូបថតអាចមិនបានរក្សាទុក។ សូមរក្សាទុក PDF/Excel ផង');}
+ if(!storageReady)return;
+ clearTimeout(saveTimeout);saveTimeout=null;
+ const timestamp=nextDraftTimestamp();
+ const payload={id:DRAFT_ID,updatedAt:timestamp,dirty:reportDirty,data:JSON.parse(JSON.stringify(state))};
+ const textSafe=writeTextFallback(timestamp);
+ saveQueue=saveQueue.catch(()=>{}).then(()=>dbWrite(payload));
+ try{
+  await saveQueue;
+  if(lastStoredAt===timestamp)setSaveStatus(reportDirty?
+   '✓ Draft បានរក្សាទុកក្នុង Browser • មិនទាន់ Save ទៅ Drive':'✓ Draft បានរក្សាទុកក្នុង Browser');
+  if(manual)notify('បានរក្សាទុកអត្ថបទ និងរូបថតលើ Browser នេះ');
+ }catch(e){
+  console.warn('Offline draft save failed:',e);
+  if(lastStoredAt===timestamp)setSaveStatus(textSafe?
+   '⚠ អត្ថបទបានរក្សាទុក តែរូបថតមិនទាន់បានរក្សាទុក':'⚠ មិនអាចរក្សាទុក Draft',true);
+  if(manual)notify('សូម Save ទៅ Google Drive ដើម្បីការពារទិន្នន័យ');
+ }
+}
+function syncDraftAfterExternalLoad(){
+ // New/opened/saved reports must replace stale recovery drafts without cloud uploads.
+ if(!storageReady){editedBeforeRestore=true;return;}
+ writeTextFallback(nextDraftTimestamp());
+ clearTimeout(saveTimeout);saveTimeout=null;
+ void persistDraft(false);
 }
 async function saveDraft(){await persistDraft(true);}
 // A deliberate per-report snapshot. The current working draft still saves automatically.
@@ -873,22 +896,27 @@ E('storageInfo').addEventListener('click',async()=>{
  catch(e){notify('មិនអាចពិនិត្យ Storage បាន');}
 });
 async function restoreDraft(){
-  let record=null,storageError=false,local=null;
-  try{record=await dbRead();}catch(e){console.warn('IndexedDB unavailable:',e);storageError=true;}
-  try{local=JSON.parse(localStorage.getItem(TEXT_KEY)||'null');}catch(e){}
-  if(!editedBeforeRestore){
-    let candidate=record?.data?{...initialState(),...record.data,photos:Array.isArray(record.data.photos)?record.data.photos:[]}:state;
-    if(local?.fields && (!record || (local.updatedAt||0)>(record.updatedAt||0))){
-      candidate={...candidate,...local.fields,photos:candidate.photos.map((p,i)=>({...p,caption:local.photoCaptions?.[i]??p.caption}))};
-    }
-    if(record||local)resetTo(candidate);
+ let record=null,storageError=false,local=null;
+ try{record=await dbRead();}catch(e){console.warn('IndexedDB unavailable:',e);storageError=true;}
+ try{local=JSON.parse(localStorage.getItem(TEXT_KEY)||'null');}catch(e){}
+ if(!editedBeforeRestore){
+  let candidate=record?.data?{...initialState(),...record.data,photos:Array.isArray(record.data.photos)?record.data.photos:[]}:state;
+  if(local?.fields && (!record || (local.updatedAt||0)>=(record.updatedAt||0))){
+   // Text saved at the last keystroke takes precedence over older IDB snapshots.
+   const same=!record?.data||(record.data.project===local.fields.project&&record.data.date===local.fields.date);
+   candidate={...candidate,...local.fields,photos:same?candidate.photos.map((p,i)=>({...p,caption:local.photoCaptions?.[i]??p.caption})):[]};
   }
-  lastStoredAt=Math.max(record?.updatedAt||0,local?.updatedAt||0);
-  for(const k of ['weatherAM','weatherPM'])if(state[k]==='ថ្ងៃចេញ / Sunny')state[k]='បើកថ្ងៃ / Sunny';
-  storageReady=true;
-  setSaveStatus(storageError?'⚠ មិនអាចអាន Local Draft ចាស់បាន':'ចុច រក្សាទុកទៅ Drive ពេលត្រូវការ',storageError);
-  // Migrate old manual drafts once, without replacing the newly loaded photo record.
-  // Never write restored/legacy drafts unless the user explicitly saves them.
+  if(record||local){
+   resetTo(candidate);
+   reportDirty=!!((local?.updatedAt||0)>=(record?.updatedAt||0)?local?.dirty:record?.dirty);
+  }
+ }
+ lastStoredAt=Math.max(record?.updatedAt||0,local?.updatedAt||0);
+ for(const k of ['weatherAM','weatherPM'])if(state[k]==='ថ្ងៃចេញ / Sunny')state[k]='បើកថ្ងៃ / Sunny';
+ storageReady=true;
+ if(editedBeforeRestore)scheduleAutoSave(true);
+ else setSaveStatus((record||local)?'✓ Draft ចុងក្រោយបានស្ដារពី Browser':
+  storageError?'⚠ មិនអាចអាន Draft ក្នុង Browser':'រក្សាទុកទៅ Drive ដោយដៃ',storageError);
 }
 function bindFields(){document.querySelectorAll('[data-key]').forEach(el=>{el.value=state[el.dataset.key]??'';el.addEventListener('input',()=>{state[el.dataset.key]=el.value;scheduleRender()});});}
 function editableRows(){let data=state[activeTab],fields=activeTab==='manpower'?['name','day','night']:activeTab==='equipment'?['name','qty']:['name','unit','qty'];let head=activeTab==='manpower'?['តួនាទី','ថ្ងៃ','យប់']:activeTab==='equipment'?['គ្រឿងចក្រ / ឧបករណ៍','ចំនួន']:['សម្ភារៈ','ឯកតា','ចំនួន'];E('resourceEditor').innerHTML=`<table class="resource-edit-table"><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}<th></th></tr></thead><tbody>${data.map((row,i)=>`<tr>${fields.map(f=>`<td><input class="rinput ${f==='name'?'':'qty'}" aria-label="${f}" data-index="${i}" data-field="${f}" value="${escapeHtml(row[f])}" ${['day','night','qty'].includes(f)?'inputmode="decimal"':''}></td>`).join('')}<td class="act"><button class="del-btn" data-delete="${i}" aria-label="លុបជួរ">×</button></td></tr>`).join('')}</tbody></table>`;}
