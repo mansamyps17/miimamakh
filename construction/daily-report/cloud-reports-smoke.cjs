@@ -13,14 +13,14 @@ for(const [page,markup,canonical] of [
 ]){
  assert(markup.includes('property="og:title"')&&markup.includes('property="og:description"'),page+" supports link cards");
  assert(markup.includes('property="og:url" content="'+canonical+'"'),page+" social canonical correct");
- assert(markup.includes('property="og:image" content="https://miimamadailyreport.web.app/social-preview-facebook.png"'),page+" Facebook Messenger Open Graph image correct");
+ assert(markup.includes('property="og:image" content="https://miimamadailyreport.web.app/social-preview-v2.png"'),page+" Facebook Messenger Open Graph image correct");
  assert(markup.includes('property="og:image:width" content="1200"')&&markup.includes('property="og:image:height" content="630"'),page+" social preview uses Facebook recommended large card size");
  assert(markup.includes('property="og:image:type" content="image/png"'),page+" OG type is PNG");
- assert(markup.includes('name="twitter:image" content="https://miimamadailyreport.web.app/social-preview-facebook.png"'),page+" social image stays consistent");
+ assert(markup.includes('name="twitter:image" content="https://miimamadailyreport.web.app/social-preview-v2.png"'),page+" social image stays consistent");
  assert(markup.includes('name="twitter:card" content="summary_large_image"'),page+" rich-preview format");
  assert.equal((markup.match(/property="og:image"/g)||[]).length,1,"Exactly one main preview image per page");
 }
-const ogImage=fs.readFileSync(path.join(base,"../social-preview-facebook.png"));
+const ogImage=fs.readFileSync(path.join(base,"../social-preview-v2.png"));
 assert.equal(ogImage.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Social preview is a real PNG (not SVG)");
 assert.equal(ogImage.readUInt32BE(16),1200,"Facebook large share image width");
 assert.equal(ogImage.readUInt32BE(20),630,"Facebook large share image height");
@@ -34,18 +34,23 @@ assert(ogImage.length<8*1024*1024,"Facebook/Messenger social image remains below
   offset+=12+size;
  }
  const raw=zlib.inflateSync(Buffer.concat(idats));
- assert.equal(raw.length,630*(1200+1),"Decoded image has full 1200px indexed rows");
- console.log("PASS: Facebook Messenger & Telegram Open Graph, 1200x630 valid PNG for Home and Daily Report.");
+ const colorType=ogImage[25],channels=({2:3,3:1,6:4})[colorType];
+ assert.equal(ogImage[24],8,"PNG should have 8-bit pixels");
+ assert(channels,"PNG should be RGB, indexed, or RGBA");
+ assert.equal(raw.length,630*(1200*channels+1),"Decoded social banner image has full 1200px raster rows");
+ console.log("PASS: redesigned 1200x630 PNG and Open Graph metadata for Home, Daily Report and Messenger.");
 
 for(const [label,relative,canonical,target] of [
  ["Mii mama share","../share/index.html","https://miimamadailyreport.web.app/share/","https://miimamadailyreport.web.app/"],
- ["Daily Report share","./share/index.html","https://miimamadailyreport.web.app/daily-report/share/","https://miimamadailyreport.web.app/daily-report/"]
+ ["Daily Report share","./share/index.html","https://miimamadailyreport.web.app/daily-report/share/","https://miimamadailyreport.web.app/daily-report/"],
+ ["Mii mama redesigned share","../share/v2/index.html","https://miimamadailyreport.web.app/share/v2/","https://miimamadailyreport.web.app/"],
+ ["Daily Report redesigned share","./share/v2/index.html","https://miimamadailyreport.web.app/daily-report/share/v2/","https://miimamadailyreport.web.app/daily-report/"]
 ]){
  const markup=fs.readFileSync(path.join(base,relative),"utf8");
  const head=markup.split("</head>")[0];
  assert(head.includes('property="og:url" content="'+canonical+'"'),label+" has unique canonical URL to bypass existing Meta preview cache");
  assert(head.includes('<link rel="canonical" href="'+canonical+'">'),label+" has matching canonical link");
- assert(head.includes('property="og:image" content="https://miimamadailyreport.web.app/social-preview-facebook.png"'),label+" serves the real image directly in HTML");
+ assert(head.includes('property="og:image" content="https://miimamadailyreport.web.app/social-preview-v2.png"'),label+" serves the real image directly in HTML");
  assert(head.includes('property="og:image:width" content="1200"')&&head.includes('property="og:image:height" content="630"'),label+" specifies high-resolution image geometry");
  assert(head.includes('property="og:title"')&&head.includes('property="og:description"'),label+" supplies title and description to Messenger");
  assert(!head.includes('http-equiv="refresh"'),label+" does not redirect non-JavaScript social crawlers");
