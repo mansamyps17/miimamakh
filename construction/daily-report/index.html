@@ -1102,7 +1102,7 @@ E('resetDraft').addEventListener('click',async()=>{if(!confirm('បើករប�
   const cleared=initialState();Object.keys(cleared).forEach(k=>{if(typeof cleared[k]==='string')cleared[k]='';else if(Array.isArray(cleared[k]))cleared[k]=[];});
   cleared.weatherAM='បើកថ្ងៃ / Sunny';cleared.weatherPM='បើកថ្ងៃ / Sunny';cleared.photosPerPage=6;const now=new Date();cleared.date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   resetTo(cleared); // Preserve all legacy Browser drafts; no automatic deletion.
-  await saveQueue.catch(()=>{});storageReady=true;reportDirty=true;window.MiiCloudReports?.newReport?.();setSaveStatus('● Report ថ្មីមិនទាន់រក្សាទុក');
+  await saveQueue.catch(()=>{});storageReady=true;reportDirty=true;window.MiiCloudReports?.newReport?.();syncDraftAfterExternalLoad();setSaveStatus('● Draft ថ្មី • មិនទាន់ Save ទៅ Drive');
   notify('បានបើករបាយការណ៍ថ្មី (មិនបានលុបបណ្ណសារចាស់)');
 });
 E('backupExport').addEventListener('click',()=>{
@@ -1126,7 +1126,7 @@ E('backupImportFile').addEventListener('change',async(e)=>{
 });
 bindFields();bindResources();E('photosPerPage').value=Number(state.photosPerPage)===6?'6':'4';editableRows();showPhotos();refreshFileTitle();renderPreview();
 restoreDraft();
-// Manual saving only: do not flush data when tab closes or phone sleeps.
+// Local Browser draft autosave never uploads anything to Google Drive.
 window.MiiReportBridge={
  getState(){return JSON.parse(JSON.stringify(state));},
  renderReadOnlyA4(data){
@@ -1145,6 +1145,7 @@ window.MiiReportBridge={
  restoreEditorSession(data,wasDirty){
   resetTo(safeArchiveData(data));
   reportDirty=!!wasDirty;
+  syncDraftAfterExternalLoad();
   setSaveStatus(wasDirty?'● Report បច្ចុប្បន្នមិនទាន់ Save':'✓ បានត្រឡប់ទៅ Report មុន');
  },
 
@@ -1178,21 +1179,30 @@ window.MiiReportBridge={
   if(!item)throw Error('រកមិនឃើញ Report ក្នុង Browser ចាស់');
   resetTo(safeArchiveData(item.data));
   window.MiiCloudReports?.newReport?.(); // Saving will CREATE a Drive copy, never overwrite old files.
-  reportDirty=true;
+  reportDirty=true;syncDraftAfterExternalLoad();
   setSaveStatus('● Report ចាស់ក្នុង Browser មិនទាន់រក្សាទុកក្នុង Google Drive');
  },
 
  loadState(data){
   const normalized=safeArchiveData(data);
   resetTo(normalized);
-  reportDirty=false;
+  reportDirty=false;syncDraftAfterExternalLoad();
   setSaveStatus('✓ បានបើក Report ពី Google Drive');
  },
- markSaved(){reportDirty=false;setSaveStatus('✓ បានរក្សាទុកក្នុង Google Drive');},
+ markSaved(){reportDirty=false;syncDraftAfterExternalLoad();setSaveStatus('✓ បានរក្សាទុកក្នុង Google Drive');},
  isDirty(){return reportDirty;},
  newReport(){E('resetDraft').click();}
 };
+function flushDraftOnExit(){
+ if(storageReady&&(reportDirty||saveTimeout!==null)){
+  writeTextFallback(nextDraftTimestamp());
+  void persistDraft(false);
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushDraftOnExit();});
+window.addEventListener('pagehide',flushDraftOnExit);
 window.addEventListener("beforeunload",e=>{
+ flushDraftOnExit();
  if(reportDirty){e.preventDefault();e.returnValue="";}
 });
 
