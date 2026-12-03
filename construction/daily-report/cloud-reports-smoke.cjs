@@ -86,12 +86,13 @@ assert(html.includes("const DB_NAME='ConstructionDailyReportOfflineV2'"),"Preser
 assert(html.includes("window.MiiReportBridge"),"Bridge should retain current report editor");
 assert(html.includes("safeArchiveData(data)"),"Restored Drive report images and rows should be validated");
 const autosave=html.match(/function scheduleAutoSave\(immediate=false\)\{([\s\S]*?)\n\}/);
-assert(autosave,"Manual save scheduling shim must exist");
-assert(!autosave[1].includes("persistDraft("),"No auto persistence allowed");
-assert(!autosave[1].includes("dbWrite("),"No IndexedDB auto persistence allowed");
-assert(!autosave[1].includes("writeTextFallback("),"No localStorage auto persistence allowed");
-assert(!/pagehide.*persistDraft\(false\)/.test(html),"No background writes on closing window");
-assert(!/visibilitychange.*persistDraft\(false\)/.test(html),"No background writes when phone sleeps");
+assert(autosave,"Offline draft auto-recovery scheduling exists");
+assert(autosave[1].includes("writeTextFallback(nextDraftTimestamp())"),"Every edit synchronously backs up text");
+assert(autosave[1].includes("persistDraft(false)"),"Background IndexedDB draft snapshots are debounced");
+assert(html.includes('document.addEventListener(\'visibilitychange\''),"Phone sleep triggers local draft flush");
+assert(html.includes('window.addEventListener("pagehide",flushDraftOnExit)'),"Pagehide attempts local draft flush");
+assert(html.includes("syncDraftAfterExternalLoad()"),"Switching reports keeps offline recovery coherent");
+assert(!autosave[1].includes("authorizeDrive(")&&!autosave[1].includes("request("),"Autosave never writes to Google Drive");
 assert(!source.includes("setInterval(")&&!source.includes("onbeforeunload"),"No background sync");
 assert(source.includes('p.addScope(DRIVE_SCOPE)'),"Use least privilege Drive file scope");
 assert(source.includes('result?.credential?.accessToken'),"Firebase compat popup access token must come from result.credential");
@@ -126,7 +127,7 @@ assert(html.includes('transform:scale(var(--a4-preview-scale,1))'),"A4 scale pre
 
 const all=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(Boolean);
 for(let i=0;i<all.length;i++)new vm.Script(all[i],{filename:"index-inline-"+i+".js"});
-console.log("PASS: Google sign-in, per-user Drive save/reopen, no automatic persistence, legacy draft preserved, valid inline JS.");
+console.log("PASS: Google sign-in, manual Drive Save, automatic local draft recovery, legacy archives preserved, valid inline JS.");
 
 
 

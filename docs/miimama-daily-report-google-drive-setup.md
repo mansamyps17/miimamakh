@@ -96,3 +96,11 @@ Do not use a global allow-all rule. The Drive JSON file is the **editable source
 - Saved report filenames are `YYYY-MM-DD - Project Name.json`. When the name exactly matches an existing Drive report (case-insensitive and Unicode-normalized), the user receives a visible Khmer alert identifying the existing filename, and **Save is cancelled** (no new file and no accidental overwrite).
 - When the user explicitly opens an existing Drive report to Edit and the project/date filename is unchanged, Save updates **that same Drive file ID**; it is excluded from duplicate checks. If an edited report changes its project/date to collide with another file, the Save is blocked. Changing to a unique filename can create a new file without touching the original.
 - The working editor content remains unchanged when blocked; this does not rename, delete, or migrate existing Drive or local Browser reports. Google Drive allows same-name files, so this is an application-side warning rather than a Drive-wide uniqueness guarantee.
+
+## Recover working Daily Report drafts after refresh (December 2026)
+- Text changes are written immediately into the same Browser localStorage used by earlier versions. The full report, including photos and captions, is saved automatically into the existing IndexedDB draft record, debounced by 500ms. Photo import and deletion trigger immediate persistence.
+- This is **device-local draft autosave only**. It does NOT save or upload to Google Drive, which continues to require the explicit manual Save to Google Drive button.
+- On page reload the editor restores the latest locally saved draft. Text saved immediately can take precedence over an older IndexedDB photo snapshot. Photos are only merged if the project and date still match, avoiding stale photos from unrelated reports.
+- Going to the background or refreshing attempts a final local flush. Very recent photos may require IndexedDB write completion, and storage can fail in private mode or when the device is full.
+- Opening or saving a Google Drive report, returning from edits, or starting a new report updates the local recovery snapshot. Older Browser archives and Google Drive report files are never deleted or migrated by this change.
+- Browser data cleanup, private mode or another device can lose local drafts; manual Save to Google Drive is still the cross-device backup.
