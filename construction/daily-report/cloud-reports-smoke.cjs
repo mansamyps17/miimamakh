@@ -37,6 +37,23 @@ assert(ogImage.length<8*1024*1024,"Facebook/Messenger social image remains below
  assert.equal(raw.length,630*(1200+1),"Decoded image has full 1200px indexed rows");
  console.log("PASS: Facebook Messenger & Telegram Open Graph, 1200x630 valid PNG for Home and Daily Report.");
 
+for(const [label,relative,canonical,target] of [
+ ["Mii mama share","../share/index.html","https://miimamadailyreport.web.app/share/","https://miimamadailyreport.web.app/"],
+ ["Daily Report share","./share/index.html","https://miimamadailyreport.web.app/daily-report/share/","https://miimamadailyreport.web.app/daily-report/"]
+]){
+ const markup=fs.readFileSync(path.join(base,relative),"utf8");
+ const head=markup.split("</head>")[0];
+ assert(head.includes('property="og:url" content="'+canonical+'"'),label+" has unique canonical URL to bypass existing Meta preview cache");
+ assert(head.includes('<link rel="canonical" href="'+canonical+'">'),label+" has matching canonical link");
+ assert(head.includes('property="og:image" content="https://miimamadailyreport.web.app/social-preview-facebook.png"'),label+" serves the real image directly in HTML");
+ assert(head.includes('property="og:image:width" content="1200"')&&head.includes('property="og:image:height" content="630"'),label+" specifies high-resolution image geometry");
+ assert(head.includes('property="og:title"')&&head.includes('property="og:description"'),label+" supplies title and description to Messenger");
+ assert(!head.includes('http-equiv="refresh"'),label+" does not redirect non-JavaScript social crawlers");
+ assert(markup.includes("window.location.replace("+JSON.stringify(target)+")"),label+" sends humans to the unchanged original website");
+}
+console.log("PASS: new canonical Messenger sharing URLs have static OG image markup and user-only JS redirect.");
+
+
 assert(html.includes('id="googleLogin"')&&html.includes('id="driveSave"')&&html.includes('id="driveReports"'));
 assert(html.includes('id="cloudReportsPanel"')&&html.includes('id="cloudAccount"'));
 assert(html.includes('id="cloudReportsSearch"')&&html.includes('id="cloudReportsMeta"'),"Searchable year/month library UI");
