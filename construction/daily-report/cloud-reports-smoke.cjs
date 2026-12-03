@@ -90,7 +90,7 @@ assert(autosave,"Offline draft auto-recovery scheduling exists");
 assert(autosave[1].includes("writeTextFallback(nextDraftTimestamp())"),"Every edit synchronously backs up text");
 assert(autosave[1].includes("persistDraft(false)"),"Background IndexedDB draft snapshots are debounced");
 assert(html.includes('document.addEventListener(\'visibilitychange\''),"Phone sleep triggers local draft flush");
-assert(html.includes('window.addEventListener("pagehide",flushDraftOnExit)'),"Pagehide attempts local draft flush");
+assert(html.includes("window.addEventListener('pagehide',flushDraftOnExit)")||html.includes('window.addEventListener("pagehide",flushDraftOnExit)'),"Pagehide attempts local draft flush");
 assert(html.includes("syncDraftAfterExternalLoad()"),"Switching reports keeps offline recovery coherent");
 assert(!autosave[1].includes("authorizeDrive(")&&!autosave[1].includes("request("),"Autosave never writes to Google Drive");
 assert(!source.includes("setInterval(")&&!source.includes("onbeforeunload"),"No background sync");
