@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08182e"/><stop offset=".62" stop-color="#123451"/><stop offset="1" stop-color="#1a5065"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#4d92a3" stop-opacity=".42"/><stop offset="1" stop-color="#4d92a3" stop-opacity="0"/></radialGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5c93a2" stop-opacity=".6"/><stop offset="1" stop-color="#a4d5d5" stop-opacity=".09"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd974"/><stop offset="1" stop-color="#f3a938"/></linearGradient>
+ <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#afd7de" stroke-width=".8" opacity=".07"/></pattern>
+ <clipPath id="side"><path d="M695 0 H1200 V630 H588 Z"/></clipPath>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<rect width="1200" height="630" fill="url(#grid)"/>
+<circle cx="1090" cy="272" r="410" fill="url(#halo)"/>
+<path d="M672 0H735L598 630H535Z" fill="url(#gold)" opacity=".9"/>
+<g clip-path="url(#side)">
+ <circle cx="1010" cy="445" r="250" fill="#3b8190" opacity=".10"/>
+ <path d="M725 490L920 435L1120 483L1120 630H725Z" fill="#173a53"/>
+ <path d="M761 342L921 302L1091 335L1091 630L761 630Z" fill="#24566b" fill-opacity=".70" stroke="#80b3be" stroke-width="2"/>
+ <path d="M794 323L932 283L1098 312L964 355Z" fill="#3e7e8d" fill-opacity=".44" stroke="#7bb2bc" stroke-width="2"/>
+ <path d="M794 323L964 355L964 600L794 558Z" fill="#0a2744" fill-opacity=".48" stroke="#7db3bd" stroke-width="2"/>
+ <path d="M964 355L1098 312V556L964 600Z" fill="#2e6373" fill-opacity=".54" stroke="#80b3be" stroke-width="2"/>
+ <g stroke="#c1e6df" stroke-opacity=".45" stroke-width="2" fill="none">
+  <path d="M794 374L964 400L1098 356 M794 433L964 460L1098 414 M794 492L964 520L1098 475 M794 550L964 580L1098 537"/>
+  <path d="M827 331V570 M864 338V581 M899 346V590 M936 352V598 M994 346V590 M1033 331V577 M1072 319V562"/>
+ </g>
+ <g stroke="#ffcc65" stroke-width="6" stroke-linecap="round" opacity=".93"><path d="M791 377L962 410L1099 371"/><path d="M790 495L961 523L1100 478"/></g>
+ <g fill="none" stroke="#d7e4d5" stroke-width="3" stroke-opacity=".80">
+  <path d="M1021 88V304 M1044 88V304 M1020 107L1044 132L1020 157L1044 182L1020 207L1044 232L1020 257L1044 282"/>
+  <path d="M783 99H1168 M783 112H1168 M800 98L829 112L859 99L889 112L919 99L949 112L979 99L1009 112L1039 99L1069 112L1099 99L1129 112L1159 99"/>
+  <path d="M1045 99L1153 162 M1021 99L905 185"/>
+  <path d="M1158 113V240 M1147 240H1170V251H1147Z"/>
+ </g>
+ <path d="M752 576L1060 618" stroke="#efb64d" stroke-width="5" opacity=".88"/>
+ <path d="M730 612L1038 654" stroke="#fcf7ec" stroke-opacity=".2" stroke-width="2"/>
+ <circle cx="1115" cy="474" r="92" fill="#0b243b" fill-opacity=".83" stroke="#91bfc3" stroke-opacity=".28" stroke-width="2"/>
+ <path d="M1068 480V468A47 47 0 0 1 1162 468V480 M1091 427V451M1139 427V451M1058 480H1171" fill="none" stroke="url(#gold)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="M1091 500H1141 M1094 520H1138" stroke="#e4f2ee" stroke-width="6" stroke-linecap="round"/>
+</g>
+<g transform="translate(77 73)">
+ <rect width="87" height="83" rx="19" fill="#eff8f4" fill-opacity=".09" stroke="#c6dedf" stroke-opacity=".22"/>
+ <path d="M20 59L37 24L47 46L58 24L72 59" fill="none" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="M24 64L37 34" stroke="#fac35b" stroke-width="9" stroke-linecap="round"/>
+</g>
+<text x="187" y="119" font-family="DejaVu Sans, Arial, sans-serif" font-size="45" font-weight="bold" letter-spacing="-.5" fill="#ffffff">Mii mama</text>
+<text x="187" y="151" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" letter-spacing="4.7" fill="#a6d0d3" font-weight="bold">FOR CONSTRUCTION</text>
+<rect x="78" y="199" width="70" height="5" rx="2.5" fill="url(#gold)"/>
+<text x="75" y="288" font-family="DejaVu Sans, Arial, sans-serif" font-size="56" font-weight="bold" letter-spacing="-.9" fill="#ffffff">DAILY REPORTS</text>
+<text x="77" y="332" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" fill="#bad7db">Built for better site reporting</text>
+<g font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#e6f6f2" font-weight="bold">
+<rect x="77" y="375" width="247" height="53" rx="13" fill="#ffffff" fill-opacity=".09" stroke="#d3e5e7" stroke-opacity=".23"/>
+<path d="M96 388H117V413H96Z M100 385V391 M105 396H113 M101 402L105 406L113 397" stroke="url(#gold)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<text x="134" y="409">Daily Reports</text>
+<rect x="338" y="375" width="241" height="53" rx="13" fill="#ffffff" fill-opacity=".09" stroke="#d3e5e7" stroke-opacity=".23"/>
+<path d="M356 409L369 383L380 409Z" fill="#39ba7f"/><path d="M369 383H378L393 409H380Z" fill="#ffd25c"/><path d="M356 409H380L369 417H350Z" fill="#69a9ed"/>
+<text x="409" y="409">Google Drive</text>
+</g>
+<text x="78" y="489" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#d3e4e6" letter-spacing=".7">PHOTO  •  PDF  •  EXCEL</text>
+<rect x="0" y="577" width="1200" height="53" fill="#061425" fill-opacity=".55"/>
+<text x="80" y="610" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#b5cfd4" letter-spacing=".4">miimamadailyreport.web.app</text>
+<circle cx="1162" cy="603" r="6" fill="#f4ba57"/>
+</svg>
