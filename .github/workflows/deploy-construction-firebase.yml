@@ -49,6 +49,15 @@ jobs:
           node construction/quantity-calculator/visual-3d-smoke.cjs
           node construction/quantity-calculator/takeoff-pdf-smoke.cjs
 
+      - name: Render professional share banner for Messenger and Telegram
+        run: |
+          if ! command -v rsvg-convert >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq librsvg2-bin
+          fi
+          rsvg-convert -w 1200 -h 630             -o construction/social-preview-v2.png             construction/social-preview-v2.svg
+          node -e "const f=require('fs').readFileSync('construction/social-preview-v2.png'); if(f.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||f.readUInt32BE(16)!==1200||f.readUInt32BE(20)!==630||f.length<10000)process.exit(1);console.log('PASS: rendered 1200x630 social banner PNG',f.length,'bytes')"
+
       - name: Validate Daily Report Google Drive manual save
         run: |
           node --check construction/daily-report/cloud-reports.js
