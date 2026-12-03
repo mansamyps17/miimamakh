@@ -209,6 +209,14 @@ async function updateDriveFile(id,filename,contents){
  await request(API+"/"+encodeURIComponent(id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:filename})});
  return id;
 }
+function findDuplicateFilename(files,filename,ownFileId){
+ // Only compare app-visible, non-trashed JSON files in the signed-in Drive.
+ // Exclude the exact same Drive file when updating an already opened report.
+ const target=String(filename||"").normalize("NFC").toLocaleLowerCase();
+ return (files||[]).find(file=>
+  file.id!==ownFileId&&String(file.name||"").normalize("NFC").toLocaleLowerCase()===target
+ )||null;
+}
 async function save(){
  if(config.busy)return;
  if(!authReady()){message("សូម Login Google ជាមុន");return;}
@@ -220,9 +228,21 @@ async function save(){
   await authorizeDrive();
   status("កំពុងរក្សាទុកទៅ Google Drive...","info");
   const snapshot=takeSnapshot();
-  // Never overwrite an old report when its date or project name changes.
+  // Always query Drive live (including every paginated result) before writing.
+  // Prevent duplicate date/project filenames even when another device saved
+  // a report since the My Reports panel was last refreshed.
   const editingSameReport=!!(config.docId&&config.docKey===snapshot.name);
-  let id=editingSameReport?config.docId:null;
+  const ownFileId=editingSameReport?config.docId:null;
+  const existing=await listReports();
+  const conflict=findDuplicateFilename(existing,snapshot.name,ownFileId);
+  if(conflict){
+   const warning="មានឯកសារឈ្មោះ «"+snapshot.name+"» នៅក្នុង Google Drive រួចហើយ។ សូមបើក Report ចាស់ដើម្បីកែ ឬប្ដូរថ្ងៃ/ឈ្មោះ Project មុនរក្សាទុក។";
+   status("⚠ "+warning,"error");
+   message(warning);
+   alert(warning);
+   return;
+  }
+  let id=ownFileId;
   if(editingSameReport)await updateDriveFile(id,snapshot.name,snapshot.text);
   else{const folder=await findFolder(),created=await createDriveFile(folder,snapshot.name,snapshot.text);id=created.id;}
   if(!id)throw Error("Google Drive មិនបានផ្ដល់ File ID");
