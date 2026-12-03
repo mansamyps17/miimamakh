@@ -18,7 +18,7 @@ async function run(){
  const fakeLocal={setItem(k,v){local.set(k,v)},getItem(k){return local.get(k)||null}};
  function runtime(){
   const statuses=[],ctx={
-   state:{project:"",date:"",majorWork:"",photos:[]},lastStoredAt:0,
+   state:{project:"",date:"",majorWork:"",photos:[]},TEXT_KEY:"constructionDailyDraftV2Text",DRAFT_ID:"current",lastStoredAt:0,
    storageReady:true,saveTimeout:null,saveQueue:Promise.resolve(),editedBeforeRestore:false,
    initialState(){return {project:"",date:"",majorWork:"",photos:[]}},
    localStorage:fakeLocal,console,Date,Math,JSON,Promise,setTimeout,clearTimeout,
