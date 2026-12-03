@@ -29,12 +29,14 @@ async function run(){
   vm.createContext(ctx);
   vm.runInContext(production+
    "\nthis.draftAPI={scheduleAutoSave,persistDraft,restoreDraft,syncDraftAfterExternalLoad,getDirty:()=>reportDirty,setDirty:v=>{reportDirty=v}};",ctx);
-  return {...ctx,api:ctx.draftAPI,statuses};
+  ctx.api=ctx.draftAPI;ctx.statuses=statuses;
+  return ctx;
  }
  // A refresh faster than the 500ms image snapshot still preserves text.
  const a=runtime();a.state.project="Gold Residence";a.state.date="2026-12-03";a.state.majorWork="Initial";
  a.api.scheduleAutoSave();a.state.majorWork="Latest Khmer ការងារបូក";a.api.scheduleAutoSave();
  assert(local.get("constructionDailyDraftV2Text")?.includes("Latest Khmer"),"Every input writes text synchronously");
+ clearTimeout(a.saveTimeout); // Model browser unload before the debounce completes.
  const b=runtime();b.storageReady=false;await b.api.restoreDraft();
  assert.equal(b.state.majorWork,"Latest Khmer ការងារបូក","Immediate refresh restores most recent keystroke");
  assert.equal(b.api.getDirty(),true,"Unsaved Drive flag is retained");
@@ -54,6 +56,7 @@ async function run(){
  // A new report, saved before DB finishes, must not adopt the previous report photos.
  d.state.project="Project C";d.state.date="2026-12-05";d.state.majorWork="New draft";
  d.api.scheduleAutoSave();
+ clearTimeout(d.saveTimeout);
  const e=runtime();e.storageReady=false;await e.api.restoreDraft();
  assert.equal(e.state.project,"Project C");
  assert.equal(e.state.photos.length,0,"Do not attach previous project photos to a different draft");
