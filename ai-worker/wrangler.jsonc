@@ -1,0 +1,10 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "mii-mama-ai",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "keep_vars": true,
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
