@@ -11,6 +11,7 @@
 .quota{margin:0 0 18px;padding:14px 17px;border:1px solid #d5e2d4;border-radius:16px;background:#f7faf5}.quota-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.quota-title{font-weight:700;font-size:15px;color:var(--ink)}.quota-label{font-size:12px;color:var(--muted);line-height:1.6}.quota-number{font:800 27px/1.15 Manrope,sans-serif;letter-spacing:-1px;color:var(--green);white-space:nowrap;font-variant-numeric:tabular-nums}.quota-track{height:8px;border-radius:20px;background:#dfe8df;overflow:hidden;margin:12px 0 8px}.quota-fill{height:100%;width:0;background:var(--green);border-radius:20px;transition:width .35s ease}.quota-foot{font-size:12px;color:var(--muted);line-height:1.7}.quota-refresh{margin:0;padding:0;border:0;background:transparent;color:var(--green);font:inherit;font-size:12px;min-height:unset;text-decoration:underline;cursor:pointer}.quota.is-low .quota-fill{background:#a15e22}.quota.is-low .quota-number{color:#a15e22}
 
 .mode-picker{margin:0 0 18px}.mode-picker .styles-grid{grid-template-columns:1fr 1fr}.mode-picker label span{padding:12px}.mode-picker label b{font-size:14px;margin-bottom:5px}.mode-picker label small{display:block;color:var(--muted);font-size:12px;line-height:1.6}.preserve-settings{margin:14px 0 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:#f7faf5}.preserve-settings label{font-size:13px;color:var(--ink);display:block}.preserve-settings input[type=range]{width:100%;accent-color:var(--green)}.preserve-settings input[type=checkbox]{accent-color:var(--green);vertical-align:middle}.preserve-settings .small{font-size:12px;color:var(--muted);margin:5px 0 10px}.outline-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.outline-tools button{min-height:40px;font-size:13px;padding:8px 12px}.outline-canvas{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;margin:12px auto;cursor:crosshair;border-radius:8px;background:#eee;touch-action:manipulation}.outline-panel{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.preserve-settings[disabled]{opacity:.6}
+.label-reference{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f7faf5}.label-reference p{font-size:12px;margin:4px 0 8px}.label-reference .outline-tools{align-items:center}.label-preview{display:block;width:92px;height:92px;object-fit:contain;background:white;border-radius:8px;border:1px solid var(--line)}.label-filename{font-size:12px;overflow-wrap:anywhere;min-width:0;flex:1}
 </style>
 </head>
 <body><div class="shell">
@@ -28,6 +29,13 @@
 <label><input type="radio" name="generationMode" value="creative"><span><b>Creative AI Generation</b><small>AI បង្កើតរូបថ្មី · ប្រើកូតាប្រចាំថ្ងៃ</small></span></label>
 </div></fieldset>
 <div id="drop" class="upload"><strong>ជ្រើសរើសរូបផលិតផល</strong><p>JPG, PNG, WebP · រហូតដល់ 20 MB</p><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden><button id="choose" type="button">＋ Upload Image</button></div>
+<div class="label-reference" id="labelReference" hidden>
+<strong>រូបយោងអក្សរដើម / Label reference (Optional)</strong>
+<p>បន្ថែមរូបថតជិតអក្សរខ្មែរ និង Logo លើផលិតផលដដែល។ រូបទី២ អាចជួយរក្សាព័ត៌មានលម្អិត ប៉ុន្តែមិនធានាអក្សរត្រឹមត្រូវទាំងស្រុង។ ប្រើកូតាបន្ថែមតិចតួច។</p>
+<input id="labelFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="outline-tools"><button type="button" id="labelChoose" class="secondary" disabled>＋ Add label photo</button><button type="button" id="labelRemove" class="secondary" hidden>Remove</button></div>
+<div class="outline-tools" id="labelInfo" hidden><img id="labelPreview" class="label-preview" alt="Close-up of original product label"><span id="labelName" class="label-filename"></span></div>
+</div>
 <div class="previews">
 <div class="panel"><div class="panel-head"><span>BEFORE</span><small>Reference</small></div><div class="stage"><span id="beforeHint">រូបដើម</span><img id="before" alt="Original product" hidden></div></div>
 <div class="panel"><div class="panel-head"><span>AFTER</span><small id="resultSize">AI Poster</small></div><div class="stage result"><span id="afterHint">លទ្ធផល AI</span><img id="after" alt="AI-generated product poster" hidden></div></div>
@@ -56,6 +64,7 @@ const ENDPOINT='https://mii-mama-ai.mansamy-ps17.workers.dev/';
 const $=id=>document.getElementById(id);
 let reference=null,sourceUrl=null,resultUrl=null,resultBlob=null,sourceName='product',busy=false,extension='png';
 let original=null,maskCache=null,modelPromise=null,manual=false,points=[],outlineImage=null;
+let labelReference=null,labelUrl=null;
 // Daily allowance is an estimate; real account-wide quota requires a server response.
 const DAILY_ESTIMATE=91,QUOTA_KEY='mii-mama-poster-quota-v1';
 let localUsage={day:'',used:0},sharedQuota=null,quotaRequest=0;
@@ -104,10 +113,10 @@ setInterval(()=>{renderQuota();if(sharedQuota&&!document.hidden)refreshQuota()},
 renderQuota();refreshQuota();
 
 function message(t,error=false){$('status').textContent=t;$('status').classList.toggle('error',error)}
-function lock(v){busy=v;$('choose').disabled=v;$('file').disabled=v;$('run').disabled=v||!reference;$('reset').disabled=v||!reference;$('styles').disabled=v;$('modes').disabled=v;$('preserveSettings').disabled=v;$('outlineToggle').disabled=v||!original;$('loading').hidden=!v;$('download').hidden=v||!resultBlob;updateShare()}
+function lock(v){busy=v;$('choose').disabled=v;$('file').disabled=v;$('run').disabled=v||!reference;$('reset').disabled=v||!reference;$('styles').disabled=v;$('modes').disabled=v;$('preserveSettings').disabled=v;$('outlineToggle').disabled=v||!original;$('loading').hidden=!v;$('download').hidden=v||!resultBlob;$('labelChoose').disabled=v||!reference;$('labelFile').disabled=v||!reference;$('labelRemove').disabled=v;updateShare()}
 function updateShare(){let ok=false;try{ok=!!resultBlob&&!!navigator.canShare&&navigator.canShare({files:[new File([resultBlob],sourceName+'-poster.'+extension,{type:resultBlob.type})]})}catch(e){}$('share').hidden=busy||!ok}
 function clearResult(){if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;resultBlob=null;$('after').hidden=true;$('after').removeAttribute('src');$('afterHint').hidden=false;$('resultSize').textContent='AI Poster';$('download').removeAttribute('href');$('download').hidden=true;$('share').hidden=true}
-function reset(){if(busy)return;clearResult();if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;reference=null;original=null;maskCache=null;manual=false;points=[];outlineImage=null;$('outlinePanel').hidden=true;$('outlineCanvas').width=$('outlineCanvas').height=1;$('before').hidden=true;$('before').removeAttribute('src');$('beforeHint').hidden=false;$('file').value='';lock(false);message('សូមជ្រើសរើសរូបភាពជាមុន។')}
+function reset(){if(busy)return;clearResult();clearLabel();if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;reference=null;original=null;maskCache=null;manual=false;points=[];outlineImage=null;$('outlinePanel').hidden=true;$('outlineCanvas').width=$('outlineCanvas').height=1;$('before').hidden=true;$('before').removeAttribute('src');$('beforeHint').hidden=false;$('file').value='';lock(false);message('សូមជ្រើសរើសរូបភាពជាមុន។')}
 function decode(url){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Cannot decode image'));i.src=url})}
 function jpeg(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('Cannot encode image')),'image/jpeg',.9))}
 async function select(f){
@@ -119,6 +128,28 @@ async function select(f){
  catch(e){reference=null;message('មិនអាចបើករូបភាព។ សូមសាកល្បងរូបផ្សេង។',true)}
  finally{if(c)c.width=c.height=1;URL.revokeObjectURL(url);$('file').value='';lock(false)}
 }
+function clearLabel(){
+ if(labelUrl)URL.revokeObjectURL(labelUrl);
+ labelUrl=null;labelReference=null;$('labelPreview').removeAttribute('src');$('labelInfo').hidden=true;$('labelRemove').hidden=true;$('labelName').textContent='';$('labelFile').value='';
+}
+async function selectLabel(f){
+ if(busy||!reference||!f)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)&&!(f.type===''&&/\.(jpe?g|png|webp)$/i.test(f.name))){message('សូមប្រើ JPG, PNG ឬ WebP សម្រាប់រូបស្លាក។',true);$('labelFile').value='';return}
+ if(f.size>20*1024*1024){message('រូបស្លាកធំជាង 20 MB។',true);$('labelFile').value='';return}
+ lock(true);let url=null,c=null;
+ try{
+  url=URL.createObjectURL(f);const img=await decode(url);const factor=Math.min(1,500/Math.max(img.naturalWidth,img.naturalHeight));
+  c=makeCanvas(Math.max(1,Math.round(img.naturalWidth*factor)),Math.max(1,Math.round(img.naturalHeight*factor)));
+  const ctx=context(c);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,c.width,c.height);
+  const blob=await jpeg(c);const nextUrl=URL.createObjectURL(blob);clearLabel();clearResult();labelReference=blob;labelUrl=nextUrl;
+  $('labelPreview').src=labelUrl;$('labelName').textContent=f.name;$('labelInfo').hidden=false;$('labelRemove').hidden=false;
+  message('រូបយោងស្លាករួចរាល់។ AI នឹងប្រើរូបទាំងពីរ បើ Backend គាំទ្រ។');
+ }catch(e){message('មិនអាចបើករូបស្លាក។ សូមសាកល្បងរូបផ្សេង។',true)}
+ finally{if(c)c.width=c.height=1;if(url)URL.revokeObjectURL(url);$('labelFile').value='';lock(false)}
+}
+$('labelChoose').onclick=()=>$('labelFile').click();
+$('labelFile').onchange=()=>selectLabel($('labelFile').files[0]);
+$('labelRemove').onclick=()=>{if(!busy){clearLabel();clearResult();message('បានដករូបយោងស្លាក។')}};
 function decodeResult(encoded){
  if(typeof encoded!=='string'||encoded.length>30000000)throw Error('Invalid AI image response');
  const payload=encoded.replace(/^data:image\/(?:png|jpeg|webp);base64,/i,'').replace(/\s/g,'');
@@ -134,9 +165,9 @@ function decodeResult(encoded){
 function generationMode(){return document.querySelector('input[name=generationMode]:checked').value}
 function syncMode(){
  const preserve=generationMode()==='preserve';
- $('preserveSettings').hidden=!preserve;
+ $('preserveSettings').hidden=!preserve;$('labelReference').hidden=preserve;
  $('run').textContent=preserve?'✦ Generate Product Photo':'✦ Generate AI Poster';
- $('modeNote').textContent=preserve?'Preserve Mode ប្រើ AI កាត់គែមក្នុង Browser រួចផ្សំភីកសែលពីរូបដើមលើ Studio Background។ មិនប្រើកូតា Cloudflare។ សូមពិនិត្យគែមផលិតផល។':'Creative Mode បញ្ជូនរូបយោងដែលបានបង្រួមទៅ Cloudflare Workers AI។ AI អាចកែប្រែអក្សរ Logo និងស្លាកផលិតផល។ កុំផ្ញើរូបឯកជន ឬព័ត៌មានសម្ងាត់។';
+ $('modeNote').textContent=preserve?'Preserve Mode ប្រើ AI កាត់គែមក្នុង Browser រួចផ្សំភីកសែលពីរូបដើមលើ Studio Background។ មិនប្រើកូតា Cloudflare។ សូមពិនិត្យគែមផលិតផល។':'Creative Mode បង្កើតរូបថ្មីទាំងមូល មិនកាត់ Background ទេ។ អាចបន្ថែមរូបយោងស្លាកដើម ដើម្បីជួយ AI រក្សាអក្សរខ្មែរ និង Logo ប៉ុន្តែមិនធានា 100%។ កុំផ្ញើរូបឯកជន ឬព័ត៌មានសម្ងាត់។';
 }
 document.querySelectorAll('input[name=generationMode]').forEach(el=>el.addEventListener('change',()=>{clearResult();syncMode();if(reference)message('ជ្រើស Style រួចចុច Generate។')}));
 $('edge').oninput=()=>{$('edgeValue').textContent=$('edge').value+'%'};
@@ -279,14 +310,19 @@ $('drop').addEventListener('drop',e=>select(e.dataTransfer.files[0]));
 $('run').onclick=async()=>{
  if(busy||!reference)return;if(generationMode()==='preserve'){await runPreserve();return}clearResult();lock(true);message('AI កំពុងបង្កើត Poster ថ្មី…');
  const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),180000);
- try{const form=new FormData();form.append('image',reference,'reference.jpg');form.append('style',document.querySelector('input[name=style]:checked').value);
+ try{
+ if(labelReference){
+  const capability=await fetch(ENDPOINT,{cache:'no-store',signal:abort.signal,credentials:'omit'}).then(r=>r.ok?r.json():null);
+  if(!capability?.supportsLabelReference)throw Error('សូម Update Cloudflare AI Backend ដើម្បីប្រើរូបយោងស្លាកទី២ ឬដករូបទី២សិន។');
+ }
+ const form=new FormData();form.append('image',reference,'reference.jpg');if(labelReference)form.append('label_image',labelReference,'label.jpg');form.append('style',document.querySelector('input[name=style]:checked').value);
  const response=await fetch(ENDPOINT,{method:'POST',body:form,signal:abort.signal,credentials:'omit'});
  const data=await response.json().catch(()=>null);
- if(!response.ok||!data?.success)throw Error(data?.error||('HTTP '+response.status));
+ if(!response.ok||!data?.success)throw Error((data?.error||('HTTP '+response.status))+(data?.requestId?' · ID '+data.requestId:''));
  const blob=decodeResult(data.image);const url=URL.createObjectURL(blob);let image;try{image=await decode(url)}catch(e){URL.revokeObjectURL(url);throw e}
  resultBlob=blob;resultUrl=url;$('after').src=url;$('after').hidden=false;$('afterHint').hidden=true;$('resultSize').textContent=image.naturalWidth+' × '+image.naturalHeight;
  recordLocalSuccess();if(!acceptQuota(data))sharedQuota=null;renderQuota();refreshQuota();
- $('download').href=url;$('download').download=sourceName+'-poster.'+extension;message('Poster រួចរាល់! ពិនិត្យស្លាកផលិតផល និង Download។');
+ $('download').href=url;$('download').download=sourceName+'-poster.'+extension;message('Poster រួចរាល់! '+(data.references===2?'AI បានប្រើរូបយោងទាំងពីរ។ ':'')+'ពិនិត្យអក្សរ និងស្លាកផលិតផល មុន Download។');
  }catch(e){message(e.name==='AbortError'?'AI ចំណាយពេលយូរពេក។ សូមពិនិត្យកូតា មុនសាកល្បងម្តងទៀត។':'មិនអាច Generate បាន៖ '+String(e.message||e).slice(0,200),true)}
  finally{clearTimeout(timer);lock(false)}
 };
