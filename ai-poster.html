@@ -50,6 +50,12 @@
 <label>ភាពច្បាស់នៃគែម <output id="edgeValue">55%</output><input id="edge" type="range" min="25" max="85" step="5" value="55"></label>
 <p class="small">បង្កើនកម្រិត បើនៅសល់ Background; បន្ថយ បើបាត់គែម។</p>
 <label><input id="solid" type="checkbox" checked> រក្សាផ្ទៃខាងក្នុងផលិតផល (សម្រាប់ថង់ និងដប)</label>
+<label style="margin-top:8px">វិធីកាត់ Background / Cutout Engine
+<select id="cutoutEngine" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)">
+<option value="browser" selected>Free Browser AI (ឥតគិតថ្លៃ ១០០% · មិនប្រើកូតា)</option>
+<option value="pro">Pro API Cutout (Cloudflare + remove.bg · លឿន & គែមស្អាត)</option>
+</select></label>
+<label style="margin-top:8px"><input id="aiBackdrop" type="checkbox"> ប្រើ AI បង្កើត Background ស្អាត (រក្សារូបផលិតផល និងអក្សរខ្មែរដើម ១០០% · ប្រើកូតា 1)</label>
 <div class="outline-tools"><button type="button" id="outlineToggle" class="secondary" disabled>កំណត់គែមដោយដៃ / Manual outline</button></div>
 <div id="outlinePanel" class="outline-panel" hidden><p class="small">ចុចតាមជុំវិញគែមផលិតផល យ៉ាងតិច 3 ចំណុច។ ចំណុចចុងក្រោយនឹងតភ្ជាប់ទៅចំណុចដំបូងដោយស្វ័យប្រវត្តិពេល Generate។</p><canvas id="outlineCanvas" class="outline-canvas" aria-label="Click points around the original product"></canvas><p id="pointCount" class="small" aria-live="polite">0 points</p><div class="outline-tools"><button type="button" id="outlineUndo" class="secondary">Undo</button><button type="button" id="outlineClear" class="secondary">Clear points</button><button type="button" id="outlineAuto" class="secondary">Auto AI Cutout</button></div></div>
 </fieldset>
@@ -210,7 +216,19 @@ function refineMask(alpha,w,h,threshold,fillHoles){
   while(head<tail){const p=queue[head++],x=p%w;if(x>0)visit(p-1);if(x<w-1)visit(p+1);if(p>=w)visit(p-w);if(p<n-w)visit(p+w)}
   for(let i=0;i<n;i++)mask[i]=mask[i]===1?0:255;
  }
- return mask;
+ // Preserve smooth anti-aliased edges on boundary pixels
+ const smooth=new Uint8Array(mask);
+ for(let y=1;y<h-1;y++){
+  for(let x=1;x<w-1;x++){
+   const i=y*w+x;
+   if(mask[i]===255){
+    if(!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w])smooth[i]=Math.min(255,Math.max(alpha[i],180));
+   }else if(alpha[i]>=Math.max(15,threshold-45)){
+    if(mask[i-1]||mask[i+1]||mask[i-w]||mask[i+w])smooth[i]=Math.round(alpha[i]*0.85);
+   }
+  }
+ }
+ return smooth;
 }
 async function getMask(img,w,h){
  if(maskCache&&maskCache.w===w&&maskCache.h===h)return maskCache.alpha;
@@ -246,15 +264,39 @@ function studioBackground(ctx,style,n){
   }
  }
 }
+async function getProCutout(file){
+ message('កំពុងកាត់ Background តាម Pro API…');
+ const form=new FormData();form.append('image',file,file.name||'product.png');
+ const r=await fetch(new URL('remove-bg',ENDPOINT),{method:'POST',body:form,credentials:'omit'});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok||!data?.success)throw Error(data?.error||('Pro Cutout HTTP '+r.status));
+ const blob=decodeResult(data.image);
+ const url=URL.createObjectURL(blob);
+ try{return await decode(url)}finally{URL.revokeObjectURL(url)}
+}
+async function getAiBackdrop(style){
+ message('កំពុងបង្កើត AI Studio Background…');
+ const form=new FormData();form.append('mode','bg_only');form.append('style',style);
+ const r=await fetch(ENDPOINT,{method:'POST',body:form,credentials:'omit'});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok||!data?.success)throw Error(data?.error||('AI Background HTTP '+r.status));
+ const blob=decodeResult(data.image);
+ const url=URL.createObjectURL(blob);
+ try{return await decode(url)}finally{URL.revokeObjectURL(url)}
+}
 async function composePreserve(){
  const img=await decode(sourceUrl),factor=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
  const w=Math.max(1,Math.round(img.naturalWidth*factor)),h=Math.max(1,Math.round(img.naturalHeight*factor));
  let cut=makeCanvas(w,h),out=null;
  try{
   const ctx=context(cut,true);
+  const engine=$('cutoutEngine').value;
   if(manual){
    if(points.length<3)throw Error('Add at least 3 outline points, or select Auto AI Cutout.');
    ctx.save();ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));ctx.closePath();ctx.clip();ctx.drawImage(img,0,0,w,h);ctx.restore();
+  }else if(engine==='pro'){
+   const proImg=await getProCutout(original);
+   ctx.drawImage(proImg,0,0,w,h);
   }else{
    const alpha=await getMask(img,w,h);
    const mask=refineMask(alpha,w,h,Math.round(Number($('edge').value)*2.55),$('solid').checked);
@@ -265,7 +307,15 @@ async function composePreserve(){
   const box=bounds(ctx.getImageData(0,0,w,h).data,w,h),bw=box.r-box.x,bh=box.b-box.y;
   const n=1024,scale=Math.min(n*.82/bw,n*.82/bh),dw=bw*scale,dh=bh*scale,dx=(n-dw)/2,dy=(n-dh)/2;
   out=makeCanvas(n,n);const final=context(out);const style=document.querySelector('input[name=style]:checked').value;
-  studioBackground(final,style,n);
+  if($('aiBackdrop').checked&&style!=='white'){
+   try{
+    const bgImg=await getAiBackdrop(style);
+    final.drawImage(bgImg,0,0,n,n);
+    recordLocalSuccess();renderQuota();
+   }catch(_){studioBackground(final,style,n)}
+  }else{
+   studioBackground(final,style,n);
+  }
   final.save();final.translate(n/2,dy+dh+5);final.scale(Math.max(1,dw*.48),Math.max(1,Math.min(23,dh*.03)));
   const shadow=final.createRadialGradient(0,0,0,0,0,1);shadow.addColorStop(0,'rgba(0,0,0,.23)');shadow.addColorStop(.5,'rgba(0,0,0,.10)');shadow.addColorStop(1,'rgba(0,0,0,0)');final.fillStyle=shadow;final.fillRect(-1,-1,2,2);final.restore();
   final.imageSmoothingEnabled=true;final.imageSmoothingQuality='high';
