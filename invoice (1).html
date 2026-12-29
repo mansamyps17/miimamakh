@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3eb">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <title>វិក្កយបត្រ (INVOICE)</title>
+    <!-- ភ្ជាប់ Library សម្រាប់បំលែង HTML ទៅជារូបភាព -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { 
+            font-family: 'Battambang', sans-serif; 
+            margin: 0; 
+            padding: 5px; 
+            color: #111; 
+            background-color: #f9f9f9;
+            display: flex;
+            justify-content: center;
+        }
+        .invoice-container { 
+            width: 100%; 
+            max-width: 800px; 
+            margin: auto; 
+            background: #fff;
+            border: 1px solid #ccc; 
+            padding: 15px 20px; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            box-sizing: border-box;
+        }
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            background: #eee;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            border-bottom: 2px solid #2e7d32; 
+            padding-bottom: 8px; 
+            margin-bottom: 10px;
+        }
+        
+        /* ប្រអប់ Logo Wrapper និងប៊ូតុងលុប */
+        .media-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        .remove-media-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #e53935;
+            color: white;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 13px;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+            z-index: 10;
+        }
+        .remove-media-btn:hover {
+            background: #c62828;
+            transform: scale(1.1);
+        }
+
+        .logo-container { 
+            width: 320px; 
+            height: 130px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: flex-start; 
+            cursor: pointer;
+            border: 2px dashed #bbb;
+            border-radius: 6px;
+            padding: 2px;
+            background: #fafafa;
+        }
+        .logo-container span {
+            color: #444;
+            font-size: 13px;
+            font-weight: bold;
+            width: 100%;
+            text-align: center;
+        }
+        .title { 
+            font-size: 26px; 
+            font-weight: bold; 
+            color: #1b5e20; 
+            text-decoration: underline; 
+            text-align: right;
+        }
+        .info-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 10px; 
+            margin-bottom: 8px; 
+        }
+        .info-box { 
+            border: 1px solid #aaa; 
+            padding: 6px 10px; 
+            border-radius: 6px; 
+            background: #fff;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+        .info-table td {
+            border: none !important;
+            padding: 3px 0 !important;
+            font-size: 11px;
+            font-weight: bold;
+            color: #222;
+            vertical-align: middle;
+            text-align: left !important;
+        }
+        .info-table td.label-col {
+            width: 95px;
+            white-space: nowrap;
+        }
+        .info-table input {
+            width: 100% !important;
+            padding: 2px 4px !important;
+            border: 1px solid #bbb !important;
+            border-radius: 4px;
+            font-family: 'Battambang', sans-serif;
+            font-size: 11px;
+            color: #111;
+            font-weight: normal;
+            box-sizing: border-box !important;
+            text-align: left !important;
+            background: #fff;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left !important;
+        }
+
+        table.inv-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 6px; 
+            margin-bottom: 8px;
+        }
+        table.inv-table th { 
+            background-color: #2e7d32 !important; 
+            color: #ffffff !important; 
+            padding: 5px; 
+            font-size: 11px;
+            font-weight: bold;
+            border: 1px solid #2e7d32 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        table.inv-table td { 
+            border: 1px solid #333; 
+            padding: 3px 5px; 
+            text-align: center; 
+            font-size: 11px;
+            color: #111;
+        }
+        table.inv-table td.desc-cell {
+            text-align: left;
+            padding-left: 6px;
+        }
+        table.inv-table td input {
+            width: 100%;
+            border: none;
+            text-align: center;
+            font-family: 'Battambang', sans-serif;
+            font-size: 11px;
+            background: transparent;
+            color: #111;
+        }
+        table.inv-table td.desc-cell input {
+            text-align: left;
+        }
+        table.inv-table td input:focus {
+            outline: 1px solid #2e7d32;
+        }
+
+        .qr-section { 
+            display: flex; 
+            justify-content: space-between;
+            align-items: flex-start; 
+            margin-top: 8px; 
+            border-top: 1px dashed #aaa;
+            padding-top: 8px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .qr-container { 
+            width: 160px; 
+            height: 160px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer;
+            border: 2px dashed #bbb;
+            border-radius: 6px;
+            background: #fafafa;
+            text-align: center;
+        }
+        .qr-container span {
+            color: #444;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .totals { 
+            width: 280px; 
+        }
+        .totals-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .totals-table td {
+            border: none !important;
+            border-bottom: 1px solid #ddd !important;
+            padding: 3px 0 !important;
+            font-size: 11px;
+            font-weight: bold;
+            color: #111;
+            vertical-align: middle;
+        }
+        .totals-table td.tot-label {
+            text-align: left !important;
+        }
+        .totals-table td.tot-sym {
+            text-align: right !important;
+            width: 25px;
+            padding-right: 4px !important;
+        }
+        .totals-table td.tot-val {
+            text-align: right !important;
+            width: 75px;
+        }
+        .totals-table tr.grand-total-row td {
+            border-bottom: none !important;
+            font-size: 13px;
+            color: #1b5e20;
+            padding-top: 4px !important;
+        }
+        .discount-input {
+            width: 65px;
+            text-align: right;
+            padding: 1px 3px;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            font-family: 'Battambang', sans-serif;
+            font-size: 11px;
+            color: #111;
+            background: #fff;
+            box-sizing: border-box;
+        }
+
+        .action-btn {
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Battambang', sans-serif;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+        .action-btn:hover {
+            background-color: #1b5e20;
+        }
+        .btn-image {
+            background-color: #0288d1;
+        }
+        .btn-image:hover {
+            background-color: #0277bd;
+        }
+        .btn-clear {
+            background-color: #d32f2f;
+        }
+        .btn-clear:hover {
+            background-color: #b71c1c;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        
+        .bottom-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .bottom-buttons button {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+
+        /* Modern screen-only motion. Keep the printed/exported invoice unchanged. */
+        @media screen {
+            html:not(.invoice-export) body {
+                background-color: #f0f5f1;
+                background-image: radial-gradient(ellipse at 12% 0%, #dfece3 0%, transparent 55%),
+                                  radial-gradient(ellipse at 100% 18%, #f4e9d5 0%, transparent 55%);
+                min-height: 100vh;
+                padding: 16px 10px;
+                box-sizing: border-box;
+            }
+            html:not(.invoice-export) .invoice-container {
+                margin: 0 auto auto;
+                border-color: #d7e2da;
+                border-radius: 14px;
+                box-shadow: 0 12px 36px rgba(28, 64, 45, .10);
+                animation: mii-sheet-in .55s cubic-bezier(.2,.75,.25,1) both;
+            }
+            html:not(.invoice-export) .top-controls {
+                background: #eef4ef;
+                border: 1px solid #dce8df;
+                border-radius: 8px;
+            }
+            html:not(.invoice-export) .back-btn {
+                color: #21674f;
+                display: inline-block;
+                padding: 4px 6px;
+                border-radius: 5px;
+                transition: background-color .18s, transform .18s;
+            }
+            html:not(.invoice-export) .action-btn {
+                border-radius: 7px;
+                transition: transform .18s ease, box-shadow .2s ease, background-color .2s ease;
+            }
+            html:not(.invoice-export) .bottom-buttons .action-btn {
+                animation: mii-control-in .4s .12s ease-out both;
+                box-shadow: 0 3px 8px rgba(20, 55, 38, .13);
+            }
+            html:not(.invoice-export) .bottom-buttons .btn-image { animation-delay: .18s; }
+            html:not(.invoice-export) .bottom-buttons .btn-clear { animation-delay: .24s; }
+            html:not(.invoice-export) .info-table input,
+            html:not(.invoice-export) .discount-input,
+            html:not(.invoice-export) .inv-table input,
+            html:not(.invoice-export) #currency {
+                transition: border-color .2s, box-shadow .2s, background-color .2s;
+            }
+            html:not(.invoice-export) .info-table input:focus,
+            html:not(.invoice-export) .discount-input:focus,
+            html:not(.invoice-export) #currency:focus {
+                outline: none;
+                border-color: #438866 !important;
+                box-shadow: 0 0 0 2px rgba(67,136,102,.16);
+            }
+            html:not(.invoice-export) .inv-table tbody tr:focus-within {
+                background-color: #edf6ee;
+            }
+            html:not(.invoice-export) .inv-table tbody tr {
+                transition: background-color .18s;
+                animation: mii-row-in .32s ease-out;
+            }
+            html:not(.invoice-export) .logo-container,
+            html:not(.invoice-export) .qr-container {
+                transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+            }
+            html:not(.invoice-export) .remove-media-btn {
+                transition: transform .18s ease, background-color .18s ease;
+            }
+            html:not(.invoice-export) .action-btn:focus-visible,
+            html:not(.invoice-export) .back-btn:focus-visible {
+                outline: 2px solid #21674f;
+                outline-offset: 3px;
+            }
+            html:not(.invoice-export) .action-btn:active { transform: scale(.97); }
+            @media (hover: hover) {
+                html:not(.invoice-export) .action-btn:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 5px 12px rgba(20,55,38,.20);
+                }
+                html:not(.invoice-export) .back-btn:hover {
+                    background-color: #dcebe0;
+                    transform: translateX(-2px);
+                }
+                html:not(.invoice-export) .logo-container:hover,
+                html:not(.invoice-export) .qr-container:hover {
+                    border-color: #438866;
+                    box-shadow: 0 0 0 3px rgba(67,136,102,.12);
+                }
+            }
+            @keyframes mii-sheet-in {
+                from { opacity: 0; transform: translateY(12px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes mii-control-in {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes mii-row-in {
+                from { background-color: #d8ebdd; }
+                to { background-color: transparent; }
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html:not(.invoice-export) .invoice-container,
+            html:not(.invoice-export) .invoice-container * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+
+        /* PDF export controls (not part of the invoice). */
+        #pdfDialog { width: min(420px, 88vw); box-sizing: border-box; border: 1px solid #dce8df; border-radius: 18px; padding: 22px; color: #172d28; background: #fff; box-shadow: 0 20px 65px #173a3240; font: 16px/1.7 'Battambang', sans-serif; }
+        #pdfDialog::backdrop { background: rgba(17, 42, 34, .45); }
+        #pdfDialog h2 { margin: 0 0 6px; font-size: 21px; color: #21674f; }
+        #pdfDialog p { margin: 0 0 12px; font-size: 14px; }
+        #pdfDialog .pdf-actions { display: grid; gap: 9px; }
+        #pdfDialog .pdf-actions [hidden] { display: none !important; }
+        #pdfDialog .pdf-action { display: block; width: 100%; box-sizing: border-box; border: 0; border-radius: 10px; padding: 11px 12px; background: #21674f; color: white; text-decoration: none; text-align: center; cursor: pointer; font: inherit; font-weight: bold; }
+        #pdfDialog .pdf-secondary { background: #edf3ef; color: #21674f; }
+        #pdfDialog .pdf-action:disabled { opacity: .55; cursor: wait; }
+        #pdfDialog .pdf-action:active { transform: scale(.98); }
+        #pdfButton:disabled { opacity: .7; cursor: wait; }
+        /* The existing invoice uses a desktop-width layout on phones. Scale only the export dialog for touch. */
+        @media (pointer: coarse) {
+            #pdfDialog { width: min(760px, 90vw); padding: clamp(20px, 4vw, 40px); font-size: clamp(16px, 3.8vw, 36px); }
+            #pdfDialog h2 { font-size: clamp(22px, 4.8vw, 44px); }
+            #pdfDialog p { font-size: clamp(14px, 3.4vw, 32px); }
+            #pdfDialog .pdf-action { padding: clamp(12px, 2.8vw, 26px); }
+            #pdfDialog .pdf-actions { gap: clamp(9px, 1.8vw, 18px); }
+        }
+        @media print { #pdfDialog { display: none !important; } }
+
+        /* ផ្នែក PRINT/PDF */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 4mm 5mm;
+            }
+            .no-print { display: none !important; }
+            html, body { 
+                background-color: #fff !important; 
+                padding: 0 !important; 
+                margin: 0 !important;
+                color: #000 !important; 
+            }
+            .invoice-container { 
+                border: none !important; 
+                box-shadow: none !important; 
+                padding: 0 !important; 
+                width: 100% !important; 
+                max-width: 100% !important; 
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            input { 
+                border: none !important; 
+                background: transparent !important; 
+                color: #000 !important; 
+                box-shadow: none !important;
+            }
+            input[type="date"]::-webkit-calendar-picker-indicator {
+                display: none !important;
+            }
+            
+            .logo-container {
+                height: 120px !important;
+                width: 300px !important;
+            }
+            .qr-container {
+                width: 150px !important;
+                height: 150px !important;
+            }
+
+            thead { display: table-header-group; }
+            tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+
+            th {
+                background-color: #2e7d32 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .logo-container:not(:has(#logoPreview[src]:not([src=""]))) {
+                border: none !important;
+                background: transparent !important;
+            }
+            .logo-container:not(:has(#logoPreview[src]:not([src=""]))) span {
+                display: none !important;
+            }
+
+            .qr-container:not(:has(#qrPreview[src]:not([src=""]))) {
+                border: none !important;
+                background: transparent !important;
+            }
+            .qr-container:not(:has(#qrPreview[src]:not([src=""]))) span {
+                display: none !important;
+            }
+        }
+
+        /* Document Studio UI — screen only; the export clone keeps the original invoice layout. */
+        @media screen {
+            html:not(.invoice-export) body {
+                display: block; margin: 0; padding: 0;
+                background: radial-gradient(ellipse at 8% 0%,#dfeadd,transparent 50%),radial-gradient(ellipse at 100% 90%,#f2e4ca,transparent 55%),#f5f3eb;
+                color: #172d28; font-family: Battambang, Manrope, sans-serif;
+                min-height: 100vh; min-height: 100svh;
+            }
+            html:not(.invoice-export) .invoice-shell { max-width: 1050px; margin: auto; padding: 24px clamp(16px,4vw,42px) 36px; }
+            html:not(.invoice-export) .studio-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+            html:not(.invoice-export) .studio-brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#172d28; font:800 21px Manrope,sans-serif; letter-spacing:-.8px; }
+            html:not(.invoice-export) .studio-mark { display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:13px; color:#fff; background:#21674f; }
+            html:not(.invoice-export) .studio-back { color:#21674f; text-decoration:none; background:#fffefa; border:1px solid #dce4d9; border-radius:12px; padding:9px 14px; font-size:14px; }
+            html:not(.invoice-export) .studio-intro { margin:34px 0 22px; animation:mii-sheet-in .5s ease both; }
+            html:not(.invoice-export) .studio-tag { display:inline-block; background:#e5eee3; color:#21674f; border-radius:50px; padding:7px 12px; font:800 11px Manrope,sans-serif; letter-spacing:1px; }
+            html:not(.invoice-export) .studio-intro h1 { font:800 clamp(32px,6vw,60px)/1.1 Manrope,sans-serif; letter-spacing:-.05em; margin:16px 0 8px; }
+            html:not(.invoice-export) .studio-intro h1 span { color:#21674f; }
+            html:not(.invoice-export) .studio-intro p { color:#52665e; font-size:15px; line-height:1.8; margin:0; }
+            html:not(.invoice-export) .invoice-container { max-width:none; border:1px solid #dce4d9; border-radius:23px; padding:clamp(14px,3vw,26px); background:#fffefa; box-shadow:0 15px 42px #173a3212; }
+            html:not(.invoice-export) .top-controls { margin-bottom:18px; padding:10px 12px; border-radius:12px; background:#f1f6ef; }
+            html:not(.invoice-export) .top-controls .back-btn { font:700 12px/1.5 Manrope,sans-serif; pointer-events:none; }
+            html:not(.invoice-export) .top-controls label { font-size:13px !important; }
+            html:not(.invoice-export) #currency { padding:7px 10px !important; border:1px solid #cbdacf !important; border-radius:8px !important; background:#fff; font-size:14px !important; color:#172d28; }
+            html:not(.invoice-export) .header { border-bottom:1px solid #d6e3d7; gap:14px; padding-bottom:18px; margin-bottom:18px; }
+            html:not(.invoice-export) .title { color:#21674f; font-size:clamp(20px,3.5vw,30px); text-decoration:none; }
+            html:not(.invoice-export) .title u { text-decoration:none; }
+            html:not(.invoice-export) .header > div:first-child { min-width:0; flex:0 1 42%; }
+            html:not(.invoice-export) .header .media-wrapper { display:block; }
+            html:not(.invoice-export) .logo-container { width:100%; height:130px; box-sizing:border-box; border-color:#abc8b3; border-radius:14px; background:#f1f6ef; }
+            html:not(.invoice-export) .qr-container { box-sizing:border-box; border-color:#abc8b3; border-radius:14px; background:#f1f6ef; }
+            html:not(.invoice-export) .logo-container span,html:not(.invoice-export) .qr-container span { color:#21674f; }
+            html:not(.invoice-export) .info-grid { gap:12px; margin-bottom:18px; }
+            html:not(.invoice-export) .info-box { padding:10px 13px; border:1px solid #dce4d9; border-radius:14px; background:#fff; min-width:0; }
+            html:not(.invoice-export) .info-table td { font-size:13px; padding:4px 0 !important; color:#52665e; }
+            html:not(.invoice-export) .info-table td.label-col { width:105px; }
+            html:not(.invoice-export) .info-table input { font-size:14px; padding:8px 9px !important; min-height:38px; border:1px solid #dce4d9 !important; border-radius:9px; }
+            html:not(.invoice-export) .item-toolbar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0 10px; font-weight:700; font-size:15px; }
+            html:not(.invoice-export) .action-btn { font:700 13px/1.5 Battambang,Manrope,sans-serif; min-height:42px; padding:9px 15px; margin:0; background:#21674f; border-radius:11px; }
+            html:not(.invoice-export) .table-scroll { overflow-x:auto; border:1px solid #dce4d9; border-radius:12px; -webkit-overflow-scrolling:touch; }
+            html:not(.invoice-export) table.inv-table { min-width:650px; margin:0; table-layout:fixed; }
+            html:not(.invoice-export) table.inv-table th { background:#21674f !important; border-color:#21674f !important; font-size:12px; padding:11px 6px; }
+            html:not(.invoice-export) table.inv-table td { border:1px solid #e2e9e1; padding:6px; font-size:13px; }
+            html:not(.invoice-export) table.inv-table tbody tr:nth-child(even) { background:#f7f9f5; }
+            html:not(.invoice-export) table.inv-table td input { box-sizing:border-box; font-size:14px; min-height:34px; border-radius:6px; }
+            html:not(.invoice-export) table.inv-table td button { min-width:30px; min-height:34px; border-radius:8px; }
+            html:not(.invoice-export) .scroll-tip { display:none; color:#52665e; font-size:12px; margin:7px 0 0; }
+            html:not(.invoice-export) .qr-section { margin-top:20px; padding-top:18px; border-top:1px solid #dce4d9; gap:18px; }
+            html:not(.invoice-export) .qr-section > div:first-child > p { font-size:12px !important; color:#52665e; margin-bottom:8px !important; }
+            html:not(.invoice-export) .totals { width:min(100%,360px); padding:12px 15px; border:1px solid #dce4d9; border-radius:14px; background:#f5f8f3; box-sizing:border-box; }
+            html:not(.invoice-export) .totals-table td { font-size:13px; padding:8px 0 !important; border-bottom:1px solid #dce4d9 !important; }
+            html:not(.invoice-export) .totals-table tr.grand-total-row td { color:#21674f; font-size:15px; border:0 !important; padding-top:12px !important; }
+            html:not(.invoice-export) .totals-table .tot-val { overflow-wrap:anywhere; }
+            html:not(.invoice-export) .discount-input { width:75px; min-height:32px; font-size:14px; border-radius:7px; border-color:#cbdacf; }
+            html:not(.invoice-export) #vatToggle { accent-color:#21674f; width:16px; height:16px; vertical-align:middle; }
+            html:not(.invoice-export) .bottom-buttons { margin-top:20px; gap:9px; }
+            html:not(.invoice-export) .bottom-buttons .action-btn { min-height:48px; font-size:14px; box-shadow:none; }
+            html:not(.invoice-export) .bottom-buttons .btn-image { color:#21674f; background:#e9f0e8; border:1px solid #dce4d9; }
+            html:not(.invoice-export) .bottom-buttons .btn-clear { color:#a52b2b; background:#fbefed; border:1px solid #efd7d2; }
+            html:not(.invoice-export) #pdfDialog { width:min(420px,90vw); padding:22px; font:16px/1.7 Battambang,Manrope,sans-serif; }
+            html:not(.invoice-export) #pdfDialog h2 { font-size:22px; }
+            html:not(.invoice-export) #pdfDialog p { font-size:14px; }
+            html:not(.invoice-export) #pdfDialog .pdf-action { min-height:46px; padding:12px; }
+            html:not(.invoice-export) #pdfDialog .pdf-actions { gap:9px; }
+            @media(max-width:720px) {
+                html:not(.invoice-export) .info-grid { grid-template-columns:minmax(0,1fr); }
+                html:not(.invoice-export) .scroll-tip { display:block; }
+                html:not(.invoice-export) .qr-section { flex-wrap:wrap; }
+                html:not(.invoice-export) .totals { width:100%; }
+                html:not(.invoice-export) .bottom-buttons { flex-wrap:wrap; }
+                html:not(.invoice-export) .bottom-buttons .action-btn { flex:1 1 100%; }
+                html:not(.invoice-export) .info-table input,html:not(.invoice-export) .inv-table td input,html:not(.invoice-export) .discount-input,html:not(.invoice-export) #currency { font-size:16px !important; }
+                html:not(.invoice-export) .logo-container { height:95px; }
+                html:not(.invoice-export) .qr-container { width:130px;height:130px; }
+                html:not(.invoice-export) .studio-intro { margin:28px 0 20px; }
+            }
+            @media(prefers-reduced-motion:reduce) { html:not(.invoice-export) .studio-intro { animation:none; } }
+        }
+        @media print { .invoice-shell { width:100%; } }
+
+        /* Static text in the export clone avoids native input baseline offsets in html2canvas. */
+        .invoice-export .info-table td,
+        .invoice-export .inv-table td,
+        .invoice-export .totals-table td { vertical-align: middle; }
+        .invoice-export .export-field {
+            display: block; box-sizing: border-box; width: 100%;
+            font-family: 'Battambang', sans-serif; font-size: 11px;
+            font-weight: normal; line-height: 18px; min-height: 18px;
+            color: #111; white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        .invoice-export .info-table .export-field {
+            min-height: 24px; padding: 2px 4px; border: 1px solid #bbb;
+            border-radius: 4px; background: #fff; text-align: left;
+        }
+        .invoice-export .inv-table .export-field { padding: 0; text-align: center; }
+        .invoice-export .inv-table .desc-cell .export-field { text-align: left; }
+        .invoice-export .inv-table th, .invoice-export .inv-table td { line-height: 18px; }
+        .invoice-export .totals-table .export-field {
+            width: 65px; margin-left: auto; padding: 1px 3px;
+            min-height: 22px; border: 1px solid #bbb; border-radius: 4px;
+            text-align: right; background: #fff;
+        }
+    
+        /* AI Gemini Invoice Scanner UI (no-print) */
+        .ai-scan-box { margin: 0 0 14px; padding: 14px 16px; border: 1px solid #cfe0d4; border-radius: 14px; background: #f4f9f5; }
+        .ai-scan-head strong { display: block; font-size: 14px; color: #172d28; margin-bottom: 3px; }
+        .ai-scan-head p { margin: 0 0 10px; font-size: 12px; color: #52665e; line-height: 1.5; }
+        .ai-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .ai-key-row input { flex: 1 1 260px; min-width: 180px; padding: 7px 10px; border: 1px solid #c9d8cd; border-radius: 8px; font: 12px/1.4 Manrope, Battambang, sans-serif; background: #fff; color: #172d28; }
+        .ai-key-hint { font-size: 11px; color: #21674f; font-weight: 700; }
+        .ai-key-help { margin: -4px 0 10px; font-size: 11.5px; color: #52665e; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 1.5; }
+        .ai-key-link { color: #21674f; font-weight: 700; text-decoration: underline; }
+        .ai-key-link:hover { color: #174b39; }
+        .ai-scan-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .ai-rate-label, .ai-check-label { font-size: 12px; color: #172d28; display: inline-flex; align-items: center; gap: 6px; }
+        .ai-rate-label input { width: 78px; padding: 6px 8px; border: 1px solid #c9d8cd; border-radius: 8px; font: inherit; background: #fff; color: #172d28; text-align: right; }
+        .ai-check-label input { accent-color: #21674f; }
+        .ai-scan-status { margin-top: 8px; font-size: 12px; color: #21674f; min-height: 18px; }
+        .ai-scan-status.error { color: #a52b2b; }
+        .ai-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .ai-thumb { width: 58px; text-align: center; font-size: 10px; color: #52665e; }
+        .ai-thumb img { width: 58px; height: 58px; object-fit: cover; border-radius: 7px; border: 1px solid #dce4d9; display: block; background: #fff; }
+    </style>
+</head>
+<body>
+    <div class="invoice-shell">
+        <header class="studio-top no-print">
+            <a class="studio-brand" href="index.html"><span class="studio-mark" aria-hidden="true">Mm</span><span>Mii mama</span></a>
+            <a class="studio-back" href="index.html">← ទំព័រដើម</a>
+        </header>
+        <section class="studio-intro no-print" aria-labelledby="studioHeading">
+            <span class="studio-tag">WORKSPACE / DOCUMENT STUDIO</span>
+            <h1 id="studioHeading">Invoice <span>Generator.</span></h1>
+            <p>បង្កើតវិក្កយបត្រប្រកបដោយវិជ្ជាជីវៈ គណនាតម្លៃ និងរក្សាទុកជា PDF ឬរូបភាព។</p>
+        </section>
+    <div class="invoice-container" id="invoiceContainer">
+        <div class="top-controls no-print">
+            <span class="back-btn">INVOICE DETAILS</span>
+            <div>
+                <label for="currency" style="font-size: 11px; font-weight: bold;">រូបិយប័ណ្ណ:</label>
+                <select id="currency" onchange="calculateTotal()" style="padding: 2px 4px; font-family: 'Battambang', sans-serif; font-size: 11px; border-radius: 4px; border: 1px solid #aaa;">
+                    <option value="$">ដុល្លារ ($)</option>
+                    <option value="៛">រៀល (៛)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="header">
+            <div>
+                <div class="media-wrapper">
+                    <div class="logo-container" onclick="document.getElementById('logoInput').click()">
+                        <span id="logoText">+ ដាក់ Logo</span>
+                        <img id="logoPreview" src="" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
+                    </div>
+                    <button id="removeLogoBtn" class="remove-media-btn no-print" onclick="removeLogo(event)" title="លុប Logo">✕</button>
+                    <input type="file" id="logoInput" accept="image/*" style="display:none;" onchange="loadLogo(event)">
+                </div>
+            </div>
+            <div class="title"><u>វិក្កយបត្រ (INVOICE)</u></div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-box">
+                <table class="info-table">
+                    <tr>
+                        <td class="label-col">អតិថិជន:</td>
+                        <td><input type="text" id="invCustomer" value=""></td>
+                    </tr>
+                    <tr>
+                        <td class="label-col">លេខទូរស័ព្ទ:</td>
+                        <td><input type="text" id="invPhone" value=""></td>
+                    </tr>
+                    <tr>
+                        <td class="label-col">អាសយដ្ឋាន:</td>
+                        <td><input type="text" id="invAddress" value=""></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="info-box">
+                <table class="info-table">
+                    <tr>
+                        <td class="label-col">វិក្កយបត្រលេខ:</td>
+                        <td><input type="text" id="invNo" value=""></td>
+                    </tr>
+                    <tr>
+                        <td class="label-col">កាលបរិច្ឆេទ:</td>
+                        <td><input type="date" id="invDate"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="ai-scan-box no-print" id="aiScanBox">
+            <div class="ai-scan-head">
+                <strong>✨ AI Scan វិក្កយបត្រ (Gemini)</strong>
+                <p>ជ្រើសរូបវិក្កយបត្រច្រើនសន្លឹកម្តង — AI នឹងអានតម្លៃ បម្លែងរៀលទៅ USD បំពេញជួរ Inv 01, Inv 02… និងភ្ជាប់រូបនៅចុង PDF (2×2) ដោយស្វ័យប្រវត្តិ។</p>
+            </div>
+            <div class="ai-key-row">
+                <input type="password" id="aiGeminiKey" placeholder="🔑 បិទភ្ជាប់ Gemini API Key នៅទីនេះ (រក្សាទុកតែក្នុង Browser អ្នកប៉ុណ្ណោះ)" autocomplete="off" oninput="saveGeminiKey()">
+                <button type="button" class="action-btn btn-image" style="min-height:34px;padding:6px 10px;font-size:12px;" onclick="toggleGeminiKeyVis()">បង្ហាញ/លាក់</button>
+                <button type="button" id="aiClearKeyBtn" class="action-btn btn-clear" style="display:none;min-height:34px;padding:6px 10px;font-size:12px;" onclick="clearGeminiKey()">លុប Key</button>
+                <span id="aiKeySaved" class="ai-key-hint"></span>
+            </div>
+            <div class="ai-key-help">
+                <span>មិនទាន់មាន Key?</span>
+                <a class="ai-key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">យក API Key ឥតគិតថ្លៃ (Google AI Studio) ↗</a>
+                <span>· អ្នកប្រើម្នាក់ៗអាចបញ្ចូល Key ផ្ទាល់ខ្លួន និងលុបចេញវិញបានគ្រប់ពេល។</span>
+            </div>
+            <div class="ai-scan-controls">
+                <input type="file" id="aiReceiptInput" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="scanReceiptFiles(event)">
+                <button type="button" id="aiScanBtn" class="action-btn" onclick="document.getElementById('aiReceiptInput').click()">✨ ស្កេនរូបវិក្កយបត្រ (Gemini)</button>
+                <label class="ai-rate-label">អត្រាប្តូរប្រាក់ (KHR/$): <input type="number" id="aiExchangeRate" value="4000" min="1000" max="20000" step="50"></label>
+                <label class="ai-check-label"><input type="checkbox" id="aiIncludeAttachments" checked> ភ្ជាប់រូបវិក្កយបត្រនៅចុង PDF (2×2)</label>
+                <button type="button" id="aiClearAttachBtn" class="action-btn btn-clear" style="display:none;padding:8px 12px;font-size:12px;" onclick="clearReceiptAttachments()">លុបរូបភ្ជាប់ (<span id="aiAttachCount">0</span>)</button>
+            </div>
+            <div id="aiScanStatus" class="ai-scan-status" role="status" aria-live="polite"></div>
+            <div id="aiAttachThumbs" class="ai-thumbs" hidden></div>
+        </div>
+
+        <div class="item-toolbar no-print"><span>បញ្ជីទំនិញ / Items</span><button onclick="addRow()" class="action-btn">+ បន្ថែមទំនិញ</button></div>
+        <div class="table-scroll">
+        <table class="inv-table">
+            <thead>
+                <tr>
+                    <th style="width: 35px;">លរ</th>
+                    <th>បរិយាយ (Description)</th>
+                    <th style="width: 65px;">ឯកតា</th>
+                    <th style="width: 55px;">បរិមាណ</th>
+                    <th style="width: 75px;" id="thPrice">តម្លៃ ($)</th>
+                    <th style="width: 85px;" id="thAmount">តម្លៃសរុប</th>
+                    <th class="no-print" style="width: 35px;">លុប</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- ជួរទំនិញនឹងត្រូវបញ្ចូលស្វ័យប្រវត្តិដោយ JavaScript -->
+            </tbody>
+        </table>
+        </div>
+        <p class="scroll-tip no-print">អូសតារាងទៅឆ្វេង ឬស្ដាំ ដើម្បីបញ្ចូលតម្លៃទំនិញ។</p>
+
+        <div class="qr-section">
+            <div>
+                <p style="margin: 0 0 4px 0; font-size: 10px; font-weight: bold;">Scan Pay Here:</p>
+                <div class="media-wrapper">
+                    <div class="qr-container" onclick="document.getElementById('qrInput').click()">
+                        <span id="qrText">+ ដាក់ QR</span>
+                        <img id="qrPreview" src="" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
+                    </div>
+                    <button id="removeQrBtn" class="remove-media-btn no-print" onclick="removeQR(event)" title="លុប QR">✕</button>
+                    <input type="file" id="qrInput" accept="image/*" style="display:none;" onchange="loadQR(event)">
+                </div>
+            </div>
+            <div class="totals">
+                <table class="totals-table">
+                    <tr>
+                        <td class="tot-label">សរុប (Sub Total):</td>
+                        <td class="tot-sym" id="subSym">$</td>
+                        <td class="tot-val" id="subTotal">0.00</td>
+                    </tr>
+                    <tr>
+                        <td class="tot-label">បញ្ចុះតម្លៃ (Discount):</td>
+                        <td class="tot-sym" id="discSym">$</td>
+                        <td class="tot-val">
+                            <input type="number" id="discount" value="0.00" step="0.01" oninput="calculateTotal()" class="discount-input">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="tot-label"><input type="checkbox" id="vatToggle" onchange="calculateTotal()"> អាករ (VAT 10%):</td>
+                        <td class="tot-sym" id="vatSym">$</td>
+                        <td class="tot-val" id="vatAmount">0.00</td>
+                    </tr>
+                    <tr class="grand-total-row">
+                        <td class="tot-label">សរុបទាំងអស់ (Grand Total):</td>
+                        <td class="tot-sym" id="grandSym">$</td>
+                        <td class="tot-val" id="grandTotal">0.00</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- ប៊ូតុង Print / Save PDF និង Save ជារូបភាព -->
+        <div class="bottom-buttons no-print">
+            <button id="pdfButton" type="button" onclick="saveAsPDF()" class="action-btn">📄 រក្សាទុក PDF</button>
+            <button onclick="saveAsImage()" class="action-btn btn-image">🖼️ រក្សាទុកជារូបភាព</button>
+            <!-- នេះគឺជាប៊ូតុង Clear Data ដែលទើបបន្ថែមថ្មី -->
+            <button onclick="clearData()" class="action-btn btn-clear">🧹 លុបទិន្នន័យចោល</button>
+        </div>
+    </div>
+
+
+    </div>
+    <dialog id="pdfDialog" class="no-print" aria-labelledby="pdfDialogTitle">
+        <h2 id="pdfDialogTitle">រក្សាទុក PDF</h2>
+        <p id="pdfStatus" role="status" aria-live="polite"></p>
+        <div class="pdf-actions">
+            <button type="button" id="pdfShare" class="pdf-action" hidden>Share / Save to Files</button>
+            <a id="pdfDownload" class="pdf-action" download="Invoice.pdf" hidden>Download PDF</a>
+            <a id="pdfPreview" class="pdf-action pdf-secondary" target="_blank" rel="noopener" hidden>មើល PDF (Preview)</a>
+            <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close();">បិទ</button>
+        </div>
+    </dialog>
+
+    <script>
+        // មុខងារបន្ថែមជួរ (កែប្រែបន្តិចដើម្បីអាចទទួលទិន្នន័យចាស់បាន)
+        function addRow(desc = '', unit = '', qty = '', price = '') {
+            let table = document.getElementById('tableBody');
+            let rowCount = table.rows.length + 1;
+            let row = table.insertRow();
+            row.innerHTML = `
+                <td>${rowCount}</td>
+                <td class="desc-cell"><input type="text"></td>
+                <td><input type="text"></td>
+                <td><input type="number" oninput="calculateTotal()"></td>
+                <td><input type="number" step="0.01" oninput="calculateTotal()"></td>
+                <td class="amount">0.00</td>
+                <td class="no-print"><button onclick="deleteRow(this)" style="color:red; border:none; background:none; cursor:pointer;">✕</button></td>
+            `;
+            // បំពេញតម្លៃ
+            row.cells[1].querySelector('input').value = desc;
+            row.cells[2].querySelector('input').value = unit;
+            row.cells[3].querySelector('input').value = qty;
+            row.cells[4].querySelector('input').value = price;
+            
+            calculateTotal();
+        }
+
+        function deleteRow(btn) {
+            let row = btn.parentNode.parentNode;
+            row.parentNode.removeChild(row);
+            updateRowNumbers();
+            calculateTotal();
+            saveData();
+        }
+
+        function updateRowNumbers() {
+            let rows = document.getElementById('tableBody').rows;
+            for (let i = 0; i < rows.length; i++) {
+                rows[i].cells[0].innerText = i + 1;
+            }
+        }
+
+        function calculateTotal() {
+            let curr = document.getElementById('currency').value;
+
+            document.getElementById('thPrice').innerText = `តម្លៃ (${curr})`;
+            document.getElementById('thAmount').innerText = `តម្លៃសរុប`;
+            document.getElementById('subSym').innerText = curr;
+            document.getElementById('discSym').innerText = curr;
+            document.getElementById('vatSym').innerText = curr;
+            document.getElementById('grandSym').innerText = curr;
+
+            let rows = document.getElementById('tableBody').rows;
+            let subTotal = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                let qty = parseFloat(rows[i].cells[3].getElementsByTagName('input')[0].value) || 0;
+                let price = parseFloat(rows[i].cells[4].getElementsByTagName('input')[0].value) || 0;
+                let amount = qty * price;
+                
+                if (curr === '៛') {
+                    rows[i].cells[5].innerText = amount.toLocaleString('en-US');
+                } else {
+                    rows[i].cells[5].innerText = amount.toFixed(2);
+                }
+                subTotal += amount;
+            }
+
+            let discount = parseFloat(document.getElementById('discount').value) || 0;
+            let afterDiscount = subTotal - discount;
+            if (afterDiscount < 0) afterDiscount = 0;
+            
+            let vat = 0;
+            if (document.getElementById('vatToggle').checked) {
+                vat = afterDiscount * 0.10;
+            }
+            
+            let grandTotal = afterDiscount + vat;
+
+            if (curr === '៛') {
+                document.getElementById('subTotal').innerText = subTotal.toLocaleString('en-US');
+                document.getElementById('vatAmount').innerText = vat.toLocaleString('en-US');
+                document.getElementById('grandTotal').innerText = grandTotal.toLocaleString('en-US');
+            } else {
+                document.getElementById('subTotal').innerText = subTotal.toFixed(2);
+                document.getElementById('vatAmount').innerText = vat.toFixed(2);
+                document.getElementById('grandTotal').innerText = grandTotal.toFixed(2);
+            }
+        }
+
+        function loadLogo(event) {
+            let reader = new FileReader();
+            reader.onload = function() {
+                let output = document.getElementById('logoPreview');
+                output.src = reader.result;
+                output.style.display = 'block';
+                document.getElementById('logoText').style.display = 'none';
+                let container = document.getElementById('logoPreview').parentNode;
+                container.style.border = 'none';
+                container.style.background = 'transparent';
+                document.getElementById('removeLogoBtn').style.display = 'flex';
+                saveData(); // Save upon uploading logo
+            };
+            if (event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        function removeLogo(event) {
+            if (event) event.stopPropagation();
+            let img = document.getElementById('logoPreview');
+            img.src = '';
+            img.style.display = 'none';
+            document.getElementById('logoText').style.display = 'block';
+            let container = img.parentNode;
+            container.style.border = '2px dashed #bbb';
+            container.style.background = '#fafafa';
+            document.getElementById('logoInput').value = '';
+            document.getElementById('removeLogoBtn').style.display = 'none';
+            saveData();
+        }
+
+        function loadQR(event) {
+            let reader = new FileReader();
+            reader.onload = function() {
+                let output = document.getElementById('qrPreview');
+                output.src = reader.result;
+                output.style.display = 'block';
+                document.getElementById('qrText').style.display = 'none';
+                let container = document.getElementById('qrPreview').parentNode;
+                container.style.border = 'none';
+                container.style.background = 'transparent';
+                document.getElementById('removeQrBtn').style.display = 'flex';
+                saveData(); // Save upon uploading QR
+            };
+            if (event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        function removeQR(event) {
+            if (event) event.stopPropagation();
+            let img = document.getElementById('qrPreview');
+            img.src = '';
+            img.style.display = 'none';
+            document.getElementById('qrText').style.display = 'block';
+            let container = img.parentNode;
+            container.style.border = '2px dashed #bbb';
+            container.style.background = '#fafafa';
+            document.getElementById('qrInput').value = '';
+            document.getElementById('removeQrBtn').style.display = 'none';
+            saveData();
+        }
+
+
+        // Build a standard A4 image-based PDF locally from the existing canvas renderer.
+        // No additional third-party library or server is needed.
+        function buildInvoicePdf(canvas, breakPositions, attachmentPages = []) {
+            const pageW = 595.28, pageH = 841.89, margin = 20;
+            const imageW = pageW - 2 * margin;
+            const ptPerPx = imageW / canvas.width;
+            const maxSlice = Math.max(1, Math.floor((pageH - 2 * margin) / ptPerPx));
+            const breaks = breakPositions.filter(y => y > 0 && y < canvas.height).sort((a,b) => a-b);
+            const slices = [];
+            for (let top = 0; top < canvas.height;) {
+                const limit = Math.min(canvas.height, top + maxSlice);
+                let bottom = limit;
+                if (limit < canvas.height) {
+                    const candidates = breaks.filter(y => y > top && y <= limit);
+                    if (candidates.length) bottom = candidates[candidates.length - 1];
+                }
+                const height = bottom - top;
+                const part = document.createElement('canvas');
+                part.width = canvas.width;
+                part.height = height;
+                const ctx = part.getContext('2d');
+                if (!ctx) throw new Error('Canvas unavailable');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, part.width, height);
+                ctx.drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
+                const url = part.toDataURL('image/jpeg', .95);
+                if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
+                const binary = atob(url.split(',')[1]);
+                const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+                slices.push({width: canvas.width, height, bytes, fullPage: false});
+                part.width = part.height = 1;
+                top = bottom;
+            }
+            for (const ap of attachmentPages) {
+                slices.push({width: ap.width, height: ap.height, bytes: ap.bytes, fullPage: true});
+            }
+            const encoder = new TextEncoder(), chunks = [], offsets = [0];
+            let length = 0;
+            function append(value) {
+                const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+                chunks.push(bytes); length += bytes.length;
+            }
+            function object(id, value) {
+                offsets[id] = length;
+                append(id + ' 0 obj\n'); append(value); append('\nendobj\n');
+            }
+            function stream(id, dict, bytes) {
+                offsets[id] = length;
+                append(id + ' 0 obj\n<< ' + dict + ' /Length ' + bytes.length + ' >>\nstream\n');
+                append(bytes); append('\nendstream\nendobj\n');
+            }
+            append('%PDF-1.4\n');
+            object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+            object(2, '<< /Type /Pages /Count ' + slices.length + ' /Kids [' + slices.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] >>');
+            slices.forEach((slice, i) => {
+                const page = 3 + i * 3, img = page + 1, contents = page + 2;
+                const drawW = slice.fullPage ? pageW : imageW;
+                const drawH = slice.fullPage ? pageH : (slice.height * ptPerPx);
+                const drawX = slice.fullPage ? 0 : margin;
+                const drawY = slice.fullPage ? 0 : (pageH - margin - drawH);
+                object(page, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] /Resources << /XObject << /Im0 ' + img + ' 0 R >> >> /Contents ' + contents + ' 0 R >>');
+                stream(img, '/Type /XObject /Subtype /Image /Width ' + slice.width + ' /Height ' + slice.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', slice.bytes);
+                stream(contents, '', encoder.encode('q\n' + drawW.toFixed(3) + ' 0 0 ' + drawH.toFixed(3) + ' ' + drawX + ' ' + drawY.toFixed(3) + ' cm\n/Im0 Do\nQ\n'));
+            });
+            const xref = length;
+            append('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
+            for (let i=1; i<offsets.length; i++) append(String(offsets[i]).padStart(10,'0') + ' 00000 n \n');
+            append('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+            return {blob: new Blob(chunks, {type:'application/pdf'}), pages: slices.length};
+        }
+
+
+        // Render values as ordinary text only in the detached export document.
+        // The editable inputs, local storage and invoice calculations remain unchanged.
+        function prepareExportFields(doc, root, values) {
+            const fields = root.querySelectorAll('.info-table input, .inv-table input, #discount');
+            fields.forEach((input, index) => {
+                const field = doc.createElement('span');
+                field.className = 'export-field';
+                const value = values[index] ?? input.value;
+                field.textContent = value === '' ? '\u00a0' : value;
+                input.replaceWith(field);
+            });
+        }
+
+        function snapshotExportFields(container) {
+            return Array.from(container.querySelectorAll('.info-table input, .inv-table input, #discount'), input => input.value);
+        }
+
+        let activePdfUrl = null;
+        let activePdfFile = null;
+        async function saveAsPDF() {
+            const button = document.getElementById('pdfButton');
+            if (button.disabled) return;
+            const dialog = document.getElementById('pdfDialog');
+            const status = document.getElementById('pdfStatus');
+            const download = document.getElementById('pdfDownload');
+            const preview = document.getElementById('pdfPreview');
+            const share = document.getElementById('pdfShare');
+            if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+            activePdfUrl = null; activePdfFile = null;
+            download.hidden = preview.hidden = share.hidden = true;
+            download.removeAttribute('href'); preview.removeAttribute('href');
+            button.disabled = true;
+            status.textContent = 'កំពុងបង្កើត PDF...';
+            if (typeof dialog.showModal !== 'function') {
+                button.disabled = false;
+                window.print();
+                return;
+            }
+            dialog.showModal();
+            try {
+                if (typeof html2canvas !== 'function') throw new Error('Export library unavailable');
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                const container = document.getElementById('invoiceContainer');
+                const exportValues = snapshotExportFields(container);
+                let measured = [];
+                let cssWidth = 0;
+                const captureScale = Math.min(2, Math.sqrt(12000000 / Math.max(1, container.scrollWidth * container.scrollHeight)));
+                const canvas = await html2canvas(container, {
+                    scale: captureScale,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    ignoreElements: element => element.classList.contains('no-print'),
+                    onclone: function(doc) {
+                        doc.documentElement.classList.add('invoice-export');
+                        const root = doc.getElementById('invoiceContainer');
+                        root.style.width = '800px';
+                        root.style.maxWidth = '800px';
+                        root.style.border = 'none';
+                        root.style.boxShadow = 'none';
+                        root.style.borderRadius = '0';
+                        for (const id of ['logoPreview','qrPreview']) {
+                            const img = doc.getElementById(id);
+                            if (!img.getAttribute('src') || img.style.display === 'none') {
+                                const box = img.parentElement;
+                                box.style.border = 'none';
+                                box.style.background = 'transparent';
+                                const hint = box.querySelector('span');
+                                if (hint) hint.style.visibility = 'hidden';
+                            }
+                        }
+                        prepareExportFields(doc, root, exportValues);
+                        const rect = root.getBoundingClientRect();
+                        cssWidth = rect.width;
+                        measured = Array.from(root.querySelectorAll('.inv-table tbody tr, .qr-section'), el => Math.floor(el.getBoundingClientRect().top - rect.top));
+                    }
+                });
+                if (!canvas.width || !canvas.height) throw new Error('Empty invoice');
+                const breaks = measured.map(y => Math.floor(y * canvas.width / (cssWidth || container.offsetWidth)));
+                const includeAttach = document.getElementById('aiIncludeAttachments')?.checked && aiReceipts.length > 0;
+                const attachPages = includeAttach ? await buildAttachmentPages(aiReceipts) : [];
+                const pdf = buildInvoicePdf(canvas, breaks, attachPages);
+                activePdfUrl = URL.createObjectURL(pdf.blob);
+                activePdfFile = new File([pdf.blob], 'Invoice.pdf', {type:'application/pdf'});
+                download.href = activePdfUrl; preview.href = activePdfUrl;
+                download.hidden = preview.hidden = false;
+                try { share.hidden = !(navigator.canShare && navigator.canShare({files:[activePdfFile]})); } catch (_) { share.hidden = true; }
+                status.textContent = 'PDF ទំហំ A4 រួចរាល់ (' + pdf.pages + ' ទំព័រ)។ សូមជ្រើសរើស Download ឬ Share / Save to Files។';
+                canvas.width = canvas.height = 1;
+            } catch (error) {
+                console.error('PDF export:', error);
+                status.textContent = 'មិនអាចបង្កើត PDF បានទេ។ សូមបិទផ្ទាំងនេះ រួចព្យាយាមម្តងទៀត។';
+            } finally {
+                button.disabled = false;
+            }
+        }
+        document.getElementById('pdfShare').addEventListener('click', async function() {
+            if (!activePdfFile) return;
+            try {
+                await navigator.share({files:[activePdfFile]});
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    document.getElementById('pdfStatus').textContent = 'មិនអាច Share បានទេ។ សូមប្រើ Download PDF ឬ Preview។';
+                }
+            }
+        });
+
+        async function saveAsImage() {
+            let container = document.getElementById('invoiceContainer');
+            const exportValues = snapshotExportFields(container);
+            
+            try {
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                let canvas = await html2canvas(container, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    onclone: function(clonedDocument) {
+                        clonedDocument.documentElement.classList.add('invoice-export');
+                        const root = clonedDocument.getElementById('invoiceContainer');
+                        root.style.width = '800px';
+                        root.style.maxWidth = '800px';
+                        prepareExportFields(clonedDocument, root, exportValues);
+                    },
+                    ignoreElements: function(element) {
+                        return element.classList.contains('no-print');
+                    }
+                });
+
+                canvas.toBlob(async function(blob) {
+                    const file = new File([blob], 'វិក្កយបត្រ_INVOICE.png', { type: 'image/png' });
+                    
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({
+                                files: [file],
+                                title: 'វិក្កយបត្រ (INVOICE)'
+                            });
+                            return;
+                        } catch (error) {
+                            if (error.name === 'AbortError') return; 
+                        }
+                    }
+
+                    let link = document.createElement('a');
+                    link.download = 'វិក្កយបត្រ_INVOICE.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                }, 'image/png');
+
+            } catch (err) {
+                alert('មិនអាចទាញយករូបភាពបានទេ សូមព្យាយាមម្តងទៀត!');
+                console.error(err);
+            }
+        }
+
+        // ==========================================
+        // មុខងារថ្មី៖ រក្សាទុកទិន្នន័យ (Auto Save & Load)
+        // ==========================================
+
+        function saveData() {
+            const data = {
+                currency: document.getElementById('currency').value,
+                customer: document.getElementById('invCustomer').value,
+                phone: document.getElementById('invPhone').value,
+                address: document.getElementById('invAddress').value,
+                invNo: document.getElementById('invNo').value,
+                invDate: document.getElementById('invDate').value,
+                discount: document.getElementById('discount').value,
+                vat: document.getElementById('vatToggle').checked,
+                items: []
+            };
+
+            // Save Table items
+            const rows = document.getElementById('tableBody').rows;
+            for (let i = 0; i < rows.length; i++) {
+                data.items.push({
+                    desc: rows[i].cells[1].getElementsByTagName('input')[0].value,
+                    unit: rows[i].cells[2].getElementsByTagName('input')[0].value,
+                    qty: rows[i].cells[3].getElementsByTagName('input')[0].value,
+                    price: rows[i].cells[4].getElementsByTagName('input')[0].value,
+                });
+            }
+
+            localStorage.setItem('miiInvoiceData', JSON.stringify(data));
+
+            // Save Images (Logo & QR) if they exist
+            try {
+                const logo = document.getElementById('logoPreview');
+                if(logo.style.display === 'block') {
+                    localStorage.setItem('miiInvoiceLogo', logo.src);
+                } else {
+                    localStorage.removeItem('miiInvoiceLogo');
+                }
+
+                const qr = document.getElementById('qrPreview');
+                if(qr.style.display === 'block') {
+                    localStorage.setItem('miiInvoiceQR', qr.src);
+                } else {
+                    localStorage.removeItem('miiInvoiceQR');
+                }
+            } catch(e) {
+                console.log("រូបភាពមានទំហំធំពេក មិនអាច Save អូតូបានទេ។");
+            }
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('miiInvoiceData');
+            
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                if(data.currency) document.getElementById('currency').value = data.currency;
+                if(data.customer) document.getElementById('invCustomer').value = data.customer;
+                if(data.phone) document.getElementById('invPhone').value = data.phone;
+                if(data.address) document.getElementById('invAddress').value = data.address;
+                if(data.invNo) document.getElementById('invNo').value = data.invNo;
+                if(data.invDate) document.getElementById('invDate').value = data.invDate;
+                if(data.discount) document.getElementById('discount').value = data.discount;
+                if(data.vat) document.getElementById('vatToggle').checked = data.vat;
+
+                if (data.items && data.items.length > 0) {
+                    document.getElementById('tableBody').innerHTML = ''; // លុបជួរចាស់
+                    data.items.forEach(item => {
+                        addRow(item.desc, item.unit, item.qty, item.price);
+                    });
+                } else {
+                    addRow();
+                }
+            } else {
+                // បើគ្មានទិន្នន័យចាស់ទេ កំណត់ថ្ងៃខែបច្ចុប្បន្ន និងដាក់ជួរទទេ ១
+                document.getElementById('invDate').valueAsDate = new Date();
+                addRow();
+            }
+
+            // Load Logo
+            const savedLogo = localStorage.getItem('miiInvoiceLogo');
+            if (savedLogo && savedLogo.length > 100) {
+                const logo = document.getElementById('logoPreview');
+                logo.src = savedLogo;
+                logo.style.display = 'block';
+                document.getElementById('logoText').style.display = 'none';
+                logo.parentNode.style.border = 'none';
+                logo.parentNode.style.background = 'transparent';
+                document.getElementById('removeLogoBtn').style.display = 'flex';
+            }
+
+            // Load QR
+            const savedQR = localStorage.getItem('miiInvoiceQR');
+            if (savedQR && savedQR.length > 100) {
+                const qr = document.getElementById('qrPreview');
+                qr.src = savedQR;
+                qr.style.display = 'block';
+                document.getElementById('qrText').style.display = 'none';
+                qr.parentNode.style.border = 'none';
+                qr.parentNode.style.background = 'transparent';
+                document.getElementById('removeQrBtn').style.display = 'flex';
+            }
+
+            calculateTotal();
+        }
+
+        function clearData() {
+            if(confirm('តើអ្នកពិតជាចង់លុបទិន្នន័យនេះចោល ដើម្បីបង្កើតវិក្កយបត្រថ្មីមែនទេ?')) {
+                localStorage.removeItem('miiInvoiceData');
+                localStorage.removeItem('miiInvoiceLogo');
+                localStorage.removeItem('miiInvoiceQR');
+                location.reload(); // Refresh ទំព័រ
+            }
+        }
+
+        // ចាប់យកការវាយបញ្ចូលគ្រប់ពេល ដើម្បី Save ស្វ័យប្រវត្តិ
+        document.addEventListener('input', saveData);
+        document.addEventListener('change', saveData);
+
+        // ដំណើរការទាញទិន្នន័យពេលបើកវេបសាយដំបូង
+        window.onload = loadData;
+
+
+        // ===== Gemini AI Invoice Scanner (Direct from Browser) & 2x2 PDF Attachments =====
+        const GEMINI_KEY_STORAGE = 'miiGeminiApiKey';
+        const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+        let aiReceipts = [];
+
+        function syncGeminiKeyUi(hasKey) {
+            const hint = document.getElementById('aiKeySaved');
+            const clearBtn = document.getElementById('aiClearKeyBtn');
+            if (hint) hint.textContent = hasKey ? '✓ បានរក្សាទុកក្នុង Browser' : '';
+            if (clearBtn) clearBtn.style.display = hasKey ? 'inline-flex' : 'none';
+        }
+
+        function loadGeminiKey() {
+            const input = document.getElementById('aiGeminiKey');
+            if (!input) return;
+            const saved = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+            if (saved) input.value = saved;
+            syncGeminiKeyUi(Boolean(saved));
+        }
+
+        function saveGeminiKey() {
+            const input = document.getElementById('aiGeminiKey');
+            if (!input) return;
+            const val = input.value.trim();
+            if (val) {
+                localStorage.setItem(GEMINI_KEY_STORAGE, val);
+            } else {
+                localStorage.removeItem(GEMINI_KEY_STORAGE);
+            }
+            syncGeminiKeyUi(Boolean(val));
+        }
+
+        function clearGeminiKey() {
+            const input = document.getElementById('aiGeminiKey');
+            if (input) {
+                input.value = '';
+                input.type = 'password';
+            }
+            localStorage.removeItem(GEMINI_KEY_STORAGE);
+            syncGeminiKeyUi(false);
+            aiStatus('បានលុប Gemini API Key ចេញពី Browser នេះហើយ។');
+        }
+
+        function toggleGeminiKeyVis() {
+            const input = document.getElementById('aiGeminiKey');
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function aiStatus(text, isError = false) {
+            const el = document.getElementById('aiScanStatus');
+            if (!el) return;
+            el.textContent = text;
+            el.classList.toggle('error', isError);
+        }
+
+        function renderReceiptThumbs() {
+            const wrap = document.getElementById('aiAttachThumbs');
+            const btn = document.getElementById('aiClearAttachBtn');
+            const cnt = document.getElementById('aiAttachCount');
+            if (!wrap || !btn || !cnt) return;
+            cnt.textContent = aiReceipts.length;
+            btn.style.display = aiReceipts.length ? 'inline-flex' : 'none';
+            wrap.hidden = aiReceipts.length === 0;
+            wrap.innerHTML = '';
+            aiReceipts.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'ai-thumb';
+                div.innerHTML = `<img src="${item.url}" alt="${item.label}"><span>${item.label}</span>`;
+                wrap.appendChild(div);
+            });
+        }
+
+        function clearReceiptAttachments() {
+            aiReceipts.forEach(r => URL.revokeObjectURL(r.url));
+            aiReceipts = [];
+            renderReceiptThumbs();
+            aiStatus('បានលុបរូបវិក្កយបត្រភ្ជាប់ទាំងអស់។');
+        }
+
+        function loadImgUrl(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Cannot decode image'));
+                img.src = url;
+            });
+        }
+
+        async function resizeReceiptBlob(file, maxSide = 1280) {
+            const url = URL.createObjectURL(file);
+            const c = document.createElement('canvas');
+            try {
+                const img = await loadImgUrl(url);
+                const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.drawImage(img, 0, 0, c.width, c.height);
+                return await new Promise((resolve, reject) =>
+                    c.toBlob(b => b ? resolve(b) : reject(new Error('Encode failed')), 'image/jpeg', 0.85)
+                );
+            } finally {
+                c.width = c.height = 1;
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const str = String(reader.result || '');
+                    const idx = str.indexOf(',');
+                    resolve(idx >= 0 ? str.slice(idx + 1) : str);
+                };
+                reader.onerror = () => reject(new Error('Cannot read image'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function nextInvIndex() {
+            const rows = document.getElementById('tableBody').rows;
+            let maxIdx = 0;
+            for (const row of rows) {
+                const val = (row.cells[1]?.querySelector('input')?.value || '').trim();
+                const m = /^inv\s*(\d+)/i.exec(val);
+                if (m) maxIdx = Math.max(maxIdx, parseInt(m[1], 10));
+            }
+            return maxIdx + 1;
+        }
+
+        function removeInitialEmptyRowIfNeeded() {
+            const tbody = document.getElementById('tableBody');
+            if (tbody.rows.length === 1) {
+                const inputs = tbody.rows[0].querySelectorAll('input');
+                const allEmpty = Array.from(inputs).every(i => !i.value.trim());
+                if (allEmpty) tbody.deleteRow(0);
+            }
+        }
+
+        function aiSleep(ms) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+
+        async function callGeminiDirect(b64, rate, apiKey) {
+            const prompt = [
+                'You are an expert Khmer and English receipt/invoice OCR assistant in Cambodia.',
+                'Inspect this receipt, handwritten bill, printed invoice, or expense screenshot and extract the FINAL GRAND TOTAL amount paid.',
+                'Rules:',
+                '- Detect whether the final total is in Cambodian Riel (KHR) or US Dollars (USD).',
+                '- Common KHR cues: ៛, រៀល, R, KHR, or round numbers >= 1000 (like 15000, 48000, 120000).',
+                '- Common USD cues: $, USD, or decimal amounts like 12.50.',
+                `- If the total is in KHR, convert to USD by dividing by ${rate} and rounding to 2 decimal places.`,
+                '- If both KHR and USD totals appear on the receipt, prefer the USD grand total.',
+                'Return ONLY a valid JSON object with keys: {"total_original": number, "currency": "KHR"|"USD", "total_usd": number, "date": string, "note": string}.',
+                'Do not include markdown fences or extra text.'
+            ].join('\n');
+
+            let lastErr = '';
+            for (const model of GEMINI_MODELS) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [
+                                    { text: prompt },
+                                    { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+                                ]
+                            }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const errJson = await res.json().catch(() => null);
+                        const errMsg = errJson?.error?.message || ('HTTP ' + res.status);
+                        lastErr = `${model}: ${errMsg}`;
+                        if (res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(errMsg)) {
+                            throw new Error('Gemini API Key មិនត្រឹមត្រូវទេ សូមពិនិត្យម្តងទៀត។');
+                        }
+                        continue;
+                    }
+
+                    const data = await res.json();
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                    const parsed = JSON.parse(cleaned);
+
+                    const currency = String(parsed.currency || 'USD').toUpperCase() === 'KHR' ? 'KHR' : 'USD';
+                    const totalOriginal = Number(parsed.total_original) || 0;
+                    let totalUsd = Number(parsed.total_usd);
+                    if (!Number.isFinite(totalUsd) || totalUsd <= 0) {
+                        totalUsd = currency === 'KHR' ? totalOriginal / rate : totalOriginal;
+                    }
+                    totalUsd = Math.round(totalUsd * 100) / 100;
+                    return { total_usd: totalUsd, total_original: totalOriginal, currency, model };
+                } catch (e) {
+                    if (/API Key មិនត្រឹមត្រូវ/.test(e?.message || '')) throw e;
+                    lastErr = `${model}: ${e?.message || e}`;
+                }
+            }
+            throw new Error(lastErr || 'Gemini API call failed');
+        }
+
+        async function scanSingleReceiptWithRetry(b64, label, rate, apiKey, index, total) {
+            const delays = [4000, 10000, 20000];
+            let lastErr = '';
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                if (attempt > 0) {
+                    const sec = Math.round(delays[attempt - 1] / 1000);
+                    aiStatus(`កំពុងរង់ចាំ ${sec} វិនាទី ដើម្បីសាកស្កេន ${label} (${index + 1}/${total}) ម្តងទៀត…`);
+                    await aiSleep(delays[attempt - 1]);
+                }
+                try {
+                    return await callGeminiDirect(b64, rate, apiKey);
+                } catch (e) {
+                    lastErr = e?.message || String(e);
+                    if (/API Key មិនត្រឹមត្រូវ/.test(lastErr)) throw e;
+                }
+            }
+            throw new Error(lastErr || 'Scan failed');
+        }
+
+        async function scanReceiptFiles(event) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!files.length) return;
+
+            const apiKey = (document.getElementById('aiGeminiKey')?.value || localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+            if (!apiKey) {
+                aiStatus('សូមបិទភ្ជាប់ Gemini API Key ក្នុងប្រអប់ខាងលើជាមុនសិន!', true);
+                document.getElementById('aiGeminiKey')?.focus();
+                return;
+            }
+            saveGeminiKey();
+
+            const btn = document.getElementById('aiScanBtn');
+            const rateInput = document.getElementById('aiExchangeRate');
+            const rate = Math.max(1000, Math.min(20000, Number(rateInput?.value) || 4000));
+            const currSelect = document.getElementById('currency');
+            if (currSelect && currSelect.value !== '$') {
+                currSelect.value = '$';
+                if (typeof calculateTotal === 'function') calculateTotal();
+            }
+
+            btn.disabled = true;
+            let okCount = 0;
+            const failedLabels = [];
+            let invNum = nextInvIndex();
+
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const label = 'Inv ' + String(invNum).padStart(2, '0');
+                    aiStatus(`កំពុងស្កេនវិក្កយបត្រ ${i + 1} / ${files.length} (${label}) តាម Gemini AI…`);
+
+                    const attachBlob = await resizeReceiptBlob(file, 1280);
+                    const scanBlob = await resizeReceiptBlob(file, 1024);
+                    const b64 = await blobToBase64(scanBlob);
+
+                    let usdVal = '0.00';
+                    try {
+                        const data = await scanSingleReceiptWithRetry(b64, label, rate, apiKey, i, files.length);
+                        usdVal = Number(data.total_usd || 0).toFixed(2);
+                        okCount++;
+                    } catch (err) {
+                        failedLabels.push(label);
+                        aiStatus(`⚠️ ${label} អានមិនបាន (ដាក់ 0.00 បណ្ដោះអាសន្ន)៖ ${err.message || err}`, true);
+                        if (/API Key មិនត្រឹមត្រូវ/.test(err?.message || '')) break;
+                    }
+
+                    removeInitialEmptyRowIfNeeded();
+                    addRow(label, '', 1, usdVal);
+                    aiReceipts.push({ label, url: URL.createObjectURL(attachBlob) });
+                    renderReceiptThumbs();
+                    saveData();
+                    invNum++;
+
+                    if (i < files.length - 1) {
+                        await aiSleep(1200);
+                    }
+                }
+                if (failedLabels.length === 0) {
+                    aiStatus(`ស្កេនរួចរាល់ ${okCount} / ${files.length} វិក្កយបត្រ! សូមពិនិត្យតួលេខ រួចចុច "📄 រក្សាទុក PDF"។`);
+                } else {
+                    aiStatus(`ស្កេនរួចរាល់ ${okCount}/${files.length}។ ជួរដែលត្រូវពិនិត្យ/បញ្ចូលតម្លៃដៃ (${failedLabels.length})៖ ${failedLabels.join(', ')}`, true);
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadGeminiKey);
+        if (document.readyState !== 'loading') loadGeminiKey();
+
+        async function buildAttachmentPages(receipts) {
+            const pages = [];
+            const W = 1240, H = 1754; // A4 @ 150 DPI
+            const padX = 64, topHeader = 115, gap = 36, padBottom = 80;
+            const cellW = (W - padX * 2 - gap) / 2;
+            const cellH = (H - topHeader - padBottom - gap) / 2;
+
+            for (let start = 0; start < receipts.length; start += 4) {
+                const batch = receipts.slice(start, start + 4);
+                const c = document.createElement('canvas');
+                c.width = W; c.height = H;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.fillStyle = '#172d28';
+                ctx.font = 'bold 28px Battambang, Manrope, sans-serif';
+                ctx.fillText('ឯកសារភ្ជាប់ (Attachments):', padX, 74);
+
+                for (let j = 0; j < batch.length; j++) {
+                    const item = batch[j];
+                    const col = j % 2;
+                    const row = Math.floor(j / 2);
+                    const x = padX + col * (cellW + gap);
+                    const y = topHeader + row * (cellH + gap);
+                    const imgHMax = cellH - 34;
+                    try {
+                        const img = await loadImgUrl(item.url);
+                        const s = Math.min(cellW / img.naturalWidth, imgHMax / img.naturalHeight);
+                        const dw = img.naturalWidth * s;
+                        const dh = img.naturalHeight * s;
+                        const dx = x + (cellW - dw) / 2;
+                        const dy = y + (imgHMax - dh) / 2;
+                        ctx.drawImage(img, dx, dy, dw, dh);
+                        ctx.strokeStyle = '#dce4d9';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(dx, dy, dw, dh);
+                    } catch (_) {}
+                    ctx.fillStyle = '#52665e';
+                    ctx.font = 'bold 20px Manrope, Battambang, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(item.label, x + cellW / 2, y + cellH - 6);
+                    ctx.textAlign = 'left';
+                }
+
+                const dataUrl = c.toDataURL('image/jpeg', 0.88);
+                const bin = atob(dataUrl.split(',')[1]);
+                const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+                pages.push({ width: W, height: H, bytes });
+                c.width = c.height = 1;
+            }
+            return pages;
+        }
+    </script>
+</body>
+</html>
