@@ -618,6 +618,20 @@
             min-height: 22px; border: 1px solid #bbb; border-radius: 4px;
             text-align: right; background: #fff;
         }
+    
+        /* AI Gemini Invoice Scanner UI (no-print) */
+        .ai-scan-box { margin: 0 0 14px; padding: 14px 16px; border: 1px solid #cfe0d4; border-radius: 14px; background: #f4f9f5; }
+        .ai-scan-head strong { display: block; font-size: 14px; color: #172d28; margin-bottom: 3px; }
+        .ai-scan-head p { margin: 0 0 10px; font-size: 12px; color: #52665e; line-height: 1.5; }
+        .ai-scan-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .ai-rate-label, .ai-check-label { font-size: 12px; color: #172d28; display: inline-flex; align-items: center; gap: 6px; }
+        .ai-rate-label input { width: 78px; padding: 6px 8px; border: 1px solid #c9d8cd; border-radius: 8px; font: inherit; background: #fff; color: #172d28; text-align: right; }
+        .ai-check-label input { accent-color: #21674f; }
+        .ai-scan-status { margin-top: 8px; font-size: 12px; color: #21674f; min-height: 18px; }
+        .ai-scan-status.error { color: #a52b2b; }
+        .ai-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .ai-thumb { width: 58px; text-align: center; font-size: 10px; color: #52665e; }
+        .ai-thumb img { width: 58px; height: 58px; object-fit: cover; border-radius: 7px; border: 1px solid #dce4d9; display: block; background: #fff; }
     </style>
 </head>
 <body>
@@ -686,6 +700,22 @@
                     </tr>
                 </table>
             </div>
+        </div>
+
+        <div class="ai-scan-box no-print" id="aiScanBox">
+            <div class="ai-scan-head">
+                <strong>✨ AI Scan វិក្កយបត្រ (Gemini)</strong>
+                <p>ជ្រើសរូបវិក្កយបត្រច្រើនសន្លឹកម្តង — AI នឹងអានតម្លៃ បម្លែងរៀលទៅ USD បំពេញជួរ Inv 01, Inv 02… និងភ្ជាប់រូបនៅចុង PDF (2×2) ដោយស្វ័យប្រវត្តិ។</p>
+            </div>
+            <div class="ai-scan-controls">
+                <input type="file" id="aiReceiptInput" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="scanReceiptFiles(event)">
+                <button type="button" id="aiScanBtn" class="action-btn" onclick="document.getElementById('aiReceiptInput').click()">✨ ស្កេនរូបវិក្កយបត្រ (Gemini)</button>
+                <label class="ai-rate-label">អត្រាប្តូរប្រាក់ (KHR/$): <input type="number" id="aiExchangeRate" value="4000" min="1000" max="20000" step="50"></label>
+                <label class="ai-check-label"><input type="checkbox" id="aiIncludeAttachments" checked> ភ្ជាប់រូបវិក្កយបត្រនៅចុង PDF (2×2)</label>
+                <button type="button" id="aiClearAttachBtn" class="action-btn btn-clear" style="display:none;padding:8px 12px;font-size:12px;" onclick="clearReceiptAttachments()">លុបរូបភ្ជាប់ (<span id="aiAttachCount">0</span>)</button>
+            </div>
+            <div id="aiScanStatus" class="ai-scan-status" role="status" aria-live="polite"></div>
+            <div id="aiAttachThumbs" class="ai-thumbs" hidden></div>
         </div>
 
         <div class="item-toolbar no-print"><span>បញ្ជីទំនិញ / Items</span><button onclick="addRow()" class="action-btn">+ បន្ថែមទំនិញ</button></div>
@@ -925,7 +955,7 @@
 
         // Build a standard A4 image-based PDF locally from the existing canvas renderer.
         // No additional third-party library or server is needed.
-        function buildInvoicePdf(canvas, breakPositions) {
+        function buildInvoicePdf(canvas, breakPositions, attachmentPages = []) {
             const pageW = 595.28, pageH = 841.89, margin = 20;
             const imageW = pageW - 2 * margin;
             const ptPerPx = imageW / canvas.width;
@@ -952,9 +982,12 @@
                 if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
                 const binary = atob(url.split(',')[1]);
                 const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-                slices.push({height, bytes});
+                slices.push({width: canvas.width, height, bytes, fullPage: false});
                 part.width = part.height = 1;
                 top = bottom;
+            }
+            for (const ap of attachmentPages) {
+                slices.push({width: ap.width, height: ap.height, bytes: ap.bytes, fullPage: true});
             }
             const encoder = new TextEncoder(), chunks = [], offsets = [0];
             let length = 0;
@@ -976,10 +1009,13 @@
             object(2, '<< /Type /Pages /Count ' + slices.length + ' /Kids [' + slices.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] >>');
             slices.forEach((slice, i) => {
                 const page = 3 + i * 3, img = page + 1, contents = page + 2;
-                const h = slice.height * ptPerPx;
+                const drawW = slice.fullPage ? pageW : imageW;
+                const drawH = slice.fullPage ? pageH : (slice.height * ptPerPx);
+                const drawX = slice.fullPage ? 0 : margin;
+                const drawY = slice.fullPage ? 0 : (pageH - margin - drawH);
                 object(page, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] /Resources << /XObject << /Im0 ' + img + ' 0 R >> >> /Contents ' + contents + ' 0 R >>');
-                stream(img, '/Type /XObject /Subtype /Image /Width ' + canvas.width + ' /Height ' + slice.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', slice.bytes);
-                stream(contents, '', encoder.encode('q\n' + imageW.toFixed(3) + ' 0 0 ' + h.toFixed(3) + ' ' + margin + ' ' + (pageH-margin-h).toFixed(3) + ' cm\n/Im0 Do\nQ\n'));
+                stream(img, '/Type /XObject /Subtype /Image /Width ' + slice.width + ' /Height ' + slice.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', slice.bytes);
+                stream(contents, '', encoder.encode('q\n' + drawW.toFixed(3) + ' 0 0 ' + drawH.toFixed(3) + ' ' + drawX + ' ' + drawY.toFixed(3) + ' cm\n/Im0 Do\nQ\n'));
             });
             const xref = length;
             append('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
@@ -1067,7 +1103,9 @@
                 });
                 if (!canvas.width || !canvas.height) throw new Error('Empty invoice');
                 const breaks = measured.map(y => Math.floor(y * canvas.width / (cssWidth || container.offsetWidth)));
-                const pdf = buildInvoicePdf(canvas, breaks);
+                const includeAttach = document.getElementById('aiIncludeAttachments')?.checked && aiReceipts.length > 0;
+                const attachPages = includeAttach ? await buildAttachmentPages(aiReceipts) : [];
+                const pdf = buildInvoicePdf(canvas, breaks, attachPages);
                 activePdfUrl = URL.createObjectURL(pdf.blob);
                 activePdfFile = new File([pdf.blob], 'Invoice.pdf', {type:'application/pdf'});
                 download.href = activePdfUrl; preview.href = activePdfUrl;
@@ -1263,6 +1301,197 @@
         // ដំណើរការទាញទិន្នន័យពេលបើកវេបសាយដំបូង
         window.onload = loadData;
 
+
+        // ===== Gemini AI Invoice Scanner & 2x2 PDF Attachments =====
+        const AI_SCAN_ENDPOINT = 'https://mii-mama-ai.mansamy-ps17.workers.dev/scan-invoice';
+        let aiReceipts = [];
+
+        function aiStatus(text, isError = false) {
+            const el = document.getElementById('aiScanStatus');
+            if (!el) return;
+            el.textContent = text;
+            el.classList.toggle('error', isError);
+        }
+
+        function renderReceiptThumbs() {
+            const wrap = document.getElementById('aiAttachThumbs');
+            const btn = document.getElementById('aiClearAttachBtn');
+            const cnt = document.getElementById('aiAttachCount');
+            if (!wrap || !btn || !cnt) return;
+            cnt.textContent = aiReceipts.length;
+            btn.style.display = aiReceipts.length ? 'inline-flex' : 'none';
+            wrap.hidden = aiReceipts.length === 0;
+            wrap.innerHTML = '';
+            aiReceipts.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'ai-thumb';
+                div.innerHTML = `<img src="${item.url}" alt="${item.label}"><span>${item.label}</span>`;
+                wrap.appendChild(div);
+            });
+        }
+
+        function clearReceiptAttachments() {
+            aiReceipts.forEach(r => URL.revokeObjectURL(r.url));
+            aiReceipts = [];
+            renderReceiptThumbs();
+            aiStatus('បានលុបរូបវិក្កយបត្រភ្ជាប់ទាំងអស់។');
+        }
+
+        function loadImgUrl(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Cannot decode image'));
+                img.src = url;
+            });
+        }
+
+        async function resizeReceiptBlob(file, maxSide = 1400) {
+            const url = URL.createObjectURL(file);
+            const c = document.createElement('canvas');
+            try {
+                const img = await loadImgUrl(url);
+                const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.drawImage(img, 0, 0, c.width, c.height);
+                return await new Promise((resolve, reject) =>
+                    c.toBlob(b => b ? resolve(b) : reject(new Error('Encode failed')), 'image/jpeg', 0.88)
+                );
+            } finally {
+                c.width = c.height = 1;
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        function nextInvIndex() {
+            const rows = document.getElementById('tableBody').rows;
+            let maxIdx = 0;
+            for (const row of rows) {
+                const val = (row.cells[1]?.querySelector('input')?.value || '').trim();
+                const m = /^inv\s*(\d+)/i.exec(val);
+                if (m) maxIdx = Math.max(maxIdx, parseInt(m[1], 10));
+            }
+            return maxIdx + 1;
+        }
+
+        function removeInitialEmptyRowIfNeeded() {
+            const tbody = document.getElementById('tableBody');
+            if (tbody.rows.length === 1) {
+                const inputs = tbody.rows[0].querySelectorAll('input');
+                const allEmpty = Array.from(inputs).every(i => !i.value.trim());
+                if (allEmpty) tbody.deleteRow(0);
+            }
+        }
+
+        async function scanReceiptFiles(event) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!files.length) return;
+
+            const btn = document.getElementById('aiScanBtn');
+            const rateInput = document.getElementById('aiExchangeRate');
+            const rate = Math.max(1000, Math.min(20000, Number(rateInput?.value) || 4000));
+            const currSelect = document.getElementById('currency');
+            if (currSelect && currSelect.value !== '$') {
+                currSelect.value = '$';
+                if (typeof calculateTotal === 'function') calculateTotal();
+            }
+
+            btn.disabled = true;
+            let okCount = 0;
+            let invNum = nextInvIndex();
+
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const label = 'Inv ' + String(invNum).padStart(2, '0');
+                    aiStatus(`កំពុងស្កេនវិក្កយបត្រ ${i + 1} / ${files.length} (${label}) តាម Gemini AI…`);
+
+                    const resized = await resizeReceiptBlob(file, 1400);
+                    const form = new FormData();
+                    form.append('image', resized, label + '.jpg');
+                    form.append('rate', String(rate));
+
+                    const res = await fetch(AI_SCAN_ENDPOINT, { method: 'POST', body: form, credentials: 'omit' });
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data?.success) {
+                        throw new Error(data?.error || ('HTTP ' + res.status));
+                    }
+
+                    removeInitialEmptyRowIfNeeded();
+                    const usdVal = Number(data.total_usd || 0).toFixed(2);
+                    addRow(label, '', 1, usdVal);
+                    aiReceipts.push({ label, url: URL.createObjectURL(resized) });
+                    renderReceiptThumbs();
+                    saveData();
+                    okCount++;
+                    invNum++;
+                }
+                aiStatus(`ស្កេនរួចរាល់ ${okCount} / ${files.length} វិក្កយបត្រ! សូមពិនិត្យតួលេខ រួចចុច "📄 រក្សាទុក PDF"។`);
+            } catch (err) {
+                aiStatus(`បរាជ័យបន្ទាប់ពីស្កេនបាន ${okCount}/${files.length}៖ ${err.message || err}`, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function buildAttachmentPages(receipts) {
+            const pages = [];
+            const W = 1240, H = 1754; // A4 @ 150 DPI
+            const padX = 64, topHeader = 115, gap = 36, padBottom = 80;
+            const cellW = (W - padX * 2 - gap) / 2;
+            const cellH = (H - topHeader - padBottom - gap) / 2;
+
+            for (let start = 0; start < receipts.length; start += 4) {
+                const batch = receipts.slice(start, start + 4);
+                const c = document.createElement('canvas');
+                c.width = W; c.height = H;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.fillStyle = '#172d28';
+                ctx.font = 'bold 28px Battambang, Manrope, sans-serif';
+                ctx.fillText('ឯកសារភ្ជាប់ (Attachments):', padX, 74);
+
+                for (let j = 0; j < batch.length; j++) {
+                    const item = batch[j];
+                    const col = j % 2;
+                    const row = Math.floor(j / 2);
+                    const x = padX + col * (cellW + gap);
+                    const y = topHeader + row * (cellH + gap);
+                    const imgHMax = cellH - 34;
+                    try {
+                        const img = await loadImgUrl(item.url);
+                        const s = Math.min(cellW / img.naturalWidth, imgHMax / img.naturalHeight);
+                        const dw = img.naturalWidth * s;
+                        const dh = img.naturalHeight * s;
+                        const dx = x + (cellW - dw) / 2;
+                        const dy = y + (imgHMax - dh) / 2;
+                        ctx.drawImage(img, dx, dy, dw, dh);
+                        ctx.strokeStyle = '#dce4d9';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(dx, dy, dw, dh);
+                    } catch (_) {}
+                    ctx.fillStyle = '#52665e';
+                    ctx.font = 'bold 20px Manrope, Battambang, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(item.label, x + cellW / 2, y + cellH - 6);
+                    ctx.textAlign = 'left';
+                }
+
+                const dataUrl = c.toDataURL('image/jpeg', 0.88);
+                const bin = atob(dataUrl.split(',')[1]);
+                const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+                pages.push({ width: W, height: H, bytes });
+                c.width = c.height = 1;
+            }
+            return pages;
+        }
     </script>
 </body>
 </html>
