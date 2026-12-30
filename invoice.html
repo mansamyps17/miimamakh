@@ -1142,9 +1142,10 @@
                 });
                 const estHeight = Math.max(400, (container.scrollHeight || 1000) - noPrintH);
                 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-                const maxCanvasPixels = isIOS ? 16000000 : 36000000;
-                const maxScale = isIOS ? 4 : 5;
-                const captureScale = Math.min(maxScale, Math.sqrt(maxCanvasPixels / Math.max(1, 800 * estHeight)));
+                const maxCanvasPixels = isIOS ? 16000000 : 64000000;
+                const maxScale = isIOS ? 4 : 6;
+                const rawScale = Math.min(maxScale, Math.sqrt(maxCanvasPixels / Math.max(1, 800 * estHeight)));
+                const captureScale = rawScale >= 2 ? Math.floor(rawScale) : rawScale;
                 const canvas = await html2canvas(container, {
                     scale: captureScale,
                     windowWidth: 800,
