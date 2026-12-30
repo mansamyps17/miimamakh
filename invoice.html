@@ -623,6 +623,12 @@
         .ai-scan-box { margin: 0 0 14px; padding: 14px 16px; border: 1px solid #cfe0d4; border-radius: 14px; background: #f4f9f5; }
         .ai-scan-head strong { display: block; font-size: 14px; color: #172d28; margin-bottom: 3px; }
         .ai-scan-head p { margin: 0 0 10px; font-size: 12px; color: #52665e; line-height: 1.5; }
+        .ai-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .ai-key-row input { flex: 1 1 260px; min-width: 180px; padding: 7px 10px; border: 1px solid #c9d8cd; border-radius: 8px; font: 12px/1.4 Manrope, Battambang, sans-serif; background: #fff; color: #172d28; }
+        .ai-key-hint { font-size: 11px; color: #21674f; font-weight: 700; }
+        .ai-key-help { margin: -4px 0 10px; font-size: 11.5px; color: #52665e; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 1.5; }
+        .ai-key-link { color: #21674f; font-weight: 700; text-decoration: underline; }
+        .ai-key-link:hover { color: #174b39; }
         .ai-scan-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
         .ai-rate-label, .ai-check-label { font-size: 12px; color: #172d28; display: inline-flex; align-items: center; gap: 6px; }
         .ai-rate-label input { width: 78px; padding: 6px 8px; border: 1px solid #c9d8cd; border-radius: 8px; font: inherit; background: #fff; color: #172d28; text-align: right; }
@@ -706,6 +712,17 @@
             <div class="ai-scan-head">
                 <strong>✨ AI Scan វិក្កយបត្រ (Gemini)</strong>
                 <p>ជ្រើសរូបវិក្កយបត្រច្រើនសន្លឹកម្តង — AI នឹងអានតម្លៃ បម្លែងរៀលទៅ USD បំពេញជួរ Inv 01, Inv 02… និងភ្ជាប់រូបនៅចុង PDF (2×2) ដោយស្វ័យប្រវត្តិ។</p>
+            </div>
+            <div class="ai-key-row">
+                <input type="password" id="aiGeminiKey" placeholder="🔑 បិទភ្ជាប់ Gemini API Key នៅទីនេះ (រក្សាទុកតែក្នុង Browser អ្នកប៉ុណ្ណោះ)" autocomplete="off" oninput="saveGeminiKey()">
+                <button type="button" class="action-btn btn-image" style="min-height:34px;padding:6px 10px;font-size:12px;" onclick="toggleGeminiKeyVis()">បង្ហាញ/លាក់</button>
+                <button type="button" id="aiClearKeyBtn" class="action-btn btn-clear" style="display:none;min-height:34px;padding:6px 10px;font-size:12px;" onclick="clearGeminiKey()">លុប Key</button>
+                <span id="aiKeySaved" class="ai-key-hint"></span>
+            </div>
+            <div class="ai-key-help">
+                <span>មិនទាន់មាន Key?</span>
+                <a class="ai-key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">យក API Key ឥតគិតថ្លៃ (Google AI Studio) ↗</a>
+                <span>· អ្នកប្រើម្នាក់ៗអាចបញ្ចូល Key ផ្ទាល់ខ្លួន និងលុបចេញវិញបានគ្រប់ពេល។</span>
             </div>
             <div class="ai-scan-controls">
                 <input type="file" id="aiReceiptInput" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="scanReceiptFiles(event)">
@@ -1302,9 +1319,54 @@
         window.onload = loadData;
 
 
-        // ===== Gemini AI Invoice Scanner & 2x2 PDF Attachments =====
-        const AI_SCAN_ENDPOINT = 'https://mii-mama-ai.mansamy-ps17.workers.dev/scan-invoice';
+        // ===== Gemini AI Invoice Scanner (Direct from Browser) & 2x2 PDF Attachments =====
+        const GEMINI_KEY_STORAGE = 'miiGeminiApiKey';
+        const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
         let aiReceipts = [];
+
+        function syncGeminiKeyUi(hasKey) {
+            const hint = document.getElementById('aiKeySaved');
+            const clearBtn = document.getElementById('aiClearKeyBtn');
+            if (hint) hint.textContent = hasKey ? '✓ បានរក្សាទុកក្នុង Browser' : '';
+            if (clearBtn) clearBtn.style.display = hasKey ? 'inline-flex' : 'none';
+        }
+
+        function loadGeminiKey() {
+            const input = document.getElementById('aiGeminiKey');
+            if (!input) return;
+            const saved = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+            if (saved) input.value = saved;
+            syncGeminiKeyUi(Boolean(saved));
+        }
+
+        function saveGeminiKey() {
+            const input = document.getElementById('aiGeminiKey');
+            if (!input) return;
+            const val = input.value.trim();
+            if (val) {
+                localStorage.setItem(GEMINI_KEY_STORAGE, val);
+            } else {
+                localStorage.removeItem(GEMINI_KEY_STORAGE);
+            }
+            syncGeminiKeyUi(Boolean(val));
+        }
+
+        function clearGeminiKey() {
+            const input = document.getElementById('aiGeminiKey');
+            if (input) {
+                input.value = '';
+                input.type = 'password';
+            }
+            localStorage.removeItem(GEMINI_KEY_STORAGE);
+            syncGeminiKeyUi(false);
+            aiStatus('បានលុប Gemini API Key ចេញពី Browser នេះហើយ។');
+        }
+
+        function toggleGeminiKeyVis() {
+            const input = document.getElementById('aiGeminiKey');
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
 
         function aiStatus(text, isError = false) {
             const el = document.getElementById('aiScanStatus');
@@ -1346,7 +1408,7 @@
             });
         }
 
-        async function resizeReceiptBlob(file, maxSide = 1400) {
+        async function resizeReceiptBlob(file, maxSide = 1280) {
             const url = URL.createObjectURL(file);
             const c = document.createElement('canvas');
             try {
@@ -1359,12 +1421,25 @@
                 ctx.fillRect(0, 0, c.width, c.height);
                 ctx.drawImage(img, 0, 0, c.width, c.height);
                 return await new Promise((resolve, reject) =>
-                    c.toBlob(b => b ? resolve(b) : reject(new Error('Encode failed')), 'image/jpeg', 0.88)
+                    c.toBlob(b => b ? resolve(b) : reject(new Error('Encode failed')), 'image/jpeg', 0.85)
                 );
             } finally {
                 c.width = c.height = 1;
                 URL.revokeObjectURL(url);
             }
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const str = String(reader.result || '');
+                    const idx = str.indexOf(',');
+                    resolve(idx >= 0 ? str.slice(idx + 1) : str);
+                };
+                reader.onerror = () => reject(new Error('Cannot read image'));
+                reader.readAsDataURL(blob);
+            });
         }
 
         function nextInvIndex() {
@@ -1387,10 +1462,117 @@
             }
         }
 
+        function aiSleep(ms) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+
+        const WORKER_SCAN_ENDPOINT = 'https://mii-mama-ai.mansamy-ps17.workers.dev/scan-invoice';
+
+        async function callGeminiBatchDirect(b64List, rate, apiKey) {
+            const prompt = [
+                'You are an expert Khmer and English receipt/invoice OCR assistant in Cambodia.',
+                `You are given ${b64List.length} receipt/invoice image(s) in exact order (1 to ${b64List.length}).`,
+                'For EACH image, extract the FINAL GRAND TOTAL amount paid.',
+                'Rules:',
+                '- Detect whether each final total is in Cambodian Riel (KHR) or US Dollars (USD).',
+                '- Common KHR cues: ៛, រៀល, R, KHR, or round numbers >= 1000 (like 15000, 48000, 120000).',
+                '- Common USD cues: $, USD, or decimal amounts like 12.50.',
+                `- If the total is in KHR, convert to USD by dividing by ${rate} and rounding to 2 decimal places.`,
+                '- If both KHR and USD totals appear on a receipt, prefer the USD grand total.',
+                `Return ONLY a valid JSON array of EXACTLY ${b64List.length} objects in the same order: [{"total_original": number, "currency": "KHR"|"USD", "total_usd": number}].`,
+                'Do not include markdown fences or extra text.'
+            ].join('\n');
+
+            const parts = [{ text: prompt }];
+            b64List.forEach(b64 => parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } }));
+
+            let lastErr = '';
+            for (const model of GEMINI_MODELS) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const errJson = await res.json().catch(() => null);
+                        const errMsg = errJson?.error?.message || ('HTTP ' + res.status);
+                        lastErr = `${model}: ${errMsg}`;
+                        if (res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(errMsg)) {
+                            throw new Error('Gemini API Key មិនត្រឹមត្រូវទេ សូមពិនិត្យម្តងទៀត។');
+                        }
+                        continue;
+                    }
+
+                    const data = await res.json();
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                    const parsed = JSON.parse(cleaned);
+                    const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : [parsed]);
+                    if (arr.length !== b64List.length) {
+                        lastErr = `${model}: count mismatch (${arr.length}/${b64List.length})`;
+                        continue;
+                    }
+                    return arr.map(item => {
+                        const currency = String(item?.currency || 'USD').toUpperCase() === 'KHR' ? 'KHR' : 'USD';
+                        const totalOriginal = Number(item?.total_original) || 0;
+                        let totalUsd = Number(item?.total_usd);
+                        if (!Number.isFinite(totalUsd) || totalUsd <= 0) {
+                            totalUsd = currency === 'KHR' ? totalOriginal / rate : totalOriginal;
+                        }
+                        return { total_usd: Math.round(totalUsd * 100) / 100, total_original: totalOriginal, currency, model };
+                    });
+                } catch (e) {
+                    if (/API Key មិនត្រឹមត្រូវ/.test(e?.message || '')) throw e;
+                    lastErr = `${model}: ${e?.message || e}`;
+                }
+            }
+            throw new Error(lastErr || 'Gemini API call failed');
+        }
+
+        async function callWorkerSingle(blob, label, rate) {
+            const form = new FormData();
+            form.append('image', blob, label + '.jpg');
+            form.append('rate', String(rate));
+            const res = await fetch(WORKER_SCAN_ENDPOINT, { method: 'POST', body: form, credentials: 'omit' });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.success) {
+                throw new Error(data?.detail ? `${data.error || 'Error'} (${data.detail.slice(0, 80)})` : (data?.error || ('HTTP ' + res.status)));
+            }
+            return { total_usd: Number(data.total_usd || 0) };
+        }
+
+        async function scanWithRetry(fn, labelDesc) {
+            const delays = [3000, 8000];
+            let lastErr = '';
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                if (attempt > 0) {
+                    const sec = Math.round(delays[attempt - 1] / 1000);
+                    aiStatus(`កំពុងរង់ចាំ ${sec} វិនាទី ដើម្បីសាកស្កេន ${labelDesc} ម្តងទៀត…`);
+                    await aiSleep(delays[attempt - 1]);
+                }
+                try {
+                    return await fn();
+                } catch (e) {
+                    lastErr = e?.message || String(e);
+                    if (/API Key មិនត្រឹមត្រូវ/.test(lastErr)) throw e;
+                }
+            }
+            throw new Error(lastErr || 'Scan failed');
+        }
+
         async function scanReceiptFiles(event) {
             const files = Array.from(event.target.files || []);
             event.target.value = '';
             if (!files.length) return;
+
+            const apiKey = (document.getElementById('aiGeminiKey')?.value || localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+            if (apiKey) saveGeminiKey();
 
             const btn = document.getElementById('aiScanBtn');
             const rateInput = document.getElementById('aiExchangeRate');
@@ -1403,41 +1585,116 @@
 
             btn.disabled = true;
             let okCount = 0;
+            const failedLabels = [];
             let invNum = nextInvIndex();
 
             try {
-                for (let i = 0; i < files.length; i++) {
-                    const file = files[i];
-                    const label = 'Inv ' + String(invNum).padStart(2, '0');
-                    aiStatus(`កំពុងស្កេនវិក្កយបត្រ ${i + 1} / ${files.length} (${label}) តាម Gemini AI…`);
+                if (apiKey) {
+                    // Fast batch mode: 4 receipts per Gemini request (~4x faster)
+                    const BATCH_SIZE = 4;
+                    for (let start = 0; start < files.length; start += BATCH_SIZE) {
+                        const chunk = files.slice(start, start + BATCH_SIZE);
+                        const labels = chunk.map((_, idx) => 'Inv ' + String(invNum + idx).padStart(2, '0'));
+                        const rangeText = labels.length > 1 ? `${labels[0]}–${labels[labels.length - 1]}` : labels[0];
+                        aiStatus(`⚡ កំពុងស្កេនក្រុម ${start + 1}–${start + chunk.length} / ${files.length} (${rangeText}) ក្នុងពេលតែមួយ…`);
 
-                    const resized = await resizeReceiptBlob(file, 1400);
-                    const form = new FormData();
-                    form.append('image', resized, label + '.jpg');
-                    form.append('rate', String(rate));
+                        const prepared = await Promise.all(chunk.map(async f => {
+                            const attachBlob = await resizeReceiptBlob(f, 1280);
+                            const scanBlob = await resizeReceiptBlob(f, 900);
+                            const b64 = await blobToBase64(scanBlob);
+                            return { attachBlob, b64 };
+                        }));
 
-                    const res = await fetch(AI_SCAN_ENDPOINT, { method: 'POST', body: form, credentials: 'omit' });
-                    const data = await res.json().catch(() => null);
-                    if (!res.ok || !data?.success) {
-                        throw new Error(data?.error || ('HTTP ' + res.status));
+                        let results = null;
+                        try {
+                            results = await scanWithRetry(
+                                () => callGeminiBatchDirect(prepared.map(p => p.b64), rate, apiKey),
+                                rangeText
+                            );
+                        } catch (batchErr) {
+                            if (/API Key មិនត្រឹមត្រូវ/.test(batchErr?.message || '')) {
+                                aiStatus(batchErr.message, true);
+                                break;
+                            }
+                            // Fallback to individual items in this chunk
+                            results = [];
+                            for (let j = 0; j < prepared.length; j++) {
+                                try {
+                                    const single = await scanWithRetry(
+                                        () => callGeminiBatchDirect([prepared[j].b64], rate, apiKey),
+                                        labels[j]
+                                    );
+                                    results.push(single[0]);
+                                } catch (_) {
+                                    results.push(null);
+                                }
+                            }
+                        }
+
+                        for (let j = 0; j < chunk.length; j++) {
+                            const r = results?.[j];
+                            let usdVal = '0.00';
+                            if (r && Number.isFinite(r.total_usd)) {
+                                usdVal = Number(r.total_usd).toFixed(2);
+                                okCount++;
+                            } else {
+                                failedLabels.push(labels[j]);
+                            }
+                            removeInitialEmptyRowIfNeeded();
+                            addRow(labels[j], '', 1, usdVal);
+                            aiReceipts.push({ label: labels[j], url: URL.createObjectURL(prepared[j].attachBlob) });
+                        }
+                        renderReceiptThumbs();
+                        saveData();
+                        invNum += chunk.length;
+
+                        if (start + BATCH_SIZE < files.length) {
+                            await aiSleep(800);
+                        }
                     }
+                } else {
+                    // Fallback to Worker with concurrency 3 if user did not enter a personal API key
+                    const CONC = 3;
+                    for (let start = 0; start < files.length; start += CONC) {
+                        const chunk = files.slice(start, start + CONC);
+                        const labels = chunk.map((_, idx) => 'Inv ' + String(invNum + idx).padStart(2, '0'));
+                        aiStatus(`⚡ កំពុងស្កេន ${start + 1}–${start + chunk.length} / ${files.length} ក្នុងពេលតែមួយ…`);
 
-                    removeInitialEmptyRowIfNeeded();
-                    const usdVal = Number(data.total_usd || 0).toFixed(2);
-                    addRow(label, '', 1, usdVal);
-                    aiReceipts.push({ label, url: URL.createObjectURL(resized) });
-                    renderReceiptThumbs();
-                    saveData();
-                    okCount++;
-                    invNum++;
+                        const outcomes = await Promise.all(chunk.map(async (file, idx) => {
+                            const attachBlob = await resizeReceiptBlob(file, 1280);
+                            const scanBlob = await resizeReceiptBlob(file, 900);
+                            try {
+                                const data = await scanWithRetry(() => callWorkerSingle(scanBlob, labels[idx], rate), labels[idx]);
+                                return { ok: true, usd: Number(data.total_usd || 0).toFixed(2), attachBlob };
+                            } catch (_) {
+                                return { ok: false, usd: '0.00', attachBlob };
+                            }
+                        }));
+
+                        outcomes.forEach((o, idx) => {
+                            if (o.ok) okCount++; else failedLabels.push(labels[idx]);
+                            removeInitialEmptyRowIfNeeded();
+                            addRow(labels[idx], '', 1, o.usd);
+                            aiReceipts.push({ label: labels[idx], url: URL.createObjectURL(o.attachBlob) });
+                        });
+                        renderReceiptThumbs();
+                        saveData();
+                        invNum += chunk.length;
+                    }
                 }
-                aiStatus(`ស្កេនរួចរាល់ ${okCount} / ${files.length} វិក្កយបត្រ! សូមពិនិត្យតួលេខ រួចចុច "📄 រក្សាទុក PDF"។`);
-            } catch (err) {
-                aiStatus(`បរាជ័យបន្ទាប់ពីស្កេនបាន ${okCount}/${files.length}៖ ${err.message || err}`, true);
+
+                if (failedLabels.length === 0) {
+                    aiStatus(`ស្កេនរួចរាល់ ${okCount} / ${files.length} វិក្កយបត្រ! សូមពិនិត្យតួលេខ រួចចុច "📄 រក្សាទុក PDF"។`);
+                } else {
+                    aiStatus(`ស្កេនរួចរាល់ ${okCount}/${files.length}។ ជួរដែលត្រូវពិនិត្យ/បញ្ចូលតម្លៃដៃ (${failedLabels.length})៖ ${failedLabels.join(', ')}`, true);
+                }
             } finally {
                 btn.disabled = false;
             }
         }
+
+        document.addEventListener('DOMContentLoaded', loadGeminiKey);
+        if (document.readyState !== 'loading') loadGeminiKey();
 
         async function buildAttachmentPages(receipts) {
             const pages = [];
