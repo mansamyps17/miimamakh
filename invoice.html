@@ -594,57 +594,7 @@
             }
             @media(prefers-reduced-motion:reduce) { html:not(.invoice-export) .studio-intro { animation:none; } }
         }
-        @media print {
-            .invoice-shell { width:100%; padding:0 !important; margin:0 !important; max-width:none !important; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .invoice-container { page-break-inside: auto !important; break-inside: auto !important; }
-            .print-hide-empty { border: none !important; background: transparent !important; }
-            .print-hide-empty span { visibility: hidden !important; }
-        }
-        .print-attachments-wrap { display: none; }
-        @media print {
-            .print-attachments-wrap { display: block !important; }
-            .print-attach-page {
-                page-break-before: always;
-                break-before: page;
-                padding: 6mm 4mm;
-                box-sizing: border-box;
-                width: 100%;
-            }
-            .print-attach-title {
-                font-family: 'Battambang', 'Manrope', sans-serif;
-                font-size: 16pt;
-                font-weight: 700;
-                color: #172d28;
-                margin: 0 0 10mm 0;
-            }
-            .print-attach-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8mm;
-            }
-            .print-attach-card {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: flex-start;
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-            .print-attach-card img {
-                max-width: 100%;
-                max-height: 112mm;
-                object-fit: contain;
-                border: 1px solid #dce4d9;
-            }
-            .print-attach-card span {
-                margin-top: 3mm;
-                font-family: 'Manrope', 'Battambang', sans-serif;
-                font-size: 11pt;
-                font-weight: 700;
-                color: #52665e;
-            }
-        }
+        @media print { .invoice-shell { width:100%; } }
 
         /* Static text in the export clone avoids native input baseline offsets in html2canvas. */
         .invoice-export .title { font-size: 30px; }
@@ -888,7 +838,6 @@
             <button type="button" id="pdfShare" class="pdf-action" hidden>Share / Save to Files</button>
             <a id="pdfDownload" class="pdf-action" download="Invoice.pdf" hidden>Download PDF</a>
             <a id="pdfPreview" class="pdf-action pdf-secondary" target="_blank" rel="noopener" hidden>មើល PDF (Preview)</a>
-            <button type="button" id="pdfPrintVector" class="pdf-action pdf-secondary" onclick="printVectorPDF()">🖨️ ព្រីន / Save as PDF (ច្បាស់ 100% Vector)</button>
             <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close();">បិទ</button>
         </div>
     </dialog>
@@ -1092,6 +1041,7 @@
                 part.height = height;
                 const ctx = part.getContext('2d');
                 if (!ctx) throw new Error('Canvas unavailable');
+                ctx.imageSmoothingEnabled = false;
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, part.width, height);
                 ctx.drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
@@ -1156,66 +1106,6 @@
             return Array.from(container.querySelectorAll('.info-table input, .inv-table input, #discount'), input => input.value);
         }
 
-        function printVectorPDF() {
-            const dialog = document.getElementById('pdfDialog');
-            if (dialog && dialog.open) dialog.close();
-
-            // Temporarily hide empty logo/QR placeholders during native vector print
-            const emptyBoxes = [];
-            for (const id of ['logoPreview', 'qrPreview']) {
-                const img = document.getElementById(id);
-                if (img && (!img.getAttribute('src') || img.style.display === 'none')) {
-                    img.parentElement.classList.add('print-hide-empty');
-                    emptyBoxes.push(img.parentElement);
-                }
-            }
-
-            // Build print-only 2x2 attachment pages if enabled
-            let attachWrap = document.getElementById('printAttachmentsWrap');
-            if (attachWrap) attachWrap.remove();
-            const includeAttach = document.getElementById('aiIncludeAttachments')?.checked && aiReceipts.length > 0;
-            if (includeAttach) {
-                attachWrap = document.createElement('div');
-                attachWrap.id = 'printAttachmentsWrap';
-                attachWrap.className = 'print-attachments-wrap';
-                for (let start = 0; start < aiReceipts.length; start += 4) {
-                    const batch = aiReceipts.slice(start, start + 4);
-                    const page = document.createElement('div');
-                    page.className = 'print-attach-page';
-                    const title = document.createElement('div');
-                    title.className = 'print-attach-title';
-                    title.textContent = 'ឯកសារភ្ជាប់ (Attachments):';
-                    page.appendChild(title);
-                    const grid = document.createElement('div');
-                    grid.className = 'print-attach-grid';
-                    batch.forEach(item => {
-                        const card = document.createElement('div');
-                        card.className = 'print-attach-card';
-                        const img = document.createElement('img');
-                        img.src = item.url;
-                        img.alt = item.label;
-                        const cap = document.createElement('span');
-                        cap.textContent = item.label;
-                        card.appendChild(img);
-                        card.appendChild(cap);
-                        grid.appendChild(card);
-                    });
-                    page.appendChild(grid);
-                    attachWrap.appendChild(page);
-                }
-                document.body.appendChild(attachWrap);
-            }
-
-            const cleanup = () => {
-                emptyBoxes.forEach(b => b.classList.remove('print-hide-empty'));
-                const w = document.getElementById('printAttachmentsWrap');
-                if (w) w.remove();
-                window.removeEventListener('afterprint', cleanup);
-            };
-            window.addEventListener('afterprint', cleanup);
-            setTimeout(() => window.print(), 80);
-        }
-
         let activePdfUrl = null;
         let activePdfFile = null;
         async function saveAsPDF() {
@@ -1231,10 +1121,10 @@
             download.hidden = preview.hidden = share.hidden = true;
             download.removeAttribute('href'); preview.removeAttribute('href');
             button.disabled = true;
-            status.textContent = 'កំពុងបង្កើត PDF ច្បាស់ខ្ពស់ (Lossless)...';
+            status.textContent = 'កំពុងបង្កើត PDF...';
             if (typeof dialog.showModal !== 'function') {
                 button.disabled = false;
-                printVectorPDF();
+                window.print();
                 return;
             }
             dialog.showModal();
@@ -1295,7 +1185,7 @@
                 download.href = activePdfUrl; preview.href = activePdfUrl;
                 download.hidden = preview.hidden = false;
                 try { share.hidden = !(navigator.canShare && navigator.canShare({files:[activePdfFile]})); } catch (_) { share.hidden = true; }
-                status.textContent = 'PDF ទំហំ A4 រួចរាល់ (' + pdf.pages + ' ទំព័រ)។ សូមជ្រើសរើស Download ឬ ព្រីនជា Vector PDF 100%។';
+                status.textContent = 'PDF ទំហំ A4 រួចរាល់ (' + pdf.pages + ' ទំព័រ)។ សូមជ្រើសរើស Download ឬ Share / Save to Files។';
                 canvas.width = canvas.height = 1;
             } catch (error) {
                 console.error('PDF export:', error);
