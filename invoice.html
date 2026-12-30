@@ -594,7 +594,57 @@
             }
             @media(prefers-reduced-motion:reduce) { html:not(.invoice-export) .studio-intro { animation:none; } }
         }
-        @media print { .invoice-shell { width:100%; } }
+        @media print {
+            .invoice-shell { width:100%; padding:0 !important; margin:0 !important; max-width:none !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .invoice-container { page-break-inside: auto !important; break-inside: auto !important; }
+            .print-hide-empty { border: none !important; background: transparent !important; }
+            .print-hide-empty span { visibility: hidden !important; }
+        }
+        .print-attachments-wrap { display: none; }
+        @media print {
+            .print-attachments-wrap { display: block !important; }
+            .print-attach-page {
+                page-break-before: always;
+                break-before: page;
+                padding: 6mm 4mm;
+                box-sizing: border-box;
+                width: 100%;
+            }
+            .print-attach-title {
+                font-family: 'Battambang', 'Manrope', sans-serif;
+                font-size: 16pt;
+                font-weight: 700;
+                color: #172d28;
+                margin: 0 0 10mm 0;
+            }
+            .print-attach-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8mm;
+            }
+            .print-attach-card {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: flex-start;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .print-attach-card img {
+                max-width: 100%;
+                max-height: 112mm;
+                object-fit: contain;
+                border: 1px solid #dce4d9;
+            }
+            .print-attach-card span {
+                margin-top: 3mm;
+                font-family: 'Manrope', 'Battambang', sans-serif;
+                font-size: 11pt;
+                font-weight: 700;
+                color: #52665e;
+            }
+        }
 
         /* Static text in the export clone avoids native input baseline offsets in html2canvas. */
         .invoice-export .title { font-size: 30px; }
@@ -838,6 +888,7 @@
             <button type="button" id="pdfShare" class="pdf-action" hidden>Share / Save to Files</button>
             <a id="pdfDownload" class="pdf-action" download="Invoice.pdf" hidden>Download PDF</a>
             <a id="pdfPreview" class="pdf-action pdf-secondary" target="_blank" rel="noopener" hidden>មើល PDF (Preview)</a>
+            <button type="button" id="pdfPrintVector" class="pdf-action pdf-secondary" onclick="printVectorPDF()">🖨️ ព្រីន / Save as PDF (ច្បាស់ 100% Vector)</button>
             <button type="button" class="pdf-action pdf-secondary" onclick="document.getElementById('pdfDialog').close();">បិទ</button>
         </div>
     </dialog>
@@ -994,9 +1045,34 @@
         }
 
 
-        // Build a standard A4 image-based PDF locally from the existing canvas renderer.
-        // No additional third-party library or server is needed.
-        function buildInvoicePdf(canvas, breakPositions, attachmentPages = []) {
+        // Compress raw RGB canvas pixels with native zlib (/FlateDecode) for 100% lossless text sharpness.
+        // Falls back to JPEG 1.0 only if CompressionStream is unavailable.
+        async function encodeCanvasSliceForPdf(part) {
+            if (typeof CompressionStream === 'function') {
+                const ctx = part.getContext('2d');
+                const imgData = ctx.getImageData(0, 0, part.width, part.height).data;
+                const rgb = new Uint8Array(part.width * part.height * 3);
+                for (let i = 0, j = 0; i < imgData.length; i += 4) {
+                    rgb[j++] = imgData[i];
+                    rgb[j++] = imgData[i + 1];
+                    rgb[j++] = imgData[i + 2];
+                }
+                const cs = new CompressionStream('deflate');
+                const writer = cs.writable.getWriter();
+                const writePromise = writer.write(rgb).then(() => writer.close());
+                const compressedBuf = await new Response(cs.readable).arrayBuffer();
+                await writePromise;
+                return { bytes: new Uint8Array(compressedBuf), filter: '/FlateDecode' };
+            }
+            const url = part.toDataURL('image/jpeg', 1.0);
+            if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
+            const binary = atob(url.split(',')[1]);
+            return { bytes: Uint8Array.from(binary, ch => ch.charCodeAt(0)), filter: '/DCTDecode' };
+        }
+
+        // Build a standard A4 PDF locally from the existing canvas renderer.
+        // Main invoice pages use lossless /FlateDecode RGB so Khmer text and thin lines stay razor-sharp.
+        async function buildInvoicePdf(canvas, breakPositions, attachmentPages = []) {
             const pageW = 595.28, pageH = 841.89, margin = 20;
             const imageW = pageW - 2 * margin;
             const ptPerPx = imageW / canvas.width;
@@ -1019,16 +1095,13 @@
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, part.width, height);
                 ctx.drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
-                const url = part.toDataURL('image/jpeg', 1.0);
-                if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
-                const binary = atob(url.split(',')[1]);
-                const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-                slices.push({width: canvas.width, height, bytes, fullPage: false});
+                const encoded = await encodeCanvasSliceForPdf(part);
+                slices.push({width: canvas.width, height, bytes: encoded.bytes, filter: encoded.filter, fullPage: false});
                 part.width = part.height = 1;
                 top = bottom;
             }
             for (const ap of attachmentPages) {
-                slices.push({width: ap.width, height: ap.height, bytes: ap.bytes, fullPage: true});
+                slices.push({width: ap.width, height: ap.height, bytes: ap.bytes, filter: '/DCTDecode', fullPage: true});
             }
             const encoder = new TextEncoder(), chunks = [], offsets = [0];
             let length = 0;
@@ -1055,7 +1128,7 @@
                 const drawX = slice.fullPage ? 0 : margin;
                 const drawY = slice.fullPage ? 0 : (pageH - margin - drawH);
                 object(page, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] /Resources << /XObject << /Im0 ' + img + ' 0 R >> >> /Contents ' + contents + ' 0 R >>');
-                stream(img, '/Type /XObject /Subtype /Image /Width ' + slice.width + ' /Height ' + slice.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', slice.bytes);
+                stream(img, '/Type /XObject /Subtype /Image /Width ' + slice.width + ' /Height ' + slice.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ' + slice.filter, slice.bytes);
                 stream(contents, '', encoder.encode('q\n' + drawW.toFixed(3) + ' 0 0 ' + drawH.toFixed(3) + ' ' + drawX + ' ' + drawY.toFixed(3) + ' cm\n/Im0 Do\nQ\n'));
             });
             const xref = length;
@@ -1083,6 +1156,66 @@
             return Array.from(container.querySelectorAll('.info-table input, .inv-table input, #discount'), input => input.value);
         }
 
+        function printVectorPDF() {
+            const dialog = document.getElementById('pdfDialog');
+            if (dialog && dialog.open) dialog.close();
+
+            // Temporarily hide empty logo/QR placeholders during native vector print
+            const emptyBoxes = [];
+            for (const id of ['logoPreview', 'qrPreview']) {
+                const img = document.getElementById(id);
+                if (img && (!img.getAttribute('src') || img.style.display === 'none')) {
+                    img.parentElement.classList.add('print-hide-empty');
+                    emptyBoxes.push(img.parentElement);
+                }
+            }
+
+            // Build print-only 2x2 attachment pages if enabled
+            let attachWrap = document.getElementById('printAttachmentsWrap');
+            if (attachWrap) attachWrap.remove();
+            const includeAttach = document.getElementById('aiIncludeAttachments')?.checked && aiReceipts.length > 0;
+            if (includeAttach) {
+                attachWrap = document.createElement('div');
+                attachWrap.id = 'printAttachmentsWrap';
+                attachWrap.className = 'print-attachments-wrap';
+                for (let start = 0; start < aiReceipts.length; start += 4) {
+                    const batch = aiReceipts.slice(start, start + 4);
+                    const page = document.createElement('div');
+                    page.className = 'print-attach-page';
+                    const title = document.createElement('div');
+                    title.className = 'print-attach-title';
+                    title.textContent = 'ឯកសារភ្ជាប់ (Attachments):';
+                    page.appendChild(title);
+                    const grid = document.createElement('div');
+                    grid.className = 'print-attach-grid';
+                    batch.forEach(item => {
+                        const card = document.createElement('div');
+                        card.className = 'print-attach-card';
+                        const img = document.createElement('img');
+                        img.src = item.url;
+                        img.alt = item.label;
+                        const cap = document.createElement('span');
+                        cap.textContent = item.label;
+                        card.appendChild(img);
+                        card.appendChild(cap);
+                        grid.appendChild(card);
+                    });
+                    page.appendChild(grid);
+                    attachWrap.appendChild(page);
+                }
+                document.body.appendChild(attachWrap);
+            }
+
+            const cleanup = () => {
+                emptyBoxes.forEach(b => b.classList.remove('print-hide-empty'));
+                const w = document.getElementById('printAttachmentsWrap');
+                if (w) w.remove();
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(() => window.print(), 80);
+        }
+
         let activePdfUrl = null;
         let activePdfFile = null;
         async function saveAsPDF() {
@@ -1098,10 +1231,10 @@
             download.hidden = preview.hidden = share.hidden = true;
             download.removeAttribute('href'); preview.removeAttribute('href');
             button.disabled = true;
-            status.textContent = 'កំពុងបង្កើត PDF...';
+            status.textContent = 'កំពុងបង្កើត PDF ច្បាស់ខ្ពស់ (Lossless)...';
             if (typeof dialog.showModal !== 'function') {
                 button.disabled = false;
-                window.print();
+                printVectorPDF();
                 return;
             }
             dialog.showModal();
@@ -1112,9 +1245,19 @@
                 const exportValues = snapshotExportFields(container);
                 let measured = [];
                 let cssWidth = 0;
-                const captureScale = Math.min(4, Math.sqrt(28000000 / Math.max(1, 800 * container.scrollHeight)));
+                // Exclude .no-print heights (such as AI Scan box) so captureScale stays maxed out
+                let noPrintH = 0;
+                container.querySelectorAll('.no-print').forEach(el => {
+                    if (el.parentElement === container) noPrintH += el.offsetHeight || 0;
+                });
+                const estHeight = Math.max(400, (container.scrollHeight || 1000) - noPrintH);
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                const maxCanvasPixels = isIOS ? 16000000 : 36000000;
+                const maxScale = isIOS ? 4 : 5;
+                const captureScale = Math.min(maxScale, Math.sqrt(maxCanvasPixels / Math.max(1, 800 * estHeight)));
                 const canvas = await html2canvas(container, {
                     scale: captureScale,
+                    windowWidth: 800,
                     backgroundColor: '#ffffff',
                     useCORS: true,
                     ignoreElements: element => element.classList.contains('no-print'),
@@ -1146,13 +1289,13 @@
                 const breaks = measured.map(y => Math.floor(y * canvas.width / (cssWidth || container.offsetWidth)));
                 const includeAttach = document.getElementById('aiIncludeAttachments')?.checked && aiReceipts.length > 0;
                 const attachPages = includeAttach ? await buildAttachmentPages(aiReceipts) : [];
-                const pdf = buildInvoicePdf(canvas, breaks, attachPages);
+                const pdf = await buildInvoicePdf(canvas, breaks, attachPages);
                 activePdfUrl = URL.createObjectURL(pdf.blob);
                 activePdfFile = new File([pdf.blob], 'Invoice.pdf', {type:'application/pdf'});
                 download.href = activePdfUrl; preview.href = activePdfUrl;
                 download.hidden = preview.hidden = false;
                 try { share.hidden = !(navigator.canShare && navigator.canShare({files:[activePdfFile]})); } catch (_) { share.hidden = true; }
-                status.textContent = 'PDF ទំហំ A4 រួចរាល់ (' + pdf.pages + ' ទំព័រ)។ សូមជ្រើសរើស Download ឬ Share / Save to Files។';
+                status.textContent = 'PDF ទំហំ A4 រួចរាល់ (' + pdf.pages + ' ទំព័រ)។ សូមជ្រើសរើស Download ឬ ព្រីនជា Vector PDF 100%។';
                 canvas.width = canvas.height = 1;
             } catch (error) {
                 console.error('PDF export:', error);
@@ -1794,7 +1937,7 @@
                     ctx.textAlign = 'left';
                 }
 
-                const dataUrl = c.toDataURL('image/jpeg', 0.96);
+                const dataUrl = c.toDataURL('image/jpeg', 0.98);
                 const bin = atob(dataUrl.split(',')[1]);
                 const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
                 pages.push({ width: W, height: H, bytes });
