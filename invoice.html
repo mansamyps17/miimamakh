@@ -636,8 +636,14 @@
     
         /* AI Gemini Invoice Scanner UI (no-print) */
         .ai-scan-box { margin: 0 0 14px; padding: 14px 16px; border: 1px solid #cfe0d4; border-radius: 14px; background: #f4f9f5; }
-        .ai-scan-head strong { display: block; font-size: 14px; color: #172d28; margin-bottom: 3px; }
-        .ai-scan-head p { margin: 0 0 10px; font-size: 12px; color: #52665e; line-height: 1.5; }
+        .ai-scan-box.collapsed { padding: 10px 16px; }
+        .ai-scan-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .ai-scan-bar strong { font-size: 14px; color: #172d28; cursor: pointer; }
+        .ai-toggle-btn { background: #e5efe8; color: #21674f; border: 1px solid #c5dacb; border-radius: 8px; padding: 4px 12px; font: 700 12px/1.5 Battambang, Manrope, sans-serif; cursor: pointer; white-space: nowrap; }
+        .ai-toggle-btn:hover { background: #d6e7dc; }
+        .ai-scan-body { margin-top: 6px; }
+        .ai-scan-box.collapsed .ai-scan-body { display: none; }
+        .ai-scan-desc { margin: 0 0 10px; font-size: 12px; color: #52665e; line-height: 1.5; }
         .ai-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
         .ai-key-row input { flex: 1 1 260px; min-width: 180px; padding: 7px 10px; border: 1px solid #c9d8cd; border-radius: 8px; font: 12px/1.4 Manrope, Battambang, sans-serif; background: #fff; color: #172d28; }
         .ai-key-hint { font-size: 11px; color: #21674f; font-weight: 700; }
@@ -724,30 +730,33 @@
         </div>
 
         <div class="ai-scan-box no-print" id="aiScanBox">
-            <div class="ai-scan-head">
-                <strong>✨ AI Scan វិក្កយបត្រ (Gemini)</strong>
-                <p>ជ្រើសរូបវិក្កយបត្រច្រើនសន្លឹកម្តង — AI នឹងអានតម្លៃ បម្លែងរៀលទៅ USD បំពេញជួរ Inv 01, Inv 02… និងភ្ជាប់រូបនៅចុង PDF (2×2) ដោយស្វ័យប្រវត្តិ។</p>
+            <div class="ai-scan-bar">
+                <strong onclick="toggleAiScanBox()">✨ AI Scan វិក្កយបត្រ (Gemini)</strong>
+                <button type="button" id="aiToggleBtn" class="ai-toggle-btn" aria-expanded="true" aria-controls="aiScanBody" onclick="toggleAiScanBox()">▲ លាក់</button>
             </div>
-            <div class="ai-key-row">
-                <input type="password" id="aiGeminiKey" placeholder="🔑 បិទភ្ជាប់ Gemini API Key នៅទីនេះ (រក្សាទុកតែក្នុង Browser អ្នកប៉ុណ្ណោះ)" autocomplete="off" oninput="saveGeminiKey()">
-                <button type="button" class="action-btn btn-image" style="min-height:34px;padding:6px 10px;font-size:12px;" onclick="toggleGeminiKeyVis()">បង្ហាញ/លាក់</button>
-                <button type="button" id="aiClearKeyBtn" class="action-btn btn-clear" style="display:none;min-height:34px;padding:6px 10px;font-size:12px;" onclick="clearGeminiKey()">លុប Key</button>
-                <span id="aiKeySaved" class="ai-key-hint"></span>
+            <div class="ai-scan-body" id="aiScanBody">
+                <p class="ai-scan-desc">ជ្រើសរូបវិក្កយបត្រច្រើនសន្លឹកម្តង — AI នឹងអានតម្លៃ បម្លែងរៀលទៅ USD បំពេញជួរ Inv 01, Inv 02… និងភ្ជាប់រូបនៅចុង PDF (2×2) ដោយស្វ័យប្រវត្តិ។</p>
+                <div class="ai-key-row">
+                    <input type="password" id="aiGeminiKey" placeholder="🔑 បិទភ្ជាប់ Gemini API Key នៅទីនេះ (រក្សាទុកតែក្នុង Browser អ្នកប៉ុណ្ណោះ)" autocomplete="off" oninput="saveGeminiKey()">
+                    <button type="button" class="action-btn btn-image" style="min-height:34px;padding:6px 10px;font-size:12px;" onclick="toggleGeminiKeyVis()">បង្ហាញ/លាក់</button>
+                    <button type="button" id="aiClearKeyBtn" class="action-btn btn-clear" style="display:none;min-height:34px;padding:6px 10px;font-size:12px;" onclick="clearGeminiKey()">លុប Key</button>
+                    <span id="aiKeySaved" class="ai-key-hint"></span>
+                </div>
+                <div class="ai-key-help">
+                    <span>មិនទាន់មាន Key?</span>
+                    <a class="ai-key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">យក API Key ឥតគិតថ្លៃ (Google AI Studio) ↗</a>
+                    <span>· អ្នកប្រើម្នាក់ៗអាចបញ្ចូល Key ផ្ទាល់ខ្លួន និងលុបចេញវិញបានគ្រប់ពេល។</span>
+                </div>
+                <div class="ai-scan-controls">
+                    <input type="file" id="aiReceiptInput" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="scanReceiptFiles(event)">
+                    <button type="button" id="aiScanBtn" class="action-btn" onclick="document.getElementById('aiReceiptInput').click()">✨ ស្កេនរូបវិក្កយបត្រ (Gemini)</button>
+                    <label class="ai-rate-label">អត្រាប្តូរប្រាក់ (KHR/$): <input type="number" id="aiExchangeRate" value="4000" min="1000" max="20000" step="50"></label>
+                    <label class="ai-check-label"><input type="checkbox" id="aiIncludeAttachments" checked> ភ្ជាប់រូបវិក្កយបត្រនៅចុង PDF (2×2)</label>
+                    <button type="button" id="aiClearAttachBtn" class="action-btn btn-clear" style="display:none;padding:8px 12px;font-size:12px;" onclick="clearReceiptAttachments()">លុបរូបភ្ជាប់ (<span id="aiAttachCount">0</span>)</button>
+                </div>
+                <div id="aiScanStatus" class="ai-scan-status" role="status" aria-live="polite"></div>
+                <div id="aiAttachThumbs" class="ai-thumbs" hidden></div>
             </div>
-            <div class="ai-key-help">
-                <span>មិនទាន់មាន Key?</span>
-                <a class="ai-key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">យក API Key ឥតគិតថ្លៃ (Google AI Studio) ↗</a>
-                <span>· អ្នកប្រើម្នាក់ៗអាចបញ្ចូល Key ផ្ទាល់ខ្លួន និងលុបចេញវិញបានគ្រប់ពេល។</span>
-            </div>
-            <div class="ai-scan-controls">
-                <input type="file" id="aiReceiptInput" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="scanReceiptFiles(event)">
-                <button type="button" id="aiScanBtn" class="action-btn" onclick="document.getElementById('aiReceiptInput').click()">✨ ស្កេនរូបវិក្កយបត្រ (Gemini)</button>
-                <label class="ai-rate-label">អត្រាប្តូរប្រាក់ (KHR/$): <input type="number" id="aiExchangeRate" value="4000" min="1000" max="20000" step="50"></label>
-                <label class="ai-check-label"><input type="checkbox" id="aiIncludeAttachments" checked> ភ្ជាប់រូបវិក្កយបត្រនៅចុង PDF (2×2)</label>
-                <button type="button" id="aiClearAttachBtn" class="action-btn btn-clear" style="display:none;padding:8px 12px;font-size:12px;" onclick="clearReceiptAttachments()">លុបរូបភ្ជាប់ (<span id="aiAttachCount">0</span>)</button>
-            </div>
-            <div id="aiScanStatus" class="ai-scan-status" role="status" aria-live="polite"></div>
-            <div id="aiAttachThumbs" class="ai-thumbs" hidden></div>
         </div>
 
         <div class="item-toolbar no-print"><span>បញ្ជីទំនិញ / Items</span><button onclick="addRow()" class="action-btn">+ បន្ថែមទំនិញ</button></div>
@@ -1710,8 +1719,33 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', loadGeminiKey);
-        if (document.readyState !== 'loading') loadGeminiKey();
+        const AI_SCAN_COLLAPSED_STORAGE = 'miiAiScanCollapsed';
+
+        function applyAiScanCollapsed(collapsed) {
+            const box = document.getElementById('aiScanBox');
+            const btn = document.getElementById('aiToggleBtn');
+            if (!box || !btn) return;
+            box.classList.toggle('collapsed', collapsed);
+            btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            btn.textContent = collapsed ? '▼ បង្ហាញ' : '▲ លាក់';
+        }
+
+        function toggleAiScanBox() {
+            const box = document.getElementById('aiScanBox');
+            if (!box) return;
+            const collapsed = !box.classList.contains('collapsed');
+            applyAiScanCollapsed(collapsed);
+            try { localStorage.setItem(AI_SCAN_COLLAPSED_STORAGE, collapsed ? '1' : '0'); } catch (_) {}
+        }
+
+        function initAiScanUi() {
+            loadGeminiKey();
+            const savedCollapsed = localStorage.getItem(AI_SCAN_COLLAPSED_STORAGE) === '1';
+            applyAiScanCollapsed(savedCollapsed);
+        }
+
+        document.addEventListener('DOMContentLoaded', initAiScanUi);
+        if (document.readyState !== 'loading') initAiScanUi();
 
         async function buildAttachmentPages(receipts) {
             const pages = [];
