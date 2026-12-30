@@ -597,25 +597,40 @@
         @media print { .invoice-shell { width:100%; } }
 
         /* Static text in the export clone avoids native input baseline offsets in html2canvas. */
-        .invoice-export .info-table td,
+        .invoice-export .title { font-size: 30px; }
+        .invoice-export .info-box { padding: 8px 12px; }
+        .invoice-export .info-table td { font-size: 14px; padding: 4px 0 !important; vertical-align: middle; }
+        .invoice-export .info-table td.label-col { width: 118px; }
         .invoice-export .inv-table td,
         .invoice-export .totals-table td { vertical-align: middle; }
         .invoice-export .export-field {
             display: block; box-sizing: border-box; width: 100%;
-            font-family: 'Battambang', sans-serif; font-size: 11px;
-            font-weight: normal; line-height: 18px; min-height: 18px;
+            font-family: 'Battambang', sans-serif; font-size: 14px;
+            font-weight: normal; line-height: 22px; min-height: 22px;
             color: #111; white-space: pre-wrap; overflow-wrap: anywhere;
         }
         .invoice-export .info-table .export-field {
-            min-height: 24px; padding: 2px 4px; border: 1px solid #bbb;
+            min-height: 28px; padding: 3px 6px; border: 1px solid #bbb;
             border-radius: 4px; background: #fff; text-align: left;
         }
+        .invoice-export .inv-table th { font-size: 14px; padding: 7px 6px; line-height: 22px; }
+        .invoice-export .inv-table td { font-size: 14px; padding: 5px 6px; line-height: 22px; }
+        .invoice-export .inv-table th:nth-child(1) { width: 42px !important; }
+        .invoice-export .inv-table th:nth-child(3) { width: 74px !important; }
+        .invoice-export .inv-table th:nth-child(4) { width: 72px !important; }
+        .invoice-export .inv-table th:nth-child(5) { width: 92px !important; }
+        .invoice-export .inv-table th:nth-child(6) { width: 105px !important; }
         .invoice-export .inv-table .export-field { padding: 0; text-align: center; }
         .invoice-export .inv-table .desc-cell .export-field { text-align: left; }
-        .invoice-export .inv-table th, .invoice-export .inv-table td { line-height: 18px; }
+        .invoice-export .qr-section > div:first-child > p { font-size: 13px !important; }
+        .invoice-export .totals { width: 340px; }
+        .invoice-export .totals-table td { font-size: 14px; padding: 5px 0 !important; }
+        .invoice-export .totals-table td.tot-sym { width: 28px; }
+        .invoice-export .totals-table td.tot-val { width: 96px; }
+        .invoice-export .totals-table tr.grand-total-row td { font-size: 17px; padding-top: 7px !important; }
         .invoice-export .totals-table .export-field {
-            width: 65px; margin-left: auto; padding: 1px 3px;
-            min-height: 22px; border: 1px solid #bbb; border-radius: 4px;
+            width: 82px; margin-left: auto; padding: 2px 5px;
+            min-height: 26px; border: 1px solid #bbb; border-radius: 4px;
             text-align: right; background: #fff;
         }
     
@@ -995,7 +1010,7 @@
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, part.width, height);
                 ctx.drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
-                const url = part.toDataURL('image/jpeg', .98);
+                const url = part.toDataURL('image/jpeg', 1.0);
                 if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
                 const binary = atob(url.split(',')[1]);
                 const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
@@ -1088,7 +1103,7 @@
                 const exportValues = snapshotExportFields(container);
                 let measured = [];
                 let cssWidth = 0;
-                const captureScale = Math.min(3, Math.sqrt(16000000 / Math.max(1, 800 * container.scrollHeight)));
+                const captureScale = Math.min(4, Math.sqrt(28000000 / Math.max(1, 800 * container.scrollHeight)));
                 const canvas = await html2canvas(container, {
                     scale: captureScale,
                     backgroundColor: '#ffffff',
@@ -1601,7 +1616,7 @@
                         aiStatus(`⚡ កំពុងស្កេនក្រុម ${start + 1}–${start + chunk.length} / ${files.length} (${rangeText}) ក្នុងពេលតែមួយ…`);
 
                         const prepared = await Promise.all(chunk.map(async f => {
-                            const attachBlob = await resizeReceiptBlob(f, 2200, 0.94);
+                            const attachBlob = await resizeReceiptBlob(f, 2600, 0.96);
                             const scanBlob = await resizeReceiptBlob(f, 900, 0.82);
                             const b64 = await blobToBase64(scanBlob);
                             return { attachBlob, b64 };
@@ -1663,7 +1678,7 @@
                         aiStatus(`⚡ កំពុងស្កេន ${start + 1}–${start + chunk.length} / ${files.length} ក្នុងពេលតែមួយ…`);
 
                         const outcomes = await Promise.all(chunk.map(async (file, idx) => {
-                            const attachBlob = await resizeReceiptBlob(file, 2200, 0.94);
+                            const attachBlob = await resizeReceiptBlob(file, 2600, 0.96);
                             const scanBlob = await resizeReceiptBlob(file, 900, 0.82);
                             try {
                                 const data = await scanWithRetry(() => callWorkerSingle(scanBlob, labels[idx], rate), labels[idx]);
@@ -1700,8 +1715,8 @@
 
         async function buildAttachmentPages(receipts) {
             const pages = [];
-            const W = 2480, H = 3508; // A4 @ 300 DPI (crisp print quality)
-            const padX = 128, topHeader = 230, gap = 72, padBottom = 160;
+            const W = 2976, H = 4210; // A4 @ 360 DPI (ultra-crisp print quality)
+            const padX = 154, topHeader = 276, gap = 86, padBottom = 192;
             const cellW = (W - padX * 2 - gap) / 2;
             const cellH = (H - topHeader - padBottom - gap) / 2;
 
@@ -1716,8 +1731,8 @@
                 ctx.fillRect(0, 0, W, H);
 
                 ctx.fillStyle = '#172d28';
-                ctx.font = 'bold 56px Battambang, Manrope, sans-serif';
-                ctx.fillText('ឯកសារភ្ជាប់ (Attachments):', padX, 148);
+                ctx.font = 'bold 68px Battambang, Manrope, sans-serif';
+                ctx.fillText('ឯកសារភ្ជាប់ (Attachments):', padX, 178);
 
                 for (let j = 0; j < batch.length; j++) {
                     const item = batch[j];
@@ -1725,7 +1740,7 @@
                     const row = Math.floor(j / 2);
                     const x = padX + col * (cellW + gap);
                     const y = topHeader + row * (cellH + gap);
-                    const imgHMax = cellH - 68;
+                    const imgHMax = cellH - 84;
                     try {
                         const img = await loadImgUrl(item.url);
                         const s = Math.min(cellW / img.naturalWidth, imgHMax / img.naturalHeight);
@@ -1739,13 +1754,13 @@
                         ctx.strokeRect(dx, dy, dw, dh);
                     } catch (_) {}
                     ctx.fillStyle = '#52665e';
-                    ctx.font = 'bold 40px Manrope, Battambang, sans-serif';
+                    ctx.font = 'bold 48px Manrope, Battambang, sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(item.label, x + cellW / 2, y + cellH - 12);
+                    ctx.fillText(item.label, x + cellW / 2, y + cellH - 16);
                     ctx.textAlign = 'left';
                 }
 
-                const dataUrl = c.toDataURL('image/jpeg', 0.94);
+                const dataUrl = c.toDataURL('image/jpeg', 0.96);
                 const bin = atob(dataUrl.split(',')[1]);
                 const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
                 pages.push({ width: W, height: H, bytes });
