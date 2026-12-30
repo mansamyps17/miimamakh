@@ -995,7 +995,7 @@
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, part.width, height);
                 ctx.drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
-                const url = part.toDataURL('image/jpeg', .95);
+                const url = part.toDataURL('image/jpeg', .98);
                 if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to encode page');
                 const binary = atob(url.split(',')[1]);
                 const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
@@ -1088,7 +1088,7 @@
                 const exportValues = snapshotExportFields(container);
                 let measured = [];
                 let cssWidth = 0;
-                const captureScale = Math.min(2, Math.sqrt(12000000 / Math.max(1, container.scrollWidth * container.scrollHeight)));
+                const captureScale = Math.min(3, Math.sqrt(16000000 / Math.max(1, 800 * container.scrollHeight)));
                 const canvas = await html2canvas(container, {
                     scale: captureScale,
                     backgroundColor: '#ffffff',
@@ -1408,7 +1408,7 @@
             });
         }
 
-        async function resizeReceiptBlob(file, maxSide = 1280) {
+        async function resizeReceiptBlob(file, maxSide = 2200, quality = 0.94) {
             const url = URL.createObjectURL(file);
             const c = document.createElement('canvas');
             try {
@@ -1417,11 +1417,13 @@
                 c.width = Math.max(1, Math.round(img.naturalWidth * scale));
                 c.height = Math.max(1, Math.round(img.naturalHeight * scale));
                 const ctx = c.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, c.width, c.height);
                 ctx.drawImage(img, 0, 0, c.width, c.height);
                 return await new Promise((resolve, reject) =>
-                    c.toBlob(b => b ? resolve(b) : reject(new Error('Encode failed')), 'image/jpeg', 0.85)
+                    c.toBlob(b => b ? resolve(b) : reject(new Error('Encode failed')), 'image/jpeg', quality)
                 );
             } finally {
                 c.width = c.height = 1;
@@ -1599,8 +1601,8 @@
                         aiStatus(`⚡ កំពុងស្កេនក្រុម ${start + 1}–${start + chunk.length} / ${files.length} (${rangeText}) ក្នុងពេលតែមួយ…`);
 
                         const prepared = await Promise.all(chunk.map(async f => {
-                            const attachBlob = await resizeReceiptBlob(f, 1280);
-                            const scanBlob = await resizeReceiptBlob(f, 900);
+                            const attachBlob = await resizeReceiptBlob(f, 2200, 0.94);
+                            const scanBlob = await resizeReceiptBlob(f, 900, 0.82);
                             const b64 = await blobToBase64(scanBlob);
                             return { attachBlob, b64 };
                         }));
@@ -1661,8 +1663,8 @@
                         aiStatus(`⚡ កំពុងស្កេន ${start + 1}–${start + chunk.length} / ${files.length} ក្នុងពេលតែមួយ…`);
 
                         const outcomes = await Promise.all(chunk.map(async (file, idx) => {
-                            const attachBlob = await resizeReceiptBlob(file, 1280);
-                            const scanBlob = await resizeReceiptBlob(file, 900);
+                            const attachBlob = await resizeReceiptBlob(file, 2200, 0.94);
+                            const scanBlob = await resizeReceiptBlob(file, 900, 0.82);
                             try {
                                 const data = await scanWithRetry(() => callWorkerSingle(scanBlob, labels[idx], rate), labels[idx]);
                                 return { ok: true, usd: Number(data.total_usd || 0).toFixed(2), attachBlob };
@@ -1698,8 +1700,8 @@
 
         async function buildAttachmentPages(receipts) {
             const pages = [];
-            const W = 1240, H = 1754; // A4 @ 150 DPI
-            const padX = 64, topHeader = 115, gap = 36, padBottom = 80;
+            const W = 2480, H = 3508; // A4 @ 300 DPI (crisp print quality)
+            const padX = 128, topHeader = 230, gap = 72, padBottom = 160;
             const cellW = (W - padX * 2 - gap) / 2;
             const cellH = (H - topHeader - padBottom - gap) / 2;
 
@@ -1708,12 +1710,14 @@
                 const c = document.createElement('canvas');
                 c.width = W; c.height = H;
                 const ctx = c.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, W, H);
 
                 ctx.fillStyle = '#172d28';
-                ctx.font = 'bold 28px Battambang, Manrope, sans-serif';
-                ctx.fillText('ឯកសារភ្ជាប់ (Attachments):', padX, 74);
+                ctx.font = 'bold 56px Battambang, Manrope, sans-serif';
+                ctx.fillText('ឯកសារភ្ជាប់ (Attachments):', padX, 148);
 
                 for (let j = 0; j < batch.length; j++) {
                     const item = batch[j];
@@ -1721,7 +1725,7 @@
                     const row = Math.floor(j / 2);
                     const x = padX + col * (cellW + gap);
                     const y = topHeader + row * (cellH + gap);
-                    const imgHMax = cellH - 34;
+                    const imgHMax = cellH - 68;
                     try {
                         const img = await loadImgUrl(item.url);
                         const s = Math.min(cellW / img.naturalWidth, imgHMax / img.naturalHeight);
@@ -1731,17 +1735,17 @@
                         const dy = y + (imgHMax - dh) / 2;
                         ctx.drawImage(img, dx, dy, dw, dh);
                         ctx.strokeStyle = '#dce4d9';
-                        ctx.lineWidth = 2;
+                        ctx.lineWidth = 4;
                         ctx.strokeRect(dx, dy, dw, dh);
                     } catch (_) {}
                     ctx.fillStyle = '#52665e';
-                    ctx.font = 'bold 20px Manrope, Battambang, sans-serif';
+                    ctx.font = 'bold 40px Manrope, Battambang, sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(item.label, x + cellW / 2, y + cellH - 6);
+                    ctx.fillText(item.label, x + cellW / 2, y + cellH - 12);
                     ctx.textAlign = 'left';
                 }
 
-                const dataUrl = c.toDataURL('image/jpeg', 0.88);
+                const dataUrl = c.toDataURL('image/jpeg', 0.94);
                 const bin = atob(dataUrl.split(',')[1]);
                 const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
                 pages.push({ width: W, height: H, bytes });
